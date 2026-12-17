@@ -12,7 +12,6 @@ internal partial class FsdEngine
     private string? _farmingError;
     private static readonly Vector4 StatusErrorColor = new(1f, 0.55f, 0.55f, 1f);
     private static readonly Vector4 StatusInfoColor = new(0.45f, 0.9f, 0.55f, 1f);
-    private static readonly Vector4 PartyRoleDebugColor = new(0.62f, 0.62f, 0.62f, 1f);
     private const string SaveConfirmationTitle = "確認啟動 FSD";
     private const string SaveConfirmationPopup = SaveConfirmationTitle + "###fsd_save_confirmation";
     private const string ResumableSaveNotice =
@@ -233,10 +232,6 @@ internal partial class FsdEngine
                 ImGui.SetTooltip("多人組隊時，隊長在啟動後第一次入場、以及每次退本後接近入口 NPC 之前，原地等待隊友的時間。0 為關閉；單人模式不生效。");
         }
 
-        // 把隊長判定的原始數值攤在畫面上，方便直接確認判定依據。
-        ImGui.TextColored(
-            PartyRoleDebugColor,
-            $"隊伍判定：{DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.DebugSummary}");
         if (mode == FarmingMode.NormalSummit && !free)
         {
             bool restart = activePlan?.RestartSummitAfterFailure ?? settings.RestartSummitAfterFailure;

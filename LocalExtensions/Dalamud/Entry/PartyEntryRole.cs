@@ -44,23 +44,6 @@ internal static class PartyEntryRole
         }
     }
 
-    /// <summary>UI 用的判定摘要，把每個來源的原始數值都攤開，方便在遊戲內確認判定依據。</summary>
-    internal static string DebugSummary
-    {
-        get
-        {
-            try
-            {
-                Resolve(out string signature);
-                return signature;
-            }
-            catch (Exception ex)
-            {
-                return $"讀取失敗：{ex.Message}";
-            }
-        }
-    }
-
     private static bool? Resolve(out string signature)
     {
         PartyState state = Probe();
