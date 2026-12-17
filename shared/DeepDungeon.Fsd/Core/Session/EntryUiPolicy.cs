@@ -108,6 +108,9 @@ public sealed class EntryDispatchGate
     public bool ResultStillUnconfirmed(long now) => Pending != null &&
         now - _lastDispatchAt >= _retryMilliseconds;
 
+    /// <summary>距離上一次送出原生操作的時間；還沒送出過時回傳最大值。</summary>
+    public long SinceDispatch(long now) => _lastDispatchAt == long.MinValue ? long.MaxValue : now - _lastDispatchAt;
+
     public void ClearReceipt() => Pending = null;
 
     public bool IsStable(long now) => now - _seenAt >= 150;

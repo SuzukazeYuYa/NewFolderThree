@@ -15,6 +15,8 @@ internal readonly record struct EntryResult(EntryOutcome Outcome, int Slot, int 
 /// <summary>One goal, observed UI content, one guarded command. No remembered UI steps.</summary>
 internal sealed class DungeonEntryController : IDisposable
 {
+    // 組隊隊長重試入場的最小間隔：同一個申請太久沒有結果就重送。
+    private const int LeaderRetryMilliseconds = 3000;
     private readonly DungeonData _dungeon;
     private readonly int _requestedFloor, _preferredSlot;
     private readonly PreparedSaveBinding? _prepared;
@@ -95,17 +97,15 @@ internal sealed class DungeonEntryController : IDisposable
                  ui.Kind == EntryUiKind.None && ui.QueueState == ContentsFinderQueueState.None &&
                  _dispatch.ResultStillUnconfirmed(now))))
             _dispatch.ClearReceipt();
-        // 隊長的入場申請被否決（隊員未準備好或不符合條件）時，遊戲只回一個無法辨識的
-        // 否決對話。關掉它、清掉已送出的憑證，照原本步驟重新確認存檔與入場，不停住。
-        if (PartyEntryWaitPolicy.RetriesRejectedCommence(partyMembers, selfIsLeader, ctx.Duty.IsInDuty) &&
-            _dispatch.Pending is { Action: nameof(EntryAction.Commence) } &&
-            ui.Kind == EntryUiKind.Unknown && ui.Addon is "SelectYesno" or "Talk" or "EventTalk")
+        // 多人組隊時隊長不因為隊員還沒準備好而停下來：隊員不能立刻參加時，遊戲只會把
+        // 申請打回去或回一個無法辨識的否決對話，這裡清掉本次憑證、關掉否決對話，照原本
+        // 步驟（確認存檔、清理存檔、再送出申請）一直重試。
+        bool leaderInParty = PartyEntryWaitPolicy.RetriesRejectedCommence(partyMembers, selfIsLeader, ctx.Duty.IsInDuty);
+        if (leaderInParty && _dispatch.Pending != null && _dispatch.SinceDispatch(now) >= LeaderRetryMilliseconds)
         {
-            DeepDungeonUi.TryCloseAddon(ui.Addon);
-            _dispatch.ClearReceipt();
-            _lastNativeRequestAt = long.MinValue;
-            SetStatus(PartyEntryWaitPolicy.LeaderWaitingStatus);
-            return Result;
+            if (ui.Kind == EntryUiKind.Unknown && ui.Addon is "SelectYesno" or "Talk" or "EventTalk")
+                DeepDungeonUi.TryCloseAddon(ui.Addon);
+            RetryLeaderEntry($"{_dispatch.Pending?.Action} unconfirmed, ui={ui.Kind}/{ui.Addon}");
         }
         bool waitingForEntry = _dispatch.Pending is { Action: nameof(EntryAction.Commence) };
         if (waitingForEntry && ui.Kind == EntryUiKind.None && !ui.QueuePending)
@@ -150,7 +150,16 @@ internal sealed class DungeonEntryController : IDisposable
             if (decision.Action is not (EntryAction.InteractNpc or EntryAction.OpenSaves or EntryAction.Wait))
                 return Fail("查詢存檔時遇到其他入場操作，已停止。");
         }
-        if (decision.Action == EntryAction.Conflict) return Fail(decision.Reason);
+        if (decision.Action == EntryAction.Conflict)
+        {
+            // 隊長在組隊入場前遇到衝突（例如存檔對話型態與預期不同）時不停下，重試。
+            if (leaderInParty)
+            {
+                RetryLeaderEntry(decision.Reason);
+                return Result;
+            }
+            return Fail(decision.Reason);
+        }
         if (decision.Action == EntryAction.Complete)
         {
             if (!DeepDungeonUi.WaitAndCloseSaveAndMenuAfterEntry(ref _panelsAbsentSince))
@@ -164,7 +173,13 @@ internal sealed class DungeonEntryController : IDisposable
             return Result;
         }
         if (decision.Action == EntryAction.Wait)
-        { SetStatus(decision.Reason + (ui.Detail.Length > 0 ? $" [{ui.Addon}: {ui.Detail}]" : "")); return Result; }
+        {
+            // 隊長在組隊入場前只會卡在載入中或遊戲的否決對話上，統一顯示等待隊員準備。
+            SetStatus(leaderInParty && ui.Kind is EntryUiKind.Unknown or EntryUiKind.Incomplete
+                ? PartyEntryWaitPolicy.LeaderWaitingStatus
+                : decision.Reason + (ui.Detail.Length > 0 ? $" [{ui.Addon}: {ui.Detail}]" : ""));
+            return Result;
+        }
         if (waitingForEntry && decision.Action != EntryAction.Commence)
         {
             SetStatus(PartyWaitingText("已送出入場確認，等待原任務的結果。", partyMembers, selfIsLeader));
@@ -302,6 +317,16 @@ internal sealed class DungeonEntryController : IDisposable
             _lastNativeRequestAt = now;
         }
         SetStatus(status);
+    }
+
+    // 多位組隊的隊長重試：清掉這次沒被確認的憑證與節流時間，下一輪照原本的入場步驟重做，
+    // 不把「隊員還沒準備好」判成錯誤停下來。
+    private void RetryLeaderEntry(string note)
+    {
+        _dispatch.ClearReceipt();
+        _lastNativeRequestAt = long.MinValue;
+        SetStatus(PartyEntryWaitPolicy.LeaderWaitingStatus);
+        Service.Log.Info($"[DungeonEntry] party-leader retry: {note}");
     }
 
     // 多人入場的等待文案要說清楚在等誰：隊長等隊員準備，隊員等隊長參加任務。單人沿用原本文案。
