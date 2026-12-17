@@ -372,8 +372,6 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 			}
 			catch (Exception ex)
 			{
-				// 檔案存取類例外（紀錄檔被其他程式佔用、目錄暫時不可寫）不該讓掛機停下，
-				// 記錄一次警告後繼續跑；其他例外仍視為邏輯錯誤停止。
 				if (IsTransientIoFailure(ex))
 				{
 					WarnTransientUpdateFailure(ex);

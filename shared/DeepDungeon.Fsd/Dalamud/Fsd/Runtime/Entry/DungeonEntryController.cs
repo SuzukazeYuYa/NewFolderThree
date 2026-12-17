@@ -229,7 +229,7 @@ internal sealed class DungeonEntryController : IDisposable
                 (_prepared?.RequireCheckpointMatch != true || slot == _bound.Value)))
             {
                 const string changed = "綁定的來源存檔已變更，無法確認入場來源。";
-                if (retriesSourceConflict)
+                if (retriesSourceConflict || (PartyEntryRole.Members > 1 && PartyEntryRole.SelfIsLeader))
                 {
                     RetrySourceConflict(changed, partyMembers, selfIsLeader);
                     return Result;
@@ -369,6 +369,7 @@ internal sealed class DungeonEntryController : IDisposable
         _navigation?.Cancel();
         return Result;
     }
+    
     private void SetStatus(string status)
     {
         if (_context != null) _context.StatusLine = status;
