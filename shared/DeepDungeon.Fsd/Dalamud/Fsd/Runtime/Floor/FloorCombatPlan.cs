@@ -5,6 +5,7 @@ using global::Dalamud.Game.ClientState.Objects.Types;
 using DeepDungeon.Fsd.Core;
 using DeepDungeon.Fsd.Dalamud.Runtime.Combat;
 using DeepDungeon.Fsd.Dalamud.Runtime.Navigation;
+using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 
 namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor;
@@ -16,6 +17,7 @@ internal enum PullScope { Any, SelectedOnly, None }
 internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen, EnemyChaseTarget? Pursuit,
     IBattleNpc? Attack, bool Urgent, bool NeedsProtection, bool Productive, ulong? Preference = null)
 {
+    private const float PartyEngageRange = 40f;
     internal PullScope Pulls { get; init; }
     internal bool? OrthosRetreat { get; init; }
     internal bool AllowPull => !InCombat && !PassageOpen && Pulls != PullScope.None;
@@ -110,7 +112,16 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
     internal CombatTargetChoice ChooseAttack(RunContext context, Vector3 player, float range)
     {
         if (InCombat)
-            return new(Attack, Urgent ? "threat" : "aggro", HoldFire: Attack == null);
+        {
+            if (Attack != null) return new(Attack, Urgent ? "threat" : "aggro");
+            // The enemy list only carries enemies that hold hate on us, so a fight
+            // tanked by party members leaves this frame without an attacker and the
+            // whole floor would be spent holding fire. Keep attacking what already
+            // engages the party; retreat still owns the frame.
+            if (Pulls != PullScope.None && PartyEngaged(context, player) is { } engaged)
+                return new(engaged, "party-aggro");
+            return new(null, Urgent ? "threat" : "aggro", HoldFire: true);
+        }
         if (!AllowPull) return new(null, Pulls == PullScope.None ? "retreat" : "passage", HoldFire: true);
         // A necessary pull may use the quiet window. Do not start an
         // unrelated fight mid-crossing, even if another target is visible.
@@ -143,6 +154,28 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
     private static bool Candidate(IBattleNpc npc) =>
         (BattleNpcSubKind)npc.SubKind == BattleNpcSubKind.Combatant &&
         npc is { IsTargetable: true, IsDead: false, CurrentHp: > 0 };
+
+    // Nearest enemy already in combat within the same room. The pull allowlist and
+    // line of sight still decide eligibility, so this never widens what we may pull.
+    private static unsafe IBattleNpc? PartyEngaged(RunContext context, Vector3 player)
+    {
+        IBattleNpc? best = null;
+        float nearest = PartyEngageRange * PartyEngageRange;
+        foreach (var obj in Service.GameObjects)
+        {
+            if (obj is not IBattleNpc npc || !Candidate(npc) || npc.Address == 0) continue;
+            if (context.IsCombatTargetSuppressed(npc.GameObjectId) || !context.IsNewCombatTargetAllowed(npc))
+                continue;
+            var native = (Character*)npc.Address;
+            if (native == null || !native->InCombat) continue;
+            float d = DistanceSquared(player, npc.Position);
+            if (d >= nearest) continue;
+            if (CombatTargetRequest.IsSightBlocked(player, npc.Position)) continue;
+            nearest = d;
+            best = npc;
+        }
+        return best;
+    }
 
     private static float DistanceSquared(Vector3 a, Vector3 b) =>
         Vector2.DistanceSquared(new(a.X, a.Z), new(b.X, b.Z));
