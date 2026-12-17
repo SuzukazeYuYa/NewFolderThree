@@ -57,6 +57,9 @@ internal sealed class PassageContact
     private long? _missingSince;
     private bool _entered;
 
+    /// <summary>多人組隊時隊友可能還在路上，出口等待不設上限。</summary>
+    private static int PartyMembers => Service.PartyList?.Length ?? 1;
+
     internal void Reset() { _seconds = 0; _missingSince = null; _entered = false; }
 
     internal WorkResult Update(NavigationSurface nav, TravelProgress travel, in ObjectiveSite site,
@@ -102,14 +105,17 @@ internal sealed class PassageContact
         if (actor.HasValue)
         {
             _missingSince = null;
-            if (_seconds >= 8) return WorkResult.Failed(FailureKind.PassageNoTransfer);
+            // 單人八秒未轉層視為踩空；多人時一律原地等待，直到轉層（樓層重建）或燈籠消失。
+            if (PassageWaitPolicy.TransferTimedOut(PartyMembers, _seconds))
+                return WorkResult.Failed(FailureKind.PassageNoTransfer);
         }
         else
         {
             _missingSince ??= sequence ?? -1;
-            if (_seconds >= 8 && sequence > _missingSince)
+            if (PassageWaitPolicy.BeaconMissingTimedOut(_seconds) && sequence > _missingSince)
                 return WorkResult.Failed(FailureKind.PassageUnobserved);
-            if (_seconds >= 30) return WorkResult.Failed(FailureKind.ObservationUnavailable);
+            if (PassageWaitPolicy.ObservationTimedOut(_seconds))
+                return WorkResult.Failed(FailureKind.ObservationUnavailable);
         }
         return WorkResult.Wait(actor.HasValue ? "floor-change" : "passage-observation", _seconds, true);
     }

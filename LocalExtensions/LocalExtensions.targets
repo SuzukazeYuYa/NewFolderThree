@@ -15,4 +15,19 @@
           CopyToOutputDirectory="PreserveNewest"
           Condition="Exists('$(MSBuildThisFileDirectory)../DetailedMaps/bundle-manifest.json')" />
   </ItemGroup>
+
+  <!-- Release 之後把整份輸出同步到本機測試插件目錄，取代舊檔；目錄不存在或設定 DeployToTestPlugin=false 時跳過。 -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'NewFolderThree'">
+    <TestPluginDeployDir Condition="'$(TestPluginDeployDir)' == ''">F:\FF14\XIVLauncherTestPlugin\NewFolderThree</TestPluginDeployDir>
+  </PropertyGroup>
+  <Target Name="DeployToTestPlugin" AfterTargets="Build"
+          Condition="'$(MSBuildProjectName)' == 'NewFolderThree' and '$(Configuration)' == 'Release' and '$(DeployToTestPlugin)' != 'false' and Exists('$(TestPluginDeployDir)')">
+    <ItemGroup>
+      <TestPluginDeployFiles Include="$(TargetDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TestPluginDeployFiles)"
+          DestinationFiles="@(TestPluginDeployFiles->'$(TestPluginDeployDir)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" />
+    <Message Importance="high" Text="NewFolderThree: Release 產物已同步到 $(TestPluginDeployDir)" />
+  </Target>
 </Project>

@@ -278,6 +278,17 @@ internal partial class FsdEngine
             ImGui.EndTooltip();
         }
         ImGui.EndDisabled();
+        if (settings.DungeonId == 3)
+        {
+            bool skipStrong = settings.OrthosSkipStrongMonsters;
+            if (ImGui.Checkbox("不主動攻擊強力怪物##orthosSkipStrongMonsters", ref skipStrong))
+            {
+                settings.OrthosSkipStrongMonsters = skipStrong;
+                _configuration.Save();
+            }
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("正統優雷卡非首領樓層：血量超過 300000 的怪物沒有仇恨時不選中、不攻擊、也不挑釁拉怪；被牠或隊友的戰鬥帶進仇恨後照常處理。");
+        }
         ImGui.Spacing();
         ImGui.BeginDisabled(continuing);
         DrawCycleOptions(preferences, mode);

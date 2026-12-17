@@ -100,7 +100,8 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
                 !OrthosAmbientCaster.IsSource(npc.NameId)) continue;
             float d = DistanceSquared(player, npc.Position);
             if (d > range * range || d >= nearest && caster.Id != sticky ||
-                context.IsPullExcluded(npc) || context.IsCombatTargetSuppressed(caster.Id) ||
+                context.IsPullExcluded(npc) || context.StrongMobBlocks(npc) ||
+                context.IsCombatTargetSuppressed(caster.Id) ||
                 !CombatPositionNavigation.CheckAttack(player, npc.Position, range).Allowed) continue;
             if (caster.Id == sticky) return npc;
             best = npc;
@@ -141,7 +142,8 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
             if (Pulls == PullScope.SelectedOnly && id != Preference) continue;
             var rank = FloorAttackPriority.Pull(id, Preference, d, range);
             if (selected != null && !rank.Precedes(best)) continue;
-            if (context.IsPullExcluded(npc) || context.IsCombatTargetSuppressed(id) ||
+            if (context.IsPullExcluded(npc) || context.StrongMobBlocks(npc) ||
+                context.IsCombatTargetSuppressed(id) ||
                 context.OrthosPull.IsHeavy(npc.NameId) && id != Preference ||
                 CombatTargetRequest.IsSightBlocked(player, npc.Position)) continue;
             selected = npc;

@@ -29,6 +29,8 @@ internal static class Program
         passed += Run("rsr-machinist-action-control", TestRsrMachinistActionControl);
         passed += Run("boss-pull-on-idle-boss-floor", TestBossPullTimer);
         passed += Run("gcd-stall-protection", GcdWaitSettingsTests.Run);
+        passed += Run("party-passage-wait", PassageWaitPolicyTests.Run);
+        passed += Run("orthos-strong-mob-skip", OrthosStrongMobTests.Run);
         passed += Run("stable-passage-room-routing", TestStablePassageRoomRouting);
         passed += Run("hoh-open-floor-safety-policy", TestHohOpenFloorSafetyPolicy);
         passed += Run("eureka-orthos-farming-compatibility", TestEurekaOrthosFarmingCompatibility);

@@ -52,10 +52,6 @@ internal sealed class FsdWindow : Window
             ImGui.Spacing();
             ImGui.Separator();
             ImGui.Spacing();
-            _application.DrawGcdProtectionSettings();
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
             DrawTelemetryDisclosure();
             ImGui.EndTabItem();
         }
@@ -85,6 +81,10 @@ internal sealed class FsdWindow : Window
 
         if (ImGui.BeginTabItem("自動嘗試恢復戰鬥循環"))
         {
+            _application.DrawGcdProtectionSettings();
+            ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Spacing();
             _combatRecovery.Draw();
             ImGui.EndTabItem();
         }

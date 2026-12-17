@@ -113,7 +113,13 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 
     // Existing hate is an obligation, even for a mob we would not voluntarily pull.
     internal bool IsNewCombatTargetAllowed(IBattleChara target) =>
-        !IsPullExcluded(target) || Floor.EnemyChaseHelper.IsAggroedToPlayer(target.GameObjectId);
+        !StrongMobBlocks(target) &&
+        (!IsPullExcluded(target) || Floor.EnemyChaseHelper.IsAggroedToPlayer(target.GameObjectId));
+
+    // U 宮：血量超過門檻的強力怪沒有仇恨時不選中、不攻擊、也不拉怪。
+    internal bool StrongMobBlocks(IBattleChara target) =>
+        OrthosStrongMobPolicy.BlocksVoluntaryAttack(Configuration.Farming.OrthosSkipStrongMonsters,
+            Duty.DungeonId, Duty.IsBossFloor, target.MaxHp, Combat.StrongMobEngagement.HasHate(target.GameObjectId));
 
 	public void Cancel()
 	{
