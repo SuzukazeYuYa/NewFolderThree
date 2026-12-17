@@ -10,6 +10,8 @@ namespace DeepDungeon.Fsd.Dalamud;
 internal partial class FsdEngine
 {
     private string? _farmingError;
+    private static readonly Vector4 StatusErrorColor = new(1f, 0.55f, 0.55f, 1f);
+    private static readonly Vector4 StatusInfoColor = new(0.45f, 0.9f, 0.55f, 1f);
     private const string SaveConfirmationTitle = "確認啟動 FSD";
     private const string SaveConfirmationPopup = SaveConfirmationTitle + "###fsd_save_confirmation";
     private const string ResumableSaveNotice =
@@ -213,6 +215,22 @@ internal partial class FsdEngine
             _configuration.Save();
         }
         ImGui.EndDisabled();
+
+        // 隊長專屬設定：非隊長看不到這一行。
+        if (DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.SelfIsLeader)
+        {
+            int leaderWait = settings.LeaderPartyWaitSeconds;
+            ImGui.SetNextItemWidth(90);
+            if (ImGui.InputInt("出發前等待隊友（秒）##leaderPartyWait", ref leaderWait))
+            {
+                if (leaderWait < 0) leaderWait = 0;
+                else if (leaderWait > 120) leaderWait = 120;
+                settings.LeaderPartyWaitSeconds = leaderWait;
+                _configuration.Save();
+            }
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("多人組隊時，隊長在啟動後第一次入場、以及每次退本後接近入口 NPC 之前，原地等待隊友的時間。0 為關閉；單人模式不生效。");
+        }
         if (mode == FarmingMode.NormalSummit && !free)
         {
             bool restart = activePlan?.RestartSummitAfterFailure ?? settings.RestartSummitAfterFailure;
@@ -318,14 +336,21 @@ internal partial class FsdEngine
                 ImGui.TextDisabled(_ddHost.PreparedSaveDescription);
         }
         ImGui.Unindent();
-        string? error = _farmingError ?? (_ddHost is { FsdActive: false, LastStatusIsError: true }
-            ? _ddHost.LastStatus : null);
+    }
+
+    // 錯誤或提示只出現在按鈕列之後的同一行文字裡：錯誤紅字，一般提示（含隊長等待倒數）綠字。
+    private void DrawFsdStatusText()
+    {
+        string? error = _farmingError
+            ?? (_fsdStartDenialNoticeProvider?.Invoke() is { Length: > 0 } denial ? denial : null)
+            ?? (_ddHost is { FsdActive: false, LastStatusIsError: true } ? _ddHost.LastStatus : null);
         if (!string.IsNullOrEmpty(error))
         {
-            ImGui.PushStyleColor(ImGuiCol.Text, new System.Numerics.Vector4(1f, 0.55f, 0.55f, 1f));
-            ImGui.TextWrapped(error);
-            ImGui.PopStyleColor();
+            ImGui.TextColored(StatusErrorColor, error);
+            return;
         }
+        if (_ddHost?.CurrentStatus is { Length: > 0 } notice)
+            ImGui.TextColored(StatusInfoColor, notice);
     }
 
     private void DrawCycleOptions(FarmingPreferences preferences, FarmingMode mode)

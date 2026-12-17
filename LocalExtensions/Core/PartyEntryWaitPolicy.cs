@@ -27,4 +27,12 @@ public static class PartyEntryWaitPolicy
     /// </summary>
     public static bool RetriesRejectedCommence(int partyMembers, bool selfIsLeader, bool inDuty) =>
         partyMembers > 1 && selfIsLeader && !inDuty;
+
+    /// <summary>多人、本機是隊長、且設定的等待秒數大於 0 時，出發前先原地等隊友。</summary>
+    public static bool HoldsBeforeDeparture(int partyMembers, bool selfIsLeader, int waitSeconds) =>
+        partyMembers > 1 && selfIsLeader && waitSeconds > 0;
+
+    /// <summary>等待隊友準備時的倒數文案。</summary>
+    public static string PartyReadyCountdown(int remainingSeconds) =>
+        $"等待其他玩家準備：{(remainingSeconds < 0 ? 0 : remainingSeconds)}";
 }

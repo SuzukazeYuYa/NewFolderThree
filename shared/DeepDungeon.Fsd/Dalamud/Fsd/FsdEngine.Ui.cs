@@ -390,6 +390,11 @@ namespace DeepDungeon.Fsd.Dalamud
 					ImGui.Unindent();
 				}
 
+				// 錯誤與關鍵提示集中在按鈕列之後另起一行顯示。
+				ImGui.Indent();
+				DrawFsdStatusText();
+				ImGui.Unindent();
+
                 if (liveMaps is { ExportStatus.Length: > 0 })
                     ImGui.TextWrapped(liveMaps.ExportStatus);
 
@@ -399,13 +404,6 @@ namespace DeepDungeon.Fsd.Dalamud
 						ImGui.TextColored(new Vector4(1f, 0.55f, 0.55f, 1f), _runLogExportNotice);
 					else
 						ImGui.TextDisabled(_runLogExportNotice);
-				}
-
-				if (_fsdStartDenialNoticeProvider is not null)
-				{
-					var startDenialNotice = _fsdStartDenialNoticeProvider();
-					if (!string.IsNullOrEmpty(startDenialNotice))
-						ImGui.TextColored(new Vector4(1f, 0.55f, 0.55f, 1f), startDenialNotice);
 				}
 
                 if (ProgressionPauseLocked)
