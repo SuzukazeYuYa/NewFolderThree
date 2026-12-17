@@ -35,8 +35,12 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         session.Plan is { IsProgression: true, HoldAfterClear: false, StopAfterFloor: null } &&
         _context is { Duty.IsInDuty: true, DutyFailureObserved: false, AttemptAborted: false };
 
-    // 隊員只跟隨隊長：不送出進本申請、不管理存檔（不刪檔、不驗證來源、不換槽）。
-    private static bool FollowsLeader => PartyEntryRole.Members > 1 && !PartyEntryRole.SelfIsLeader;
+    // 多人組隊時隊員只跟隨隊長：不送出進本申請。
+    private static bool InParty => PartyEntryRole.Members > 1;
+    private static bool FollowsLeader => InParty && !PartyEntryRole.SelfIsLeader;
+    // 組隊時只有確實掌握存檔槽位的隊長做存檔收尾（刪檔、驗證來源、換槽）；隊員或被帶進本時不動存檔。
+    // 單人維持原邏輯，不因本判定改變既有行為。
+    private bool ManagesSave => !InParty || !FollowsLeader && session.OwnedSlot >= 0;
 
     internal void CancelPause()
     {
@@ -265,14 +269,14 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         }
         var decision = _exitDecision ??= FarmingSessionPolicy.Decide(session.Plan, result);
         if (!TryReconcileFailedSave(ctx, result, ref decision)) return;
-        if (FollowsLeader)
+        if (!ManagesSave)
         {
-            // 隊員不管理的存檔一律不動：不刪檔、不重開、不驗證來源，只回到等待隊長的下一次入場。
+            // 沒有掌握存檔槽位時一律不動存檔：不刪檔、不重開、不驗證來源，只回到等待下一次入場。
             if (decision.DeleteOwnedSave || decision.RecoverFailure)
-                Service.Log.Info($"[Farming] 隊員跟隨模式：忽略存檔收尾動作 delete={decision.DeleteOwnedSave}, recover={decision.RecoverFailure}");
+                Service.Log.Info($"[Farming] 未掌握存檔槽位：忽略存檔收尾動作 delete={decision.DeleteOwnedSave}, recover={decision.RecoverFailure}");
             decision = decision with { DeleteOwnedSave = false, RecoverFailure = false };
         }
-        if (session.PersistPause is { } persistPause && !FollowsLeader)
+        if (session.PersistPause is { } persistPause && ManagesSave)
         {
             if (!result.DutyCompleted || result.DutyFailed || result.Aborted || decision.Error.Length > 0)
             {
@@ -285,7 +289,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 return;
             }
         }
-        if (session.Plan.ReusesSave && !FollowsLeader && (!result.DutyFailed || decision.RecoverFailure))
+        if (session.Plan.ReusesSave && ManagesSave && (!result.DutyFailed || decision.RecoverFailure))
         {
             _verification ??= new(_dungeon, session.Source.ExpectedFloor ?? 0, prepared: session.Source, verifyOnly: true);
             if (!_verification.IsPrepared) _verification.Prepare(ctx);
@@ -324,7 +328,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         _stopAfterAttempt = decision.StopAfterAttempt;
         _recoverFailure = decision.RecoverFailure;
         session.CompleteAttempt(decision, ctx.HoardDiscoveries);
-        if (CountsAsCycle && !FollowsLeader && TaskContinuationPolicy.Dual(session.Plan) && !session.SecondSave)
+        if (CountsAsCycle && ManagesSave && TaskContinuationPolicy.Dual(session.Plan) && !session.SecondSave)
         {
             if (session.OwnedSlot is < 0 or > 1)
             {
@@ -420,7 +424,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 !ctx.Duty.StateReadFailed && !ctx.Duty.IsTransitioning && !DutyState.IsClientTransitioning,
                 ctx.Duty.IsInDuty, ctx.Duty.DungeonId, ctx.Duty.Floor);
             var decision = FarmingEntryPolicy.Decide(facts, _dungeon.DutyDungeonId, session.NextFloor, session.OwnedSlot,
-                allowUnknownSource: FollowsLeader);
+                allowUnknownSource: InParty);
             if (decision.Action == FarmingEntryAction.Wait)
             {
                 _entranceTravel?.Suspend();
