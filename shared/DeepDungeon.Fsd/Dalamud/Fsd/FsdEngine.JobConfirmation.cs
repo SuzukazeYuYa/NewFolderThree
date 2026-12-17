@@ -14,16 +14,19 @@ internal partial class FsdEngine
 
     private static void ConfirmPilgrimsJob(uint dungeonId, Action start, string popup, ref JobConfirmation? pending)
     {
-        ulong character = Service.PlayerState.ContentId;
-        uint job = Service.LocalPlayer?.ClassJob.RowId ?? 0;
-        if (!RecommendedJobPolicy.TryGetWarning(dungeonId, job, out string message))
-        {
-            start();
-            return;
-        }
-
-        pending = new JobConfirmation(dungeonId, character, job, message, start);
-        ImGui.OpenPopup(popup);
+        // 職業建議彈窗已停用：目前職業不在推薦名單內也直接開始。
+        // 需要恢復時，註解掉下面的 start(); 並取消這段註解即可。
+        // ulong character = Service.PlayerState.ContentId;
+        // uint job = Service.LocalPlayer?.ClassJob.RowId ?? 0;
+        // if (!RecommendedJobPolicy.TryGetWarning(dungeonId, job, out string message))
+        // {
+        //     start();
+        //     return;
+        // }
+        //
+        // pending = new JobConfirmation(dungeonId, character, job, message, start);
+        // ImGui.OpenPopup(popup);
+        start();
     }
 
     private static void DrawPilgrimsJobConfirmation(string popup, ref JobConfirmation? pending, bool startDisabled)
