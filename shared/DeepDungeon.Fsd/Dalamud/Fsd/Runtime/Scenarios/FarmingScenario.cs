@@ -449,17 +449,18 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             {
                 if (session.ConfirmResume != null)
                 {
-                    // 多人組隊時常被隊長直接帶進本，來不及在副本外驗證原存檔。
-                    // 這時不停止掛機，直接以現場副本接續，並留下這次驗證被跳過的紀錄。
-                    if (Service.PartyList.Length > 1)
+                    // 隊長要親自申請參加任務，所以仍有機會在副本外完成驗證，保持原邏輯。
+                    // 隊員只是被隊長帶進本，來不及驗證；這時不停止掛機，直接以現場副本接續。
+                    int partyMembers = PartyEntryRole.Members;
+                    if (partyMembers > 1 && !PartyEntryRole.SelfIsLeader)
                     {
                         session.MarkResumed();
                         ctx.RecordDiagnostic?.Invoke("attach-resume-unverified", new
                         {
                             floor = ctx.Duty.Floor, dungeonId = ctx.Duty.DungeonId, ownedSlot = session.OwnedSlot,
-                            partyMembers = Service.PartyList.Length
+                            partyMembers
                         });
-                        Service.Log.Warning("[Farming] 組隊入場未及於副本外驗證存檔；以現場副本接續，不停止掛機。");
+                        Service.Log.Warning("[Farming] 隊員被隊長帶入副本，未及於副本外驗證存檔；以現場副本接續，不停止掛機。");
                     }
                     else
                     {
