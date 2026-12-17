@@ -20,8 +20,14 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 		private RunContext? _ctx;
 		private readonly DungeonData _dungeon;
 		private readonly Func<IReadOnlyList<DeepDungeon.Fsd.Core.SaveSlotSnapshot>, string?>? _validateSource;
-		private readonly int _slotIndex; // 0 for slot 1, 1 for slot 2
-		internal int SlotIndex => _slotIndex;
+		private readonly Func<int>? _slotResolver;
+		private readonly int _slotIndex; // 0 for slot 1, 1 for slot 2; -1 when resolved at runtime
+		internal int SlotIndex => CurrentSlot;
+		/// <summary>
+		/// 目標槽位。組隊被帶進本等情況在收尾前還不知道槽位，會由驗證方在讀到存檔列表後認回，
+		/// 所以每次使用前都重新取一次，避免在 -1 上直接放棄刪檔。
+		/// </summary>
+		private int CurrentSlot => _slotIndex >= 0 ? _slotIndex : _slotResolver?.Invoke() ?? -1;
 
 		private readonly Dictionary<string, DateTime> _cooldowns = new Dictionary<string, DateTime>();
 		private readonly Dictionary<string, DateTime> _seenSince = new Dictionary<string, DateTime>();
@@ -45,11 +51,15 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 		private static readonly TimeSpan DeleteVerificationWindow = TimeSpan.FromSeconds(10);
 
 		public GenericDeleteSaveFlow(DungeonData dungeon, int slotIndex,
-			Func<IReadOnlyList<DeepDungeon.Fsd.Core.SaveSlotSnapshot>, string?>? validateSource = null)
+			Func<IReadOnlyList<DeepDungeon.Fsd.Core.SaveSlotSnapshot>, string?>? validateSource = null,
+			Func<int>? slotIndexResolver = null)
 		{
 			_dungeon = dungeon;
 			_validateSource = validateSource;
-			_slotIndex = slotIndex >= 0 ? slotIndex : throw new ArgumentOutOfRangeException(nameof(slotIndex));
+			if (slotIndex < 0 && slotIndexResolver == null)
+				throw new ArgumentOutOfRangeException(nameof(slotIndex));
+			_slotIndex = slotIndex;
+			_slotResolver = slotIndexResolver;
 		}
 
 		public void Prepare(RunContext context)
@@ -103,7 +113,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 				if (_deleteSubmittedAt.HasValue)
 				{
 					if (!_targetSlotObservedEmptyAfterDelete && DeleteVerificationExpired("yesno"))
-						return Fail($"已送出存檔 {_slotIndex + 1} 的刪除確認，但對話仍阻止重新讀取該槽。刪除結果未確認。");
+						return Fail($"已送出存檔 {CurrentSlot + 1} 的刪除確認，但對話仍阻止重新讀取該槽。刪除結果未確認。");
 					SetStatus($"{_dungeon.Name} Del: waiting for the same slot's delete result");
 					return false;
 				}
@@ -151,33 +161,49 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 					_nextTry = DateTime.Now.Add(InteractionTiming.GetRetryInterval());
 					return false;
 				}
-				if (!DeepDungeonUi.TryReadSaveSlots(out var slots, out _) || !slots.Any(slot => slot.Index == _slotIndex))
+				if (!DeepDungeonUi.TryReadSaveSlots(out var slots, out _))
 				{
 					if (!_targetSlotObservedEmptyAfterDelete && DeleteVerificationExpired("save"))
-						return Fail($"已送出刪除確認，但無法從重新開啟的列表讀取存檔 {_slotIndex + 1}。刪除結果未確認。");
+						return Fail($"已送出刪除確認，但無法從重新開啟的列表讀取存檔 {CurrentSlot + 1}。刪除結果未確認。");
+					SetStatus($"{_dungeon.Name} Del: waiting for save slot state");
+					_nextTry = DateTime.Now.AddMilliseconds(250);
+					return false;
+				}
+				if (CurrentSlot < 0)
+				{
+					// 收尾前還不知道槽位（組隊被帶進本、沒走建立存檔流程）：
+					// 讓驗證方依「本組層段」把槽位認回來，認不回來就明確報錯，絕不亂刪。
+					_validateSource?.Invoke(slots);
+					if (CurrentSlot < 0)
+						return Fail($"無法辨識本任務的存檔槽位（{_dungeon.Name}）；已停止清理，請手動確認存檔。");
+				}
+				if (!slots.Any(slot => slot.Index == CurrentSlot))
+				{
+					if (!_targetSlotObservedEmptyAfterDelete && DeleteVerificationExpired("save"))
+						return Fail($"已送出刪除確認，但無法從重新開啟的列表讀取存檔 {CurrentSlot + 1}。刪除結果未確認。");
 					SetStatus($"{_dungeon.Name} Del: waiting for save slot state");
 					_nextTry = DateTime.Now.AddMilliseconds(250);
 					return false;
 				}
 
-				bool targetSlotEmpty = slots.Single(slot => slot.Index == _slotIndex).Empty;
+				bool targetSlotEmpty = slots.Single(slot => slot.Index == CurrentSlot).Empty;
 				// Completion is a game fact. A user or YesAlready may have confirmed.
 				if (targetSlotEmpty)
 				{
 					_targetSlotObservedEmptyAfterDelete = true;
-					SetStatus($"{_dungeon.Name} Del: slot {(_slotIndex + 1)} verified empty");
+					SetStatus($"{_dungeon.Name} Del: slot {(CurrentSlot + 1)} verified empty");
 					DeepDungeonUi.TryCloseAddon("DeepDungeonSaveData");
 					_lastProgress = DateTime.Now;
 					_nextTry = DateTime.Now.Add(InteractionTiming.GetRetryInterval());
 					return false;
 				}
 				if (_deleteSubmittedAt.HasValue)
-					return Fail($"已送出刪除確認，但重新讀取後存檔 {_slotIndex + 1} 仍非空，無法確認刪除結果。");
+					return Fail($"已送出刪除確認，但重新讀取後存檔 {CurrentSlot + 1} 仍非空，無法確認刪除結果。");
 				string? sourceError = _validateSource?.Invoke(slots);
 				if (!string.IsNullOrEmpty(sourceError)) return Fail(sourceError);
-				SetStatus($"{_dungeon.Name} Del: clicking slot {(_slotIndex + 1)}");
+				SetStatus($"{_dungeon.Name} Del: clicking slot {(CurrentSlot + 1)}");
 				// Use Agent with delete mode parameter
-				if (!DeepDungeonUi.ClickSaveSlotForDelete(_slotIndex))
+				if (!DeepDungeonUi.ClickSaveSlotForDelete(CurrentSlot))
 				{
 					SetStatus($"{_dungeon.Name} Del: slot click failed");
 					_nextTry = DateTime.Now.Add(InteractionTiming.GetRetryInterval());

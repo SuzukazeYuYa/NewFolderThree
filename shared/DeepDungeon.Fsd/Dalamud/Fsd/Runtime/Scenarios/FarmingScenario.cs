@@ -38,9 +38,10 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     // 多人組隊時隊員只跟隨隊長：不送出進本申請。
     private static bool InParty => PartyEntryRole.Members > 1;
     private static bool FollowsLeader => InParty && !PartyEntryRole.SelfIsLeader;
-    // 組隊時只有確實掌握存檔槽位的隊長做存檔收尾（刪檔、驗證來源、換槽）；隊員或被帶進本時不動存檔。
-    // 單人維持原邏輯，不因本判定改變既有行為。
-    private bool ManagesSave => !InParty || !FollowsLeader && session.OwnedSlot >= 0;
+    // 隊長與單人一定負責存檔收尾；只有跟隨隊長的隊員可能沒有自己的槽位而不動存檔。
+    // 之前把「已掌握槽位」也當成前置條件，隊長被直接帶進本（沒有走建立存檔流程）時
+    // 整個刪檔會被靜默跳過，存檔就自己推進到下一層段，隊伍被帶到不該去的樓層。
+    private bool ManagesSave => PartySaveOwnershipPolicy.ManagesSave(FollowsLeader, session.OwnedSlot);
 
     internal void CancelPause()
     {
@@ -307,15 +308,14 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         {
             if (session.OwnedSlot < 0)
             {
-                ctx.StatusLine = "無法識別本任務建立的存檔；停止清理。";
-                ctx.StatusIsError = true;
-                _complete = true;
-                return;
+                // 被直接帶進本時沒有走「建立存檔」流程，槽位還不知道。
+                // 交給刪檔流程打開入口選單後，用「本組層段」把槽位認回來，不再直接放棄清理。
+                Service.Log.Info($"[Farming] 刪檔前尚未鎖定存檔槽位：entry={_entryFloor}，改由入口選單認回。");
             }
             if (_delete == null)
             {
                 _delete = new GenericDeleteSaveFlow(_dungeon,
-                    session.OwnedSlot, slots => ValidateOwnedSave(slots));
+                    session.OwnedSlot, slots => ValidateOwnedSave(slots), () => session.OwnedSlot);
                 _delete.Prepare(ctx);
             }
             if (!_delete.Update(framework)) return;
@@ -328,7 +328,8 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         _stopAfterAttempt = decision.StopAfterAttempt;
         _recoverFailure = decision.RecoverFailure;
         session.CompleteAttempt(decision, ctx.HoardDiscoveries);
-        if (CountsAsCycle && ManagesSave && TaskContinuationPolicy.Dual(session.Plan) && !session.SecondSave)
+        if (CountsAsCycle && ManagesSave && session.OwnedSlot >= 0 &&
+            TaskContinuationPolicy.Dual(session.Plan) && !session.SecondSave)
         {
             if (session.OwnedSlot is < 0 or > 1)
             {
@@ -619,8 +620,16 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         3 => "EO",
         _ => "PT"
     };
-    private string? ValidateOwnedSave(IReadOnlyList<SaveSlotSnapshot> slots) =>
-        OwnedSavePolicy.ValidateForDeletion(slots, session.OwnedSlot, _entryFloor, session.Source.Pinned);
+    private string? ValidateOwnedSave(IReadOnlyList<SaveSlotSnapshot> slots)
+    {
+        if (session.OwnedSlot < 0 &&
+            OwnedSavePolicy.TryAdoptUnambiguousSlot(slots, _entryFloor, out int adopted))
+        {
+            session.BindCreatedSave(adopted);
+            Service.Log.Info($"[Farming] 收尾時認回存檔 {adopted + 1}（本組起點 {_entryFloor} 層）。");
+        }
+        return OwnedSavePolicy.ValidateForDeletion(slots, session.OwnedSlot, _entryFloor, session.Source.Pinned);
+    }
     private void RequestLeave() => _context?.RunOptions.Update(o => o.LeaveMode = LeaveMode.Immediate);
     public void Dispose()
     {

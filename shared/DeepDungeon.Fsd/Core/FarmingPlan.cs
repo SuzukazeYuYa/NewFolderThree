@@ -194,6 +194,26 @@ public static class SaveSlotReplacementPolicy
 
 public static class OwnedSavePolicy
 {
+    // 收尾時若不知道自己的槽位（組隊被帶進本、沒有走建立存檔流程等），
+    // 用「起點落在本組層段內」把槽位認回來；只有唯一一個符合時才採用，避免誤刪別人的存檔。
+    public static bool TryAdoptUnambiguousSlot(IReadOnlyList<SaveSlotSnapshot> slots, int entryFloor, out int slot)
+    {
+        slot = -1;
+        if (entryFloor < 1) return false;
+        foreach (var candidate in slots)
+        {
+            if (candidate.Index is < 0 or > 1 || candidate.Empty || string.IsNullOrEmpty(candidate.Progress)) continue;
+            if (candidate.StartFloor < entryFloor || candidate.StartFloor > entryFloor + 10) continue;
+            if (slot >= 0)
+            {
+                slot = -1;
+                return false;
+            }
+            slot = candidate.Index;
+        }
+        return slot >= 0;
+    }
+
     public static string? ValidateForDeletion(IReadOnlyList<SaveSlotSnapshot> slots,
         int ownedSlot, int entryFloor, SaveSlotSnapshot? pinned)
     {
