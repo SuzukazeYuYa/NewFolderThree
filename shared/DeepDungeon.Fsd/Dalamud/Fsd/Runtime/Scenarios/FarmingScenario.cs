@@ -449,9 +449,24 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             {
                 if (session.ConfirmResume != null)
                 {
-                    ctx.StatusLine = "繼續前須在副本外驗證原存檔。";
-                    ctx.StatusIsError = true;
-                    return false;
+                    // 多人組隊時常被隊長直接帶進本，來不及在副本外驗證原存檔。
+                    // 這時不停止掛機，直接以現場副本接續，並留下這次驗證被跳過的紀錄。
+                    if (Service.PartyList.Length > 1)
+                    {
+                        session.MarkResumed();
+                        ctx.RecordDiagnostic?.Invoke("attach-resume-unverified", new
+                        {
+                            floor = ctx.Duty.Floor, dungeonId = ctx.Duty.DungeonId, ownedSlot = session.OwnedSlot,
+                            partyMembers = Service.PartyList.Length
+                        });
+                        Service.Log.Warning("[Farming] 組隊入場未及於副本外驗證存檔；以現場副本接續，不停止掛機。");
+                    }
+                    else
+                    {
+                        ctx.StatusLine = "繼續前須在副本外驗證原存檔。";
+                        ctx.StatusIsError = true;
+                        return false;
+                    }
                 }
                 if (ctx.Duty.DungeonId == 3) ctx.AttachedOrthosFloor = ctx.Duty.Floor;
                 BeginDuty(ctx, session.NextFloor);
