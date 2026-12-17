@@ -84,7 +84,7 @@ internal sealed class DungeonEntryController : IDisposable
 
         if (!ctx.Duty.IsInDuty)
         {
-            if (!_cleanup.Ready(ctx)) return Result;
+            if (!_cleanup.Ready(ctx, _text)) return Result;
         }
 
         var ui = EntryUiReader.Read(_text, SourceFloor);

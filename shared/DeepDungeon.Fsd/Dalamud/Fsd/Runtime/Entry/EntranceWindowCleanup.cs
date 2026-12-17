@@ -18,7 +18,8 @@ internal sealed unsafe class EntranceWindowCleanup
     private (string Name, nint Address, ushort Id) _closing;
     private long _closeSentAt;
 
-    public bool Ready(RunContext context)
+    /// <param name="adoptText">本任務的入口文字表；提供時，屬於本任務且已可辨識的入口視窗直接沿用不關閉。</param>
+    public bool Ready(RunContext context, PtEntryText? adoptText = null)
     {
         if (_complete) return true;
         long now = Environment.TickCount64;
@@ -37,6 +38,15 @@ internal sealed unsafe class EntranceWindowCleanup
             if (addon == null) continue;
             var key = (name, (nint)addon, addon->Id);
             if (!addon->IsAddonAndNodesReady()) return false;
+            // 玩家自己先打開的入口視窗（例如隊長手動開了存檔介面才啟動 FSD）直接沿用，
+            // 不再關窗→重新互動→重開，避免入場卡在開關窗之間。
+            if (adoptText != null && IsAdoptableEntrance(name, addon, adoptText))
+            {
+                context.StatusLine = "沿用已開啟的入口視窗。";
+                Service.Log.Info($"[DungeonEntry] Adopted open entry window: {name}");
+                _complete = true;
+                return true;
+            }
             if (key == _closing && now - _closeSentAt < InteractionTiming.GetTransitionRetryMilliseconds())
                 return false;
             if (!IsEntranceWindow(name, addon))
@@ -63,6 +73,14 @@ internal sealed unsafe class EntranceWindowCleanup
         _complete = true;
         return true;
     }
+
+    // 只沿用能明確對上本任務的入口視窗：存檔讀取列表（比對地宮與標題）與主選單（比對地宮 id）。
+    private static bool IsAdoptableEntrance(string name, AtkUnitBase* addon, PtEntryText text) => name switch
+    {
+        "DeepDungeonSaveData" => EntryUiReader.IsReadList(addon, text),
+        "DeepDungeonMenu" => EntryUiReader.IntAt(addon, 3) == (int)text.DungeonId,
+        _ => false,
+    };
 
     private static bool IsEntranceWindow(string name, AtkUnitBase* addon)
     {

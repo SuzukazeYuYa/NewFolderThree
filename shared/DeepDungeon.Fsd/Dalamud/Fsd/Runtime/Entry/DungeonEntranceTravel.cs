@@ -61,6 +61,17 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         if (now - _startedAt >= TravelTimeoutMs)
             return Fail("前往入口逾時。");
 
+        // 入口存檔／主選單視窗已經開著（例如玩家先手動打開才啟動 FSD）時，不必再走過去、
+        // 也不吃逾時，直接把控制權交給入場控制器沿用這個視窗。
+        if (DeepDungeonUi.IsAddonVisible("DeepDungeonSaveData") ||
+            DeepDungeonUi.IsAddonVisible("DeepDungeonMenu"))
+        {
+            Suspend();
+            _startedAt = now;
+            context.StatusLine = "沿用手動開啟的入口視窗。";
+            return true;
+        }
+
         if (Service.LocalPlayer is not { } player || DutyState.IsClientTransitioning)
         {
             Suspend();
