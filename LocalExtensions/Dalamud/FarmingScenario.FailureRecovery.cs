@@ -18,6 +18,8 @@ internal sealed partial class FarmingScenario
     private DungeonEntryController? _failureVerification;
     private PreparedSaveBinding? _failureSource;
     private SaveSlotSnapshot? _verifiedFailedSave;
+    private long? _failureVerifyFailedAt;
+    private bool _failedSaveReconcileSkipped;
 
     // Runs before the host's native-controller availability guard. The result addon
     // is independently verifiable even when the floor controller has disappeared.
@@ -104,6 +106,12 @@ internal sealed partial class FarmingScenario
         ref FarmingSessionDecision decision)
     {
         if (!result.DutyFailed || !decision.RecoverFailure || !TaskContinuationPolicy.CanDeleteSave(session.Plan)) return true;
+        if (_failedSaveReconcileSkipped)
+        {
+            if (_verifiedFailedSave is { } skippedSave)
+                decision = FailedAttemptRecoveryPolicy.Reconcile(session.Plan, decision, skippedSave);
+            return true;
+        }
         if (_verifiedFailedSave == null)
         {
             if (_failureVerification == null)
@@ -118,10 +126,22 @@ internal sealed partial class FarmingScenario
             if (verified.Outcome == EntryOutcome.Pending) return false;
             if (verified.Outcome != EntryOutcome.SourceVerified || _failureSource?.Pinned is not { } source)
             {
-                ctx.StatusIsError = true;
-                _complete = true;
-                return false;
+                // 核對失敗不停機：先重試一段時間，仍失敗就記錄並沿用原本的失敗處理（保留或重開）。
+                _failureVerifyFailedAt ??= Environment.TickCount64;
+                if (Environment.TickCount64 - _failureVerifyFailedAt < 15000)
+                {
+                    ctx.StatusLine = verified.Reason;
+                    _failureVerification.Dispose();
+                    _failureVerification = null;
+                    return false;
+                }
+                Service.Log.Warning($"[Farming] 失敗後存檔核對重試 15 秒仍失敗，改為記錄並繼續：{verified.Reason}");
+                _failureVerification.Dispose();
+                _failureVerification = null;
+                _failedSaveReconcileSkipped = true;
+                return true;
             }
+            _failureVerifyFailedAt = null;
             _verifiedFailedSave = source;
             if (source.Enterable) session.BindFailedSaveCheckpoint(source);
             ctx.RecordDiagnostic?.Invoke("local-failure-save-reconciled", new
@@ -135,7 +155,8 @@ internal sealed partial class FarmingScenario
             _failureVerification.Dispose();
             _failureVerification = null;
         }
-        decision = FailedAttemptRecoveryPolicy.Reconcile(session.Plan, decision, _verifiedFailedSave.Value);
+        if (_verifiedFailedSave is { } verifiedSave)
+            decision = FailedAttemptRecoveryPolicy.Reconcile(session.Plan, decision, verifiedSave);
         return true;
     }
 }
