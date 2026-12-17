@@ -221,7 +221,7 @@ internal partial class FsdEngine
         {
             int leaderWait = settings.LeaderPartyWaitSeconds;
             ImGui.SetNextItemWidth(90);
-            if (ImGui.InputInt("出發前等待隊友（秒）##leaderPartyWait", ref leaderWait))
+            if (ImGui.InputInt("出發前等待隊友時間（秒）##leaderPartyWait", ref leaderWait))
             {
                 if (leaderWait < 0) leaderWait = 0;
                 else if (leaderWait > 120) leaderWait = 120;
@@ -229,7 +229,7 @@ internal partial class FsdEngine
                 _configuration.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("多人組隊時，隊長在啟動後第一次入場、以及每次退本後接近入口 NPC 之前，原地等待隊友的時間。0 為關閉；單人模式不生效。");
+                ImGui.SetTooltip("多人組隊時，隊長在啟動後第一次入場前原地等待隊友的時間。0 為關閉；單人模式不生效。");
         }
 
         if (mode == FarmingMode.NormalSummit && !free)

@@ -30,7 +30,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     private bool _creatingSave, _entered, _restDone, _complete, _recoverFailure, _aborted;
     private bool _retryMovementReady;
     private long _leaderPartyHoldStartedAt;
-    private bool _startPartyHoldDone, _restPartyHoldDone;
+    private bool _startPartyHoldDone;
     private int _entryFloor;
     private FarmingSessionDecision? _exitDecision;
     internal bool CanRequestPause => _entered && !_complete && session.SourceSlot.HasValue &&
@@ -243,12 +243,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             _restDone = true;
         }
 
-        // 退本完成後、前往入口 NPC 之前：隊長原地等隊友準備。
-        if (_restDone && !_restPartyHoldDone)
-        {
-            if (HoldsForPartyReady(ctx)) return;
-            _restPartyHoldDone = true;
-        }
+        // 退本完成後不再等待隊友：等待只保留在啟動後第一次出發前。
         if (normalSummit && ctx.DutyFailureObserved && !session.Plan.ContinuesExistingProgress && !_retryMovementReady)
         {
             _retryMovementReady = _summitRetryTiming.ObserveMovementReady(CanMoveAfterExit(), Environment.TickCount64);

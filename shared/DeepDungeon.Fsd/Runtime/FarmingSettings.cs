@@ -41,8 +41,8 @@ public sealed partial class FarmingSettings
     public bool RestartSummitAfterFailure { get; set; } = true;
 
     /// <summary>
-    /// 多人組隊時，隊長在出發前原地等隊友準備的秒數（啟動後第一次入場、以及每次退本後接近入口 NPC 之前）。
-    /// 0 代表關閉；單人或非隊長一律不生效。
+    /// 多人組隊時，隊長在啟動後第一次入場前原地等隊友準備的秒數。
+    /// 0 代表關閉；單人、非隊長，以及退本後的重進流程一律不等待。
     /// </summary>
     public int LeaderPartyWaitSeconds { get; set; } = 20;
     public Dictionary<string, FarmingPreferences> Preferences { get; set; } = new();
