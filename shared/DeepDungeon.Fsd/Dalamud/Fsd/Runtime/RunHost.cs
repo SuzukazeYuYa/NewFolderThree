@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.CompilerServices;
 using global::Dalamud.Plugin.Services;
 using DeepDungeon.Fsd.Core;
@@ -371,9 +372,41 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 			}
 			catch (Exception ex)
 			{
+				// 檔案存取類例外（紀錄檔被其他程式佔用、目錄暫時不可寫）不該讓掛機停下，
+				// 記錄一次警告後繼續跑；其他例外仍視為邏輯錯誤停止。
+				if (IsTransientIoFailure(ex))
+				{
+					WarnTransientUpdateFailure(ex);
+					return;
+				}
 				Service.Log.Error($"[RunHost] FSD update error: {ex}");
 				StopFsd("update-exception", new { error = ex.ToString() });
 			}
+		}
+
+		private long _nextTransientWarningAt;
+		private int _transientFailureCount;
+
+		private static bool IsTransientIoFailure(Exception ex)
+		{
+			for (Exception? current = ex; current != null; current = current.InnerException)
+			{
+				if (current is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+					return true;
+			}
+			return false;
+		}
+
+		// 同類瞬時失敗只每 30 秒提示一次，避免刷滿主日誌。
+		private void WarnTransientUpdateFailure(Exception ex)
+		{
+			_transientFailureCount++;
+			long now = Environment.TickCount64;
+			if (now < _nextTransientWarningAt)
+				return;
+			_nextTransientWarningAt = now + 30_000;
+			Service.Log.Warning($"[RunHost] 忽略本次檔案存取錯誤（已連續 {_transientFailureCount} 次），掛機繼續：{ex.Message}");
+			_transientFailureCount = 0;
 		}
 
 	/// <summary>
