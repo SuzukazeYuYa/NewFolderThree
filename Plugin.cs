@@ -11,7 +11,7 @@ using OmenTools.OmenService;
 
 namespace NewFolderThree;
 
-public sealed class Plugin : IDalamudPlugin, IDisposable
+public sealed partial class Plugin : IDalamudPlugin, IDisposable
 {
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly ICommandManager _commandManager;
@@ -64,6 +64,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
         PotdMachinistActionBlocker? potdActionBlocker = null;
         CombatRecovery? combatRecovery = null;
         ReconnectController? reconnect = null;
+        DeepDungeon.Fsd.Core.FeatureTriggerCounters? triggerCounters = null;
         var omenInitialized = false;
         var nativeInteropInitialized = false;
         var commandRegistered = false;
@@ -92,6 +93,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
             var configuration = savedConfiguration ?? new Configuration();
             configuration.Initialize(pluginInterface);
             _configuration = configuration;
+            triggerCounters = configuration.TriggerCounters;
             Directory.CreateDirectory(pluginInterface.GetPluginConfigDirectory());
             DeleteLegacyRejectedUploads(pluginInterface.GetPluginConfigDirectory(), pluginLog);
             _accessGate = NewFolder3BuildProfile.CreateAccessGate(pluginInterface, pluginLog);
@@ -192,6 +194,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
                 fsdStartDenialNoticeProvider: () => _accessGate.FsdStartDenialNotice,
                 movementSpeedProvider: _potdSpeed.GetNavigationMovementSpeed);
             _application = application;
+            application.AttachTriggerCounters(configuration.TriggerCounters!);
 
             combatRecovery = new CombatRecovery(clientState, conditions, objectTable, targets, gameData, interop);
             _combatRecovery = combatRecovery;
@@ -228,6 +231,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
             RollBack(_windows.RemoveAllWindows, rollbackErrors);
             RollBack(() => reconnect?.Dispose(), rollbackErrors);
             RollBack(() => combatRecovery?.Dispose(), rollbackErrors);
+            RollBack(() => triggerCounters?.Dispose(), rollbackErrors);
             RollBack(() => application?.Dispose(), rollbackErrors);
             RollBack(() => potdActionBlocker?.Dispose(), rollbackErrors);
             RollBack(() => movement?.Dispose(), rollbackErrors);
@@ -314,6 +318,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
                 _application.IsRunActive, detailed, _application.ActiveDetailedMapReleaseId);
             _usageTelemetryCollector?.ObserveRunState(_application.IsRunActive, detailed, scenario);
         }
+        FlushTriggerCounters();
     }
 
     private void OnCommand(string command, string arguments)
@@ -341,6 +346,7 @@ public sealed class Plugin : IDalamudPlugin, IDisposable
         try { _application.Dispose(); }
         finally
         {
+            _configuration.TriggerCounters?.Dispose();
             _movement.Dispose();
             _potdSpeed.Dispose();
             _yAxis.Dispose();

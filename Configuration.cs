@@ -26,8 +26,15 @@ public sealed class Configuration : IPluginConfiguration, IFsdSettingsStore
     public bool CommunityTelemetryEnabled { get; set; } = true;
     public string CommunityEvidenceInstallationToken { get; set; } = string.Empty;
 
+    [Newtonsoft.Json.JsonIgnore, System.Text.Json.Serialization.JsonIgnore]
+    public FeatureTriggerCounters? TriggerCounters { get; private set; }
+
     public void Initialize(IDalamudPluginInterface pluginInterface)
-        => _pluginInterface = pluginInterface ?? throw new ArgumentNullException(nameof(pluginInterface));
+    {
+        _pluginInterface = pluginInterface ?? throw new ArgumentNullException(nameof(pluginInterface));
+        TriggerCounters ??= new(Path.Combine(pluginInterface.GetPluginConfigDirectory(), "LocalExtensions", "trigger-counts.json"),
+            typeof(Configuration).Assembly.GetName().Version);
+    }
 
     public FsdSettings Load() => Fsd ?? throw new InvalidOperationException("Standalone FSD settings are missing.");
 
