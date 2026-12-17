@@ -32,7 +32,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         Precision = 0.05f,
         ClampFinalStep = true
     };
-    private readonly long _startedAt = Environment.TickCount64;
+    private long _startedAt = Environment.TickCount64;
     private long? _teleportRequestedAt;
     private long? _movableSince;
     private long _nextActionAt;
@@ -42,22 +42,30 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
     private bool _relayDialogActive;
     private long _relayInteractedAt;
     private long? _relayConfirmedAt;
+    private long _nextDutyBindWarnAt;
 
     public bool Update()
     {
         long now = Environment.TickCount64;
+        var condition = Service.Condition;
+        // 組隊正在申請／排隊中，或角色仍綁在副本上時只等待，不判錯停止，
+        // 也不把等待時間算進前往入口的逾時。
+        if (condition.IsBoundByDuty)
+        {
+            Suspend();
+            _startedAt = now;
+            context.StatusLine = "其他副本或排隊中，等待可前往地宮入口。";
+            ReportDutyBindWait(now);
+            return false;
+        }
         if (now - _startedAt >= TravelTimeoutMs)
             return Fail("前往入口逾時。");
 
-        var condition = Service.Condition;
         if (Service.LocalPlayer is not { } player || DutyState.IsClientTransitioning)
         {
             Suspend();
             return false;
         }
-
-        if (condition.IsBoundByDuty)
-            return Fail("其他副本或排隊中，無法前往地宮入口。");
 
         bool hasRelay = dungeon.RelayNpcDataId != 0;
         bool inEntranceZone = EurekaOrthosTravelPolicy.IsInEntranceZone(
@@ -499,6 +507,15 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         var actions = ActionManager.Instance();
         if (actions != null && actions->GetActionStatus(ActionType.GeneralAction, MountRoulette) == 0)
             actions->UseAction(ActionType.GeneralAction, MountRoulette);
+    }
+
+    // 排隊／副本綁定造成的等待每 30 秒只提示一次，避免刷滿主日誌。
+    private void ReportDutyBindWait(long now)
+    {
+        if (now < _nextDutyBindWarnAt)
+            return;
+        _nextDutyBindWarnAt = now + 30_000;
+        Service.Log.Warning("[DungeonTravel] 其他副本或排隊中，等待可前往地宮入口（不停止 FSD）。");
     }
 
     private bool Fail(string status)
