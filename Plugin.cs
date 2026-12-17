@@ -102,6 +102,13 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
                 ?? throw new InvalidOperationException("Standalone host version is unavailable.");
 
             NewFolder3BuildCapabilities capabilities = NewFolder3BuildProfile.Capabilities;
+            if (!string.IsNullOrWhiteSpace(capabilities.CatalogSigningKeyId) &&
+                !string.IsNullOrWhiteSpace(capabilities.CatalogSigningPublicKeySpkiBase64))
+            {
+                DetailedMapCatalogTrust.RegisterTrustedKey(
+                    capabilities.CatalogSigningKeyId,
+                    capabilities.CatalogSigningPublicKeySpkiBase64);
+            }
             string? installationToken = null;
             if (capabilities.CommunityEvidenceEndpoint != null ||
                 capabilities.UsageTelemetryEndpoint != null ||
@@ -112,6 +119,11 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             }
 
             Func<bool> telemetryEnabled = () => configuration.CommunityTelemetryEnabled;
+            if (!configuration.CommunityTelemetryEnabled && configuration.Fsd.UseDetailedMap)
+            {
+                configuration.Fsd.UseDetailedMap = false;
+                configuration.Save(configuration.Fsd);
+            }
             if (capabilities.CommunityEvidenceEndpoint is { } evidenceEndpoint)
             {
                 communityEvidenceCollector = new CommunityEvidenceCollector(
@@ -121,6 +133,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
                             "Installation token is required for community evidence upload."),
                     evidenceEndpoint,
                     pluginLog,
+                    httpMessageHandler: DetailedMapHostOptions.CreatePinnedHttpMessageHandler(capabilities.ServerCertificateSha256),
                     isEnabled: telemetryEnabled);
             }
             if (capabilities.UsageTelemetryEndpoint is { } telemetryEndpoint)
@@ -133,6 +146,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
                     hostVersion,
                     telemetryEndpoint,
                     pluginLog,
+                    httpMessageHandler: DetailedMapHostOptions.CreatePinnedHttpMessageHandler(capabilities.ServerCertificateSha256),
                     isEnabled: telemetryEnabled);
             }
             if (capabilities.LongRunLogEndpoint is { } longRunLogEndpoint)
@@ -145,6 +159,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
                     hostVersion,
                     longRunLogEndpoint,
                     pluginLog,
+                    httpMessageHandler: DetailedMapHostOptions.CreatePinnedHttpMessageHandler(capabilities.ServerCertificateSha256),
                     isEnabled: telemetryEnabled);
             }
 
@@ -159,7 +174,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
                         longRunLogCollector)
                     : usageTelemetryCollector ?? (IRunTelemetryObserver?)longRunLogCollector;
 
-            var mapOptions = NewFolder3BuildProfile.CreateDetailedMapHostOptions();
+            var mapOptions = NewFolder3BuildProfile.CreateDetailedMapHostOptions(telemetryEnabled);
 
             // FsdApplication injects the shared Dalamud services required by FSD.
             var yAxisController = new YAxisAdjustController(configuration, objectTable, partyList, pluginLog);
@@ -313,7 +328,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
                 4 => CommunityUsageTelemetryScenarios.MapScenarioIndex(cfg.NecromancerFsdScenarioIndex),
                 _ => null
             };
-            bool detailed = cfg.UseDetailedMap && scenario != null && _application.ActiveDetailedMapReleaseId != null;
+            bool detailed = _configuration.CommunityTelemetryEnabled && cfg.UseDetailedMap && scenario != null && _application.ActiveDetailedMapReleaseId != null;
             _communityEvidenceCollector?.ObserveRunState(
                 _application.IsRunActive, detailed, _application.ActiveDetailedMapReleaseId);
             _usageTelemetryCollector?.ObserveRunState(_application.IsRunActive, detailed, scenario);
