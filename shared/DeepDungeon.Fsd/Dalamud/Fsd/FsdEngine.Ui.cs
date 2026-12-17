@@ -378,7 +378,9 @@ namespace DeepDungeon.Fsd.Dalamud
 						}
 					}
 					ImGui.SameLine();
-					DrawCurrentDutyContinuation(!fsdRunning && inDD);
+					// 只要人真的在深宮裡就允許現場接續：熱重載／中斷後快取狀態可能還沒對齊。
+					DrawCurrentDutyContinuation(!fsdRunning &&
+						(inDD || DeepDungeonHelper.TryReadLiveDuty(out _, out _) || _dutyState?.IsInDuty == true));
                     if (liveMaps != null)
                     {
                         ImGui.SameLine();

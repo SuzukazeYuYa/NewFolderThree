@@ -15,9 +15,8 @@ internal partial class FsdEngine
         const string slotPopup = "原存檔槽位##fsf_continue_slot";
         CurrentDutyContinuation? current = null;
         ulong character = Service.PlayerState.ContentId;
-        if (enabled && character != 0 && _dutyState is { IsInDuty: true, IsTransitioning: false } duty &&
-            !DeepDungeon.Fsd.Dalamud.GameState.DutyState.IsClientTransitioning &&
-            CurrentDutyContinuationPolicy.TryCreate(duty.DungeonId, duty.Floor, out var observed, out _))
+        if (enabled && character != 0 && !DeepDungeon.Fsd.Dalamud.GameState.DutyState.IsClientTransitioning &&
+            TryObserveContinuableDuty(out var observed))
             current = observed;
 
         ImGui.BeginDisabled(current == null);
@@ -61,6 +60,20 @@ internal partial class FsdEngine
         }
     }
 
+    // 現場接續以即時讀到的地宮／樓層為準，DutyState 只在讀不到導演資料時當備援：
+    // 熱重載、意外中斷或快取剛好讀失敗時，只要人還在深宮裡就能接續，不需要退本重進。
+    private bool TryObserveContinuableDuty(out CurrentDutyContinuation continuation)
+    {
+        continuation = default;
+        if (!DeepDungeonHelper.TryReadLiveDuty(out uint dungeonId, out int floor))
+        {
+            if (_dutyState is not { IsInDuty: true } cached) return false;
+            dungeonId = cached.DungeonId;
+            floor = cached.Floor;
+        }
+        return CurrentDutyContinuationPolicy.TryCreate(dungeonId, floor, out continuation, out _);
+    }
+
     private void ContinueCurrentDuty(int? sourceSlot)
     {
         if (TryContinueCurrentDuty(sourceSlot, out var error))
@@ -94,19 +107,20 @@ internal partial class FsdEngine
         }
 
         EnsureGeneralAssists();
-        if (_dutyState is not { IsInDuty: true } duty)
+        // 先讓共用狀態對齊即時遊戲資料，熱重載或中斷後快取可能還沒趕上。
+        _dutyState?.Update(default!);
+        if (!TryObserveContinuableDuty(out var continuation))
         {
-            error = "目前不在可接續的地宮副本內。";
+            error = DeepDungeonHelper.IsInDeepDungeon()
+                ? "目前讀不到地宮樓層，請等角色載入完成後再接續。"
+                : "目前不在可接續的地宮副本內。";
             return false;
         }
-        if (duty.IsTransitioning || DeepDungeon.Fsd.Dalamud.GameState.DutyState.IsClientTransitioning)
+        if (DeepDungeon.Fsd.Dalamud.GameState.DutyState.IsClientTransitioning)
         {
             error = "目前仍在過圖，請等待層數穩定後再接續。";
             return false;
         }
-        if (!CurrentDutyContinuationPolicy.TryCreate(duty.DungeonId, duty.Floor,
-                out var continuation, out error))
-            return false;
         if (continuation.DungeonId is 1 or 2 && Service.LocalPlayer?.ClassJob.RowId is not (23 or 31 or 38))
         {
             error = "死宮／天宮死靈術士（成就）模式僅支援機工士、吟遊詩人、舞者。";
@@ -115,6 +129,12 @@ internal partial class FsdEngine
         if (continuation.RequiresSaveSlot && sourceSlot is not (0 or 1))
         {
             error = "請確認本組入場使用的原存檔槽位。";
+            return false;
+        }
+
+        if (_dutyState is not { } dutyState)
+        {
+            error = "共用副本狀態尚未初始化，請晚一點再接續。";
             return false;
         }
 
@@ -138,7 +158,7 @@ internal partial class FsdEngine
         {
             _executionLease.Acquire();
             _ddHost ??= new RunHost(
-                _configuration, _encounters, _dutyState, _logMessageSource,
+                _configuration, _encounters, dutyState, _logMessageSource,
                 _floorEvidenceObserver, _runTelemetryObserver,
                 _spinBossMovementFactory, _movementSpeedProvider);
             _ddHost.StartFsd(

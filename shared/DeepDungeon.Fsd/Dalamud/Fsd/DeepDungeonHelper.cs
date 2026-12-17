@@ -1,6 +1,7 @@
 using System;
 using DeepDungeon.Fsd.Runtime;
 using DeepDungeon.Fsd.Dalamud.GameState;
+using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using FFXIVClientStructs.FFXIV.Client.Game.InstanceContent;
 
 namespace DeepDungeon.Fsd.Dalamud
@@ -15,6 +16,26 @@ namespace DeepDungeon.Fsd.Dalamud
         public static bool IsInDeepDungeon()
         {
             return DungeonCatalog.TryGetByTerritoryId(Service.ClientState.TerritoryType, out _);
+        }
+
+        /// <summary>
+        /// 直接讀目前地宮導演取得地宮編號與樓層；導演還沒提供編號時退回用區域對應的地宮。
+        /// 熱重載、意外中斷後 DutyState 可能尚未對齊，現場接續需要這份即時資料。
+        /// </summary>
+        public static unsafe bool TryReadLiveDuty(out uint dungeonId, out int floor)
+        {
+            dungeonId = 0;
+            floor = 0;
+            var eventFramework = EventFramework.Instance();
+            var deepDungeon = eventFramework != null ? eventFramework->GetInstanceContentDeepDungeon() : null;
+            if (deepDungeon != null)
+            {
+                dungeonId = deepDungeon->DeepDungeonId;
+                floor = deepDungeon->Floor;
+            }
+            if (dungeonId == 0 && DungeonCatalog.TryGetByTerritoryId(Service.ClientState.TerritoryType, out var dungeon))
+                dungeonId = dungeon.DutyDungeonId;
+            return dungeonId != 0 && floor > 0;
         }
 
         public static bool TryGetRecoveryPotionForCurrentDungeon(out uint itemId, out string potionName)

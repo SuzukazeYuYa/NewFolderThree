@@ -313,6 +313,9 @@ namespace DeepDungeon.Fsd.Dalamud
         public void Update(IFramework framework)
         {
             _aetherpoolTracker.Update(_currentInDeepDungeon);
+            // 熱重載或漏接區域事件時，用即時區域重新對齊，避免人在深宮裡卻被判定成不在深宮。
+            if (!_currentInDeepDungeon && DeepDungeonHelper.IsInDeepDungeon())
+                CheckDeepDungeonState();
             if (_reconnecting)
             {
                 if (IsRunActive) return;
