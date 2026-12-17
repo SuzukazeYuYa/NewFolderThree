@@ -101,6 +101,8 @@ internal sealed class DungeonEntryController : IDisposable
         // 申請打回去或回一個無法辨識的否決對話，這裡清掉本次憑證、關掉否決對話，照原本
         // 步驟（確認存檔、清理存檔、再送出申請）一直重試。
         bool leaderInParty = PartyEntryWaitPolicy.RetriesRejectedCommence(partyMembers, selfIsLeader, ctx.Duty.IsInDuty);
+        // 組隊入場時存檔來源的暫時變更也不判死，一律回到選槽步驟重試。
+        bool retriesSourceConflict = partyMembers > 1 && !_verifyOnly && !InspectOnly;
         if (leaderInParty && _dispatch.Pending != null && _dispatch.SinceDispatch(now) >= LeaderRetryMilliseconds)
         {
             if (ui.Kind == EntryUiKind.Unknown && ui.Addon is "SelectYesno" or "Talk" or "EventTalk")
@@ -198,7 +200,14 @@ internal sealed class DungeonEntryController : IDisposable
             if (_prepared != null)
             {
                 if (!BindPrepared(ui.Slots, out string error))
+                {
+                    if (retriesSourceConflict)
+                    {
+                        RetrySourceConflict(error, partyMembers, selfIsLeader);
+                        return Result;
+                    }
                     return Fail(error, sourceConflict: true);
+                }
                 if (_verifyOnly) { _verifiedSource = true; return Result; }
             }
             else if (_bound == null)
@@ -218,7 +227,15 @@ internal sealed class DungeonEntryController : IDisposable
             }
             if (!ui.Slots.Any(slot => SameSource(_bound!.Value, slot) && slot.Enterable &&
                 (_prepared?.RequireCheckpointMatch != true || slot == _bound.Value)))
-                return Fail("綁定的來源存檔已變更，無法確認入場來源。", sourceConflict: true);
+            {
+                const string changed = "綁定的來源存檔已變更，無法確認入場來源。";
+                if (retriesSourceConflict)
+                {
+                    RetrySourceConflict(changed, partyMembers, selfIsLeader);
+                    return Result;
+                }
+                return Fail(changed, sourceConflict: true);
+            }
         }
         if (decision.Action == EntryAction.InteractNpc)
         {
@@ -317,6 +334,17 @@ internal sealed class DungeonEntryController : IDisposable
             _lastNativeRequestAt = now;
         }
         SetStatus(status);
+    }
+
+    // 組隊入場：存檔來源變更（例如隊友的行為讓存檔列表刷新）時不判死，放下舊的綁定
+    // 與這次的憑證，回到選槽步驟重新綁定並重試。
+    private void RetrySourceConflict(string note, int partyMembers, bool selfIsLeader)
+    {
+        _bound = null;
+        _dispatch.ClearReceipt();
+        _lastNativeRequestAt = long.MinValue;
+        SetStatus(PartyWaitingText("存檔來源已變更；重試入場。", partyMembers, selfIsLeader));
+        Service.Log.Info($"[DungeonEntry] party source retry: {note}");
     }
 
     // 多位組隊的隊長重試：清掉這次沒被確認的憑證與節流時間，下一輪照原本的入場步驟重做，
