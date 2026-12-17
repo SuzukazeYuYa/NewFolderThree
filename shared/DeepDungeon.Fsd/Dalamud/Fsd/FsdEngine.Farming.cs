@@ -289,6 +289,14 @@ internal partial class FsdEngine
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("正統優雷卡非首領樓層：血量超過 300000 的怪物沒有仇恨時不選中、不攻擊、也不挑釁拉怪；被牠或隊友的戰鬥帶進仇恨後照常處理。");
         }
+        bool preferEngaged = settings.PreferEngagedTargets;
+        if (ImGui.Checkbox("優先選中有仇恨的目標##preferEngagedTargets", ref preferEngaged))
+        {
+            settings.PreferEngagedTargets = preferEngaged;
+            _configuration.Save();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("多人組隊：優先選中隊友已經開怪的目標並進攻，而不是另外拉一隻新的；沒有人開怪時照原本邏輯選怪。單人不受影響。");
         ImGui.Spacing();
         ImGui.BeginDisabled(continuing);
         DrawCycleOptions(preferences, mode);

@@ -128,6 +128,12 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
         // unrelated fight mid-crossing, even if another target is visible.
         if (Pulls == PullScope.SelectedOnly && Preference == null)
             return new(null, "transit", HoldFire: true);
+        // 優先選中隊友已經開怪的目標：先幫打，不另外拉一隻。沒有這種目標、或
+        // 撤退／指定目標模式時，完全照原本的選怪邏輯。
+        if (Pulls == PullScope.Any && EngagedTargetPreference.ShouldAssist(
+                context.Configuration.Farming.PreferEngagedTargets, InCombat, AllowPull) &&
+            PartyEngaged(context, player) is { } assisting)
+            return new(assisting, "party-aggro");
         if (Attack != null && (Preference == null || Preference == Attack.GameObjectId) &&
             !context.IsCombatTargetSuppressed(Attack.GameObjectId))
             return new(Attack, "ambient-caster");

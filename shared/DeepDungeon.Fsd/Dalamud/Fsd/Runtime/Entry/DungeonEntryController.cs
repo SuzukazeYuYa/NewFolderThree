@@ -86,16 +86,31 @@ internal sealed class DungeonEntryController : IDisposable
         }
 
         var ui = EntryUiReader.Read(_text, SourceFloor);
+        int partyMembers = PartyEntryRole.Members;
+        bool selfIsLeader = PartyEntryRole.SelfIsLeader;
+        bool startsDuty = PartyEntryWaitPolicy.StartsDuty(partyMembers, selfIsLeader);
         if (_dispatch.Pending is { Action: nameof(EntryAction.Commence) } &&
             (ctx.Duty.IsInDuty || !ui.QueuePending &&
                 (ui.Kind is EntryUiKind.EntranceMenu or EntryUiKind.ReadSaves ||
                  ui.Kind == EntryUiKind.None && ui.QueueState == ContentsFinderQueueState.None &&
                  _dispatch.ResultStillUnconfirmed(now))))
             _dispatch.ClearReceipt();
+        // 隊長的入場申請被否決（隊員未準備好或不符合條件）時，遊戲只回一個無法辨識的
+        // 否決對話。關掉它、清掉已送出的憑證，照原本步驟重新確認存檔與入場，不停住。
+        if (PartyEntryWaitPolicy.RetriesRejectedCommence(partyMembers, selfIsLeader, ctx.Duty.IsInDuty) &&
+            _dispatch.Pending is { Action: nameof(EntryAction.Commence) } &&
+            ui.Kind == EntryUiKind.Unknown && ui.Addon is "SelectYesno" or "Talk" or "EventTalk")
+        {
+            DeepDungeonUi.TryCloseAddon(ui.Addon);
+            _dispatch.ClearReceipt();
+            _lastNativeRequestAt = long.MinValue;
+            SetStatus(PartyEntryWaitPolicy.LeaderWaitingStatus);
+            return Result;
+        }
         bool waitingForEntry = _dispatch.Pending is { Action: nameof(EntryAction.Commence) };
         if (waitingForEntry && ui.Kind == EntryUiKind.None && !ui.QueuePending)
         {
-            SetStatus("已送出入場確認，等待可識別的任務狀態或過圖。");
+            SetStatus(PartyWaitingText("已送出入場確認，等待可識別的任務狀態或過圖。", partyMembers, selfIsLeader));
             return Result;
         }
         // Loading and unrelated modals do not acknowledge a sent operation.
@@ -119,7 +134,7 @@ internal sealed class DungeonEntryController : IDisposable
         }
 
         var facts = new EntryFacts(false, ctx.Duty.IsInDuty, ctx.Duty.DungeonId, ctx.Duty.Floor,
-            ui.Kind, _bound.HasValue, ui.QueuePending, ui.QueueMatches, Service.PartyList.Length <= 1);
+            ui.Kind, _bound.HasValue, ui.QueuePending, ui.QueueMatches, partyMembers <= 1, startsDuty);
         var decision = EntryUiPolicy.Decide(facts, _dungeon.DutyDungeonId, SourceFloor, _prepared == null);
         if (InspectOnly)
         {
@@ -152,7 +167,7 @@ internal sealed class DungeonEntryController : IDisposable
         { SetStatus(decision.Reason + (ui.Detail.Length > 0 ? $" [{ui.Addon}: {ui.Detail}]" : "")); return Result; }
         if (waitingForEntry && decision.Action != EntryAction.Commence)
         {
-            SetStatus("已送出入場確認，等待原任務的結果。");
+            SetStatus(PartyWaitingText("已送出入場確認，等待原任務的結果。", partyMembers, selfIsLeader));
             return Result;
         }
 
@@ -207,8 +222,8 @@ internal sealed class DungeonEntryController : IDisposable
         if (!_dispatch.CanDispatch(now, canRetry))
         {
             if (_dispatch.Pending is { } pending)
-                SetStatus(_dispatch.ResultStillUnconfirmed(now) ? $"已送出 {pending.Action}，尚未觀測到{pending.Expected}，目前畫面未提供可重送的證據。"
-                    : $"已送出 {pending.Action}，等待{pending.Expected}。");
+                SetStatus(PartyWaitingText(_dispatch.ResultStillUnconfirmed(now) ? $"已送出 {pending.Action}，尚未觀測到{pending.Expected}，目前畫面未提供可重送的證據。"
+                    : $"已送出 {pending.Action}，等待{pending.Expected}。", partyMembers, selfIsLeader));
             return Result;
         }
 
@@ -288,6 +303,10 @@ internal sealed class DungeonEntryController : IDisposable
         }
         SetStatus(status);
     }
+
+    // 多人入場的等待文案要說清楚在等誰：隊長等隊員準備，隊員等隊長參加任務。單人沿用原本文案。
+    private static string PartyWaitingText(string fallback, int partyMembers, bool selfIsLeader) =>
+        partyMembers > 1 ? PartyEntryWaitPolicy.WaitingStatus(partyMembers, selfIsLeader) : fallback;
 
     private EntryResult Fail(string reason, bool sourceConflict = false)
     {

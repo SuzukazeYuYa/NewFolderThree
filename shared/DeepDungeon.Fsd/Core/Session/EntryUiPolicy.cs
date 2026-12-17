@@ -15,10 +15,11 @@ public enum EntryAction
 public readonly record struct EntryDecision(EntryAction Action, string Reason);
 
 /// <summary>Only facts belong here. Dispatch history never substitutes for duty or source facts.</summary>
+/// <param name="StartsDuty">本機是否負責送出最後的入場申請（單人或隊長為 true，多人時的隊員為 false）。</param>
 public readonly record struct EntryFacts(
     bool Transitioning, bool InDuty, uint DungeonId, int Floor,
     EntryUiKind Ui, bool SourceSelected,
-    bool QueuePending, bool QueueMatches, bool SoloParty);
+    bool QueuePending, bool QueueMatches, bool SoloParty, bool StartsDuty = true);
 
 public static class EntryUiPolicy
 {
@@ -41,9 +42,15 @@ public static class EntryUiPolicy
         {
             if (!facts.SourceSelected) return Wait("任務已就緒，但來源存檔尚未確認。");
             if (!facts.QueueMatches) return Wait("任務確認尚未與目標地宮／樓層匹配。");
+            // 多人入場只由隊長送出申請：隊員保留存檔確認等操作，原地等隊長帶隊。
+            if (!facts.StartsDuty) return Wait(PartyEntryWaitPolicy.MemberWaitingStatus);
             return new(EntryAction.Commence, "確認符合目標的任務入場。");
         }
-        if (facts.QueuePending) return Wait("等待已提交的入場申請。");
+        if (facts.QueuePending)
+            return Wait(facts.StartsDuty ? "等待已提交的入場申請。" : PartyEntryWaitPolicy.MemberWaitingStatus);
+        // 隊員確認完存檔後不再重複開入口對話，只等隊長帶隊入場。
+        if (!facts.StartsDuty && facts.SourceSelected && facts.Ui == EntryUiKind.None)
+            return Wait(PartyEntryWaitPolicy.MemberWaitingStatus);
         if (facts.Ui == EntryUiKind.None) return new(EntryAction.InteractNpc, "尋找入口 NPC。");
         if (facts.Ui == EntryUiKind.EntranceMenu) return new(EntryAction.OpenSaves, "開啟讀取存檔列表。");
         if (facts.Ui == EntryUiKind.ReadSaves) return new(EntryAction.SelectSave, "核對來源後選槽。");
