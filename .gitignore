@@ -56,3 +56,7 @@ catalog-signing.key
 catalog-signing.pub
 *.catalog.sig
 release-manifest.private.json
+
+# OmenTools 用 $(SolutionDir)bin 作 BaseOutputPath，解决方案构建会落在根目录
+bindebug/
+binrelease/
