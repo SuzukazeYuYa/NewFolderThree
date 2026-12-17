@@ -3,6 +3,7 @@ using global::Dalamud.Bindings.ImGui;
 using DeepDungeon.Fsd.Core;
 using DeepDungeon.Fsd.Dalamud.GameState;
 using DeepDungeon.Fsd.Dalamud.Runtime;
+using DeepDungeon.Fsd.Dalamud.Runtime.Entry;
 using DeepDungeon.Fsd.Dalamud.Runtime.Scenarios;
 
 namespace DeepDungeon.Fsd.Dalamud;
@@ -225,6 +226,21 @@ internal partial class FsdEngine
                 ImGui.SetTooltip("角色持續倒下 30 秒後退本，退本後可移動滿 0.5 秒才開始重試。");
         }
         ImGui.EndDisabled();
+        // 只有隊長需要這個等待：隊員不送入場申請，也不會去開入口選單。
+        if (PartyEntryRole.SelfIsLeader)
+        {
+            ImGui.BeginDisabled(running);
+            int leaderExitWait = settings.LeaderExitNpcWaitSeconds;
+            ImGui.SetNextItemWidth(120);
+            if (ImGui.InputInt("隊長退本後等待（秒）##leaderExitNpcWait", ref leaderExitWait))
+            {
+                settings.LeaderExitNpcWaitSeconds = Math.Clamp(leaderExitWait, 0, 120);
+                _configuration.Save();
+            }
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("組隊時隊長每次退本後先等這段時間，再和入口 NPC 交互；單人、隊員或設 0 時不生效。");
+        }
         ImGui.BeginDisabled(!free && FarmingTargetPolicy.LocksHoard(mode));
         changed = ImGui.Checkbox("探索埋藏的寶藏", ref hoard);
         ImGui.EndDisabled();

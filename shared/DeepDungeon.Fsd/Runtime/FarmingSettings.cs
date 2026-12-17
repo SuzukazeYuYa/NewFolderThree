@@ -38,6 +38,12 @@ public sealed partial class FarmingSettings
 
     public bool AutoDeleteSaveWhenFull { get; set; }
     public int FullSaveDeletionSlot { get; set; } = 1;
+
+    /// <summary>
+    /// 組隊隊長每次退本後，先等這段時間（秒）再和入口 NPC 交互。
+    /// 單人與隊員不受影響，維持原本退本後立刻前往入口的行為。
+    /// </summary>
+    public int LeaderExitNpcWaitSeconds { get; set; } = 20;
     public bool RestartSummitAfterFailure { get; set; } = true;
     public Dictionary<string, FarmingPreferences> Preferences { get; set; } = new();
 

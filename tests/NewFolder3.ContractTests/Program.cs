@@ -59,6 +59,7 @@ internal static class Program
         passed += Run("orthos-stock-and-boss-reserve", TestOrthosClone);
         passed += Run("orthos-fortune-and-raising", TestOrthosSetup);
         passed += Run("party-save-ownership", TestPartySaveOwnership);
+        passed += Run("party-leader-exit-wait", TestLeaderExitWait);
         Console.WriteLine($"NewFolderThree contract tests: {passed} passed");
         return 0;
     }
@@ -514,6 +515,23 @@ internal static class Program
         timing.Reset();
         Assert(!timing.ObserveDeath(true, 100_000) && !timing.ObserveMovementReady(true, 100_000),
             "Suspension must discard time from before the observation gap.");
+    }
+
+    // 隊長退本後先等一段可設定時間再碰入口 NPC；隊員、單人、設 0 都維持原本行為。
+    private static void TestLeaderExitWait()
+    {
+        Assert(PartyEntryWaitPolicy.HoldsAfterExit(4, selfIsLeader: true, waitSeconds: 20),
+            "The party leader must hold after exiting when a wait is configured.");
+        Assert(!PartyEntryWaitPolicy.HoldsAfterExit(4, selfIsLeader: false, waitSeconds: 20),
+            "A following member must keep the original immediate entry.");
+        Assert(!PartyEntryWaitPolicy.HoldsAfterExit(1, selfIsLeader: true, waitSeconds: 20),
+            "A solo run must keep the original immediate entry.");
+        Assert(!PartyEntryWaitPolicy.HoldsAfterExit(4, selfIsLeader: true, waitSeconds: 0),
+            "A zero wait must disable the hold.");
+        Assert(PartyEntryWaitPolicy.LeaderExitWaitStatus(7).Contains("7"),
+            "The hold status must show the remaining seconds.");
+        Assert(new FarmingSettings().LeaderExitNpcWaitSeconds == 20,
+            "The leader exit wait must default to 20 seconds.");
     }
 
     // 存檔收尾一律照原邏輯執行（不再按組隊角色跳過）；

@@ -28,6 +28,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     private GenericDeleteSaveFlow? _freeSaveSlot;
     private long _freeSaveSlotStartedAt;
     private long? _verificationFailedAt;
+    private long? _leaderExitHoldStartedAt;
     private bool _creatingSave, _entered, _restDone, _complete, _recoverFailure, _aborted;
     private bool _retryMovementReady;
     private int _entryFloor;
@@ -243,6 +244,23 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             if (!_exit.IsPrepared) _exit.Prepare(ctx);
             if (_exit.Update() != ExitOutcome.Completed) return;
             _restDone = true;
+            // 隊長帶隊時，退本後先等一段可設定的時間再碰入口 NPC（隊員、單人照舊）。
+            if (PartyEntryWaitPolicy.HoldsAfterExit(PartyEntryRole.Members, PartyEntryRole.SelfIsLeader,
+                    ctx.Configuration.Farming.LeaderExitNpcWaitSeconds))
+            {
+                _leaderExitHoldStartedAt = Environment.TickCount64;
+                Service.Log.Info($"[Farming] 隊長退本後等待 {ctx.Configuration.Farming.LeaderExitNpcWaitSeconds} 秒再與入口 NPC 交互。");
+            }
+        }
+        if (_leaderExitHoldStartedAt is { } holdStartedAt)
+        {
+            long remainingMs = holdStartedAt + ctx.Configuration.Farming.LeaderExitNpcWaitSeconds * 1000L -
+                Environment.TickCount64;
+            if (remainingMs > 0)
+            {
+                ctx.StatusLine = PartyEntryWaitPolicy.LeaderExitWaitStatus((int)((remainingMs + 999) / 1000));
+                return;
+            }
         }
         if (normalSummit && ctx.DutyFailureObserved && !session.Plan.ContinuesExistingProgress && !_retryMovementReady)
         {

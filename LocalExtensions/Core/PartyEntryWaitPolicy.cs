@@ -27,4 +27,15 @@ public static class PartyEntryWaitPolicy
     /// </summary>
     public static bool RetriesRejectedCommence(int partyMembers, bool selfIsLeader, bool inDuty) =>
         partyMembers > 1 && selfIsLeader && !inDuty;
+
+    /// <summary>
+    /// 隊長每次退本後是否要先等一段可設定時間，再和入口 NPC 交互。
+    /// 單人、隊員，或等待秒數為 0 時都維持原本「退本後直接前往入口」的行為。
+    /// </summary>
+    public static bool HoldsAfterExit(int partyMembers, bool selfIsLeader, int waitSeconds) =>
+        partyMembers > 1 && selfIsLeader && waitSeconds > 0;
+
+    /// <summary>隊長退本後的等待文案。</summary>
+    public static string LeaderExitWaitStatus(int remainingSeconds) =>
+        $"隊長退本後等待 {remainingSeconds} 秒再與入口 NPC 交互。";
 }
