@@ -18,6 +18,23 @@ internal static class PartyEntryRole
 
     internal static int Members => Math.Max(Service.PartyList?.Length ?? 1, 1);
 
+    /// <summary>UI 用的判定摘要，直接把原始數值攤開，方便在遊戲內確認隊長判定依據。</summary>
+    internal static string DebugSummary
+    {
+        get
+        {
+            try
+            {
+                Resolve(out string signature);
+                return signature;
+            }
+            catch (Exception ex)
+            {
+                return $"讀取失敗：{ex.Message}";
+            }
+        }
+    }
+
     internal static bool SelfIsLeader
     {
         get
