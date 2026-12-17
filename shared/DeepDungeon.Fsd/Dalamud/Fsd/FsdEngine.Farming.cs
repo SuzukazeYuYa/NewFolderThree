@@ -233,13 +233,10 @@ internal partial class FsdEngine
                 ImGui.SetTooltip("多人組隊時，隊長在啟動後第一次入場、以及每次退本後接近入口 NPC 之前，原地等待隊友的時間。0 為關閉；單人模式不生效。");
         }
 
-        // 組隊時把隊長判定的原始數值攤在畫面上，方便直接確認判定依據。
-        if (DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.Members > 1)
-        {
-            ImGui.TextColored(
-                PartyRoleDebugColor,
-                $"隊伍判定：{DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.DebugSummary}");
-        }
+        // 把隊長判定的原始數值攤在畫面上，方便直接確認判定依據。
+        ImGui.TextColored(
+            PartyRoleDebugColor,
+            $"隊伍判定：{DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.DebugSummary}");
         if (mode == FarmingMode.NormalSummit && !free)
         {
             bool restart = activePlan?.RestartSummitAfterFailure ?? settings.RestartSummitAfterFailure;

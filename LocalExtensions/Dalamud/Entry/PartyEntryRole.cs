@@ -1,39 +1,23 @@
 using System;
+using FFXIVClientStructs.FFXIV.Client.Game.Group;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
 
 namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry;
 
 /// <summary>
-/// 本機在隊伍中的入場角色。判定順序：
-/// 1. 隊長槽位（<see cref="Dalamud.Plugin.Services.IPartyList.PartyLeaderIndex"/>）的 ContentId 與本機比對；
-/// 2. ContentId 讀不到時，改比對同一區域內的 EntityId；
-/// 3. 仍然讀不到時，問遊戲自己的跨服隊伍旗標；
-/// 全部失敗才回退為「隊長」，也就是維持原本的入場行為。每次結果變化都寫一行日誌，
-/// 方便在真實組隊環境下確認判定依據。
+/// 本機在隊伍中的入場角色。
+/// 隊伍資料優先直讀遊戲的 <c>GroupManager.MainGroup</c>，讀不到才退回 Dalamud 的 <c>IPartyList</c>，
+/// 避免其中一個服務沒注入或延遲時整條判定直接失效（失效時會把所有人當成隊長）。
+/// 隊長身分依序用 ContentId、EntityId、遊戲跨服旗標比對；全部讀不到才回退為「隊長」，
+/// 也就是維持原本的入場行為。判定依據會寫進日誌，並可用 <see cref="DebugSummary"/> 直接顯示在 UI 上。
 /// </summary>
 internal static class PartyEntryRole
 {
     private static string _lastSignature = string.Empty;
+    private static bool _groupReadFailedLogged;
     private static bool _crossRealmProbeFailedLogged;
 
-    internal static int Members => Math.Max(Service.PartyList?.Length ?? 1, 1);
-
-    /// <summary>UI 用的判定摘要，直接把原始數值攤開，方便在遊戲內確認隊長判定依據。</summary>
-    internal static string DebugSummary
-    {
-        get
-        {
-            try
-            {
-                Resolve(out string signature);
-                return signature;
-            }
-            catch (Exception ex)
-            {
-                return $"讀取失敗：{ex.Message}";
-            }
-        }
-    }
+    internal static int Members => Math.Max(ReadGroup().Members, 1);
 
     internal static bool SelfIsLeader
     {
@@ -61,67 +45,118 @@ internal static class PartyEntryRole
         }
     }
 
+    /// <summary>UI 用的判定摘要，直接把原始數值攤開，方便在遊戲內確認隊長判定依據。</summary>
+    internal static string DebugSummary
+    {
+        get
+        {
+            try
+            {
+                Resolve(out string signature);
+                return signature;
+            }
+            catch (Exception ex)
+            {
+                return $"讀取失敗：{ex.Message}";
+            }
+        }
+    }
+
     private static bool? Resolve(out string signature)
     {
-        var party = Service.PartyList;
-        int members = party?.Length ?? 1;
-        uint leaderIndex = party?.PartyLeaderIndex ?? 0;
-        ulong leaderContentId = 0;
-        uint leaderEntityId = 0;
-        bool? resolved = null;
+        GroupSnapshot group = ReadGroup();
         bool? gameFlag = CrossRealmLeaderFlag();
+        ulong selfContentId = SelfContentId;
+        uint selfEntityId = Service.LocalPlayer?.EntityId ?? 0;
+        bool? resolved;
 
-        if (members <= 1)
+        if (group.Members <= 1)
         {
             resolved = true;
         }
-        else if (party != null && leaderIndex < (uint)members && party[(int)leaderIndex] is { } leader)
+        else if (selfContentId != 0 && group.LeaderContentId != 0)
         {
-            leaderContentId = (ulong)leader.ContentId;
-            leaderEntityId = leader.EntityId;
-
-            ulong selfContentId = SelfContentId;
-            if (selfContentId != 0 && leaderContentId != 0)
-            {
-                resolved = leaderContentId == selfContentId;
-            }
-            else
-            {
-                uint selfEntityId = Service.LocalPlayer?.EntityId ?? 0;
-                if (selfEntityId != 0 && leaderEntityId != 0) resolved = leaderEntityId == selfEntityId;
-            }
+            resolved = group.LeaderContentId == selfContentId;
         }
-
-        // 成員資料完全讀不到（例如跨服隊伍的 MainGroup 為空）時，改用遊戲自己的旗標。
-        if (resolved == null) resolved = gameFlag;
-        else if (gameFlag.HasValue && gameFlag.Value != resolved.Value)
+        else if (selfEntityId != 0 && group.LeaderEntityId != 0)
         {
-            // 兩種來源不一致時仍以成員資料為準，但留下痕跡，方便確認哪一邊才是遊戲真正的判定。
-            Service.Log.Warning(
-                $"[PartyEntryRole] 判定不一致：成員資料 isLeader={resolved.Value}，遊戲跨服旗標={gameFlag.Value}（採用成員資料）");
+            resolved = group.LeaderEntityId == selfEntityId;
+        }
+        else
+        {
+            resolved = gameFlag;
         }
 
         signature =
-            $"members={members} leaderIndex={leaderIndex} leaderCid={leaderContentId} leaderEid={leaderEntityId} " +
-            $"selfCid={SafeSelfContentId()} selfEid={Service.LocalPlayer?.EntityId ?? 0} " +
-            $"gameFlag={gameFlag?.ToString() ?? "n/a"} isLeader={resolved?.ToString() ?? "unknown"}";
+            $"src={group.Source ?? "none"} members={group.Members} leaderIndex={group.LeaderIndex} " +
+            $"leaderCid={group.LeaderContentId} leaderEid={group.LeaderEntityId} " +
+            $"selfCid={selfContentId} selfEid={selfEntityId} flag={gameFlag?.ToString() ?? "n/a"} " +
+            $"isLeader={resolved?.ToString() ?? "unknown"}";
 
         return resolved;
     }
 
-    private static ulong SelfContentId => (ulong)(Service.PlayerState?.ContentId ?? 0);
+    private static GroupSnapshot ReadGroup()
+    {
+        GroupSnapshot live = ReadGameGroup();
+        return live.Members > 0 ? live : ReadDalamudGroup();
+    }
 
-    private static ulong SafeSelfContentId()
+    /// <summary>直讀遊戲的隊伍資料（不依賴 Dalamud 服務）。</summary>
+    private static unsafe GroupSnapshot ReadGameGroup()
     {
         try
         {
-            return SelfContentId;
+            var manager = GroupManager.Instance();
+            if (manager == null) return default;
+
+            ref var group = ref manager->MainGroup;
+            int members = group.MemberCount;
+            if (members <= 0) return default;
+
+            uint leaderIndex = group.PartyLeaderIndex;
+            var slots = group.PartyMembers;
+            if (leaderIndex >= (uint)slots.Length) return new GroupSnapshot(members, leaderIndex, 0, 0, "cs");
+
+            ref var leader = ref slots[(int)leaderIndex];
+            return new GroupSnapshot(members, leaderIndex, leader.ContentId, leader.EntityId, "cs");
+        }
+        catch (Exception ex)
+        {
+            if (!_groupReadFailedLogged)
+            {
+                _groupReadFailedLogged = true;
+                Service.Log.Warning($"[PartyEntryRole] 直讀 GroupManager 失敗：{ex.Message}");
+            }
+
+            return default;
+        }
+    }
+
+    /// <summary>退回 Dalamud 的隊伍清單。</summary>
+    private static GroupSnapshot ReadDalamudGroup()
+    {
+        try
+        {
+            var party = Service.PartyList;
+            if (party == null || party.Length <= 0) return default;
+
+            int members = party.Length;
+            uint leaderIndex = party.PartyLeaderIndex;
+            if (leaderIndex >= (uint)members) return new GroupSnapshot(members, leaderIndex, 0, 0, "dalamud");
+
+            var leader = party[(int)leaderIndex];
+            return leader == null
+                ? new GroupSnapshot(members, leaderIndex, 0, 0, "dalamud")
+                : new GroupSnapshot(members, leaderIndex, (ulong)leader.ContentId, leader.EntityId, "dalamud");
         }
         catch
         {
-            return 0;
+            return default;
         }
     }
+
+    private static ulong SelfContentId => (ulong)(Service.PlayerState?.ContentId ?? 0);
 
     /// <summary>遊戲自己的「本機是隊長」旗標（跨服隊伍也適用）。讀不到時回傳 null。</summary>
     private static bool? CrossRealmLeaderFlag()
@@ -141,4 +176,11 @@ internal static class PartyEntryRole
             return null;
         }
     }
+
+    private readonly record struct GroupSnapshot(
+        int Members,
+        uint LeaderIndex,
+        ulong LeaderContentId,
+        uint LeaderEntityId,
+        string? Source);
 }
