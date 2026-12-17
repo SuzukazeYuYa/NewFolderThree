@@ -516,19 +516,10 @@ internal static class Program
             "Suspension must discard time from before the observation gap.");
     }
 
-    // 隊長／單人一定要負責存檔收尾；只有跟隨隊長且沒有自己槽位的隊員才放手。
-    // 另外，收尾前還不知道槽位時，只能用「本組層段內且唯一」的存檔把槽位認回來。
+    // 存檔收尾一律照原邏輯執行（不再按組隊角色跳過）；
+    // 槽位還不知道時，只能用「本組層段內且唯一」的存檔把槽位認回來。
     private static void TestPartySaveOwnership()
     {
-        Assert(PartySaveOwnershipPolicy.ManagesSave(followsLeader: false, ownedSlot: -1),
-            "Party leaders and solo runs must manage the save even before a slot is known.");
-        Assert(PartySaveOwnershipPolicy.ManagesSave(followsLeader: false, ownedSlot: 1),
-            "A known owned slot must keep save management on.");
-        Assert(PartySaveOwnershipPolicy.ManagesSave(followsLeader: true, ownedSlot: 0),
-            "A following member with its own save slot still manages that save.");
-        Assert(!PartySaveOwnershipPolicy.ManagesSave(followsLeader: true, ownedSlot: -1),
-            "Only a following member without any slot gives up save management.");
-
         var advanced = new SaveSlotSnapshot(0, false, 31, "第 31 層", "ours");
         var unrelated = new SaveSlotSnapshot(1, false, 1, "第 1 層", "other");
         Assert(OwnedSavePolicy.TryAdoptUnambiguousSlot([advanced, unrelated], 21, out int adopted) && adopted == 0,

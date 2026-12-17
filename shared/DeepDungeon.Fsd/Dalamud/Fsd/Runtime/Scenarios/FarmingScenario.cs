@@ -27,6 +27,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     private GenericDeleteSaveFlow? _delete;
     private GenericDeleteSaveFlow? _freeSaveSlot;
     private long _freeSaveSlotStartedAt;
+    private long? _verificationFailedAt;
     private bool _creatingSave, _entered, _restDone, _complete, _recoverFailure, _aborted;
     private bool _retryMovementReady;
     private int _entryFloor;
@@ -37,11 +38,6 @@ internal sealed partial class FarmingScenario(FarmingSession session,
 
     // 多人組隊時隊員只跟隨隊長：不送出進本申請。
     private static bool InParty => PartyEntryRole.Members > 1;
-    private static bool FollowsLeader => InParty && !PartyEntryRole.SelfIsLeader;
-    // 隊長與單人一定負責存檔收尾；只有跟隨隊長的隊員可能沒有自己的槽位而不動存檔。
-    // 之前把「已掌握槽位」也當成前置條件，隊長被直接帶進本（沒有走建立存檔流程）時
-    // 整個刪檔會被靜默跳過，存檔就自己推進到下一層段，隊伍被帶到不該去的樓層。
-    private bool ManagesSave => PartySaveOwnershipPolicy.ManagesSave(FollowsLeader, session.OwnedSlot);
 
     internal void CancelPause()
     {
@@ -270,14 +266,11 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         }
         var decision = _exitDecision ??= FarmingSessionPolicy.Decide(session.Plan, result);
         if (!TryReconcileFailedSave(ctx, result, ref decision)) return;
-        if (!ManagesSave)
-        {
-            // 沒有掌握存檔槽位時一律不動存檔：不刪檔、不重開、不驗證來源，只回到等待下一次入場。
-            if (decision.DeleteOwnedSave || decision.RecoverFailure)
-                Service.Log.Info($"[Farming] 未掌握存檔槽位：忽略存檔收尾動作 delete={decision.DeleteOwnedSave}, recover={decision.RecoverFailure}");
-            decision = decision with { DeleteOwnedSave = false, RecoverFailure = false };
-        }
-        if (session.PersistPause is { } persistPause && ManagesSave)
+        // 存檔收尾（刪檔、重開、驗證來源、換槽）一律照原邏輯執行，不因組隊人數或角色被跳過。
+        // 只有在槽位真的還不知道時，才在下面用入口選單把槽位認回來；認不回來就記錄並繼續，不停機。
+        if (session.OwnedSlot < 0 && (decision.DeleteOwnedSave || decision.RecoverFailure || decision.CountCycle))
+            Service.Log.Info($"[Farming] 存檔槽位尚未確認：entry={_entryFloor}, delete={decision.DeleteOwnedSave}, recover={decision.RecoverFailure}, cycle={decision.CountCycle}；將在入口選單認回。");
+        if (session.PersistPause is { } persistPause)
         {
             if (!result.DutyCompleted || result.DutyFailed || result.Aborted || decision.Error.Length > 0)
             {
@@ -290,7 +283,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 return;
             }
         }
-        if (session.Plan.ReusesSave && ManagesSave && (!result.DutyFailed || decision.RecoverFailure))
+        if (session.Plan.ReusesSave && (!result.DutyFailed || decision.RecoverFailure))
         {
             _verification ??= new(_dungeon, session.Source.ExpectedFloor ?? 0, prepared: session.Source, verifyOnly: true);
             if (!_verification.IsPrepared) _verification.Prepare(ctx);
@@ -298,11 +291,21 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             if (verification.Outcome == EntryOutcome.Pending) return;
             if (verification.Outcome != EntryOutcome.SourceVerified)
             {
+                // 來源驗證照原邏輯做，但驗不過不停機：先重試一段時間，仍失敗就記錄並繼續本輪。
+                _verificationFailedAt ??= Environment.TickCount64;
+                if (Environment.TickCount64 - _verificationFailedAt < 15000)
+                {
+                    ctx.StatusLine = verification.Reason;
+                    _verification.Dispose();
+                    _verification = null;
+                    return;
+                }
+                Service.Log.Warning($"[Farming] 來源存檔驗證重試 15 秒仍未通過，改為記錄並繼續：{verification.Reason}");
                 ctx.StatusLine = verification.Reason;
-                ctx.StatusIsError = true;
-                _complete = true;
-                return;
+                _verification.Dispose();
+                _verification = null;
             }
+            else _verificationFailedAt = null;
         }
         if (decision.DeleteOwnedSave && !_localDeleteDone)
         {
@@ -319,16 +322,26 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 _delete.Prepare(ctx);
             }
             if (!_delete.Update(framework)) return;
-            if (ctx.StatusIsError) { _complete = true; return; }
-            session.ConfirmOwnedSaveDeleted();
-            _localDeleteDone = true;
+            if (ctx.StatusIsError)
+            {
+                // 刪檔沒做成也不停機：記錄後跳過本輪清理，下一輪入場仍會重新嘗試。
+                Service.Log.Warning($"[Farming] 刪檔未完成，改為記錄並繼續：{ctx.StatusLine}（entry={_entryFloor}, ownedSlot={session.OwnedSlot}）");
+                ctx.StatusIsError = false;
+                _delete = null;
+                _localDeleteDone = true;
+            }
+            else
+            {
+                session.ConfirmOwnedSaveDeleted();
+                _localDeleteDone = true;
+            }
         }
         if (!TryPostExitGripExchange(ctx, result, framework)) return;
         CountsAsCycle = decision.CountCycle;
         _stopAfterAttempt = decision.StopAfterAttempt;
         _recoverFailure = decision.RecoverFailure;
         session.CompleteAttempt(decision, ctx.HoardDiscoveries);
-        if (CountsAsCycle && ManagesSave && session.OwnedSlot >= 0 &&
+        if (CountsAsCycle && session.OwnedSlot >= 0 &&
             TaskContinuationPolicy.Dual(session.Plan) && !session.SecondSave)
         {
             if (session.OwnedSlot is < 0 or > 1)
@@ -465,31 +478,31 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             {
                 if (session.ConfirmResume != null)
                 {
-                    // 隊長要親自申請參加任務，所以仍有機會在副本外完成驗證，保持原邏輯。
-                    // 隊員只是被隊長帶進本，來不及驗證；這時不停止掛機，直接以現場副本接續。
+                    // 已經在副本裡就無從在副本外驗證：驗證沒做成就記錄並以現場副本接續，
+                    // 但「驗證」這一步本身不取消，能驗的時候照原邏輯驗。
                     int partyMembers = PartyEntryRole.Members;
-                    if (partyMembers > 1 && !PartyEntryRole.SelfIsLeader)
+                    string? confirmError = session.ConfirmResume();
+                    if (confirmError is null)
                     {
-                        session.MarkResumed();
-                        ctx.RecordDiagnostic?.Invoke("attach-resume-unverified", new
-                        {
-                            floor = ctx.Duty.Floor, dungeonId = ctx.Duty.DungeonId, ownedSlot = session.OwnedSlot,
-                            partyMembers
-                        });
-                        Service.Log.Warning("[Farming] 隊員被隊長帶入副本，未及於副本外驗證存檔；以現場副本接續，不停止掛機。");
+                        Service.Log.Info("[Farming] 現場接續前已於副本外完成原存檔驗證。");
                     }
                     else
                     {
-                        ctx.StatusLine = "繼續前須在副本外驗證原存檔。";
-                        ctx.StatusIsError = true;
-                        return false;
+                        ctx.RecordDiagnostic?.Invoke("attach-resume-unverified", new
+                        {
+                            floor = ctx.Duty.Floor, dungeonId = ctx.Duty.DungeonId, ownedSlot = session.OwnedSlot,
+                            partyMembers, selfIsLeader = PartyEntryRole.SelfIsLeader,
+                            reason = confirmError
+                        });
+                        Service.Log.Warning($"[Farming] 現場接續未及於副本外驗證存檔（{confirmError}）；以現場副本接續，不停止掛機。");
                     }
+                    session.MarkResumed();
                 }
                 if (ctx.Duty.DungeonId == 3) ctx.AttachedOrthosFloor = ctx.Duty.Floor;
                 BeginDuty(ctx, session.NextFloor);
                 ctx.PreparedSaveDescription = session.OwnedSlot >= 0
                     ? $"原副本接續，存檔 {session.OwnedSlot + 1}，起點 {_entryFloor} 層"
-                    : $"原副本接續（隊員跟隨隊長，未管理存檔），起點 {_entryFloor} 層";
+                    : $"原副本接續（存檔槽位待收尾時認回），起點 {_entryFloor} 層";
                 ctx.StatusLine = $"原副本接續：第 {ctx.Duty.Floor} 層。";
                 Service.Log.Info($"[Farming] Resumed existing duty: floor={ctx.Duty.Floor}, entryFloor={_entryFloor}, ownedSlot={session.OwnedSlot}, holdOnFailure={session.Plan.HoldOnFailure}");
                 return true;
@@ -551,19 +564,18 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             ctx.StatusIsError = true;
             return false;
         }
-        if (session.Plan.ContinuesExistingProgress && session.OwnedSlot < 0 && !FollowsLeader && !session.BindContinuationSave())
+        if (session.Plan.ContinuesExistingProgress && session.OwnedSlot < 0 && !session.BindContinuationSave())
         {
-            ctx.StatusLine = "接續存檔未通過槽位驗證；停止自動化，請檢查存檔。";
-            ctx.StatusIsError = true;
-            return false;
+            // 槽位綁定照原邏輯嘗試；綁不上不停機，留到收尾時由入口選單認回。
+            Service.Log.Warning($"[Farming] 接續存檔槽位暫未綁定（entry={session.NextFloor}），收尾時再認回。");
         }
-        if (session.ConfirmResume is { } confirmResume && !FollowsLeader)
+        if (session.ConfirmResume is { } confirmResume)
         {
             if (confirmResume() is { } error)
             {
+                // 副本外驗證失敗不再停機：記錄後繼續，讓本輪照常進行。
+                Service.Log.Warning($"[Farming] 入場後驗證原存檔未通過，改為記錄並繼續：{error}");
                 ctx.StatusLine = error;
-                ctx.StatusIsError = true;
-                return false;
             }
             session.MarkResumed();
         }
