@@ -32,6 +32,7 @@ internal static class Program
         passed += Run("party-passage-wait", PassageWaitPolicyTests.Run);
         passed += Run("orthos-strong-mob-skip", OrthosStrongMobTests.Run);
         passed += Run("party-entry-leader-member", PartyEntryWaitPolicyTests.Run);
+        passed += Run("farming-entry-unknown-source", FarmingEntryPolicyTests.Run);
         passed += Run("engaged-target-preference", EngagedTargetPreferenceTests.Run);
         passed += Run("stable-passage-room-routing", TestStablePassageRoomRouting);
         passed += Run("hoh-open-floor-safety-policy", TestHohOpenFloorSafetyPolicy);

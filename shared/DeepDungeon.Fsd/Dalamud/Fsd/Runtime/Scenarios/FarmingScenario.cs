@@ -35,6 +35,9 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         session.Plan is { IsProgression: true, HoldAfterClear: false, StopAfterFloor: null } &&
         _context is { Duty.IsInDuty: true, DutyFailureObserved: false, AttemptAborted: false };
 
+    // 隊員只跟隨隊長：不送出進本申請、不管理存檔（不刪檔、不驗證來源、不換槽）。
+    private static bool FollowsLeader => PartyEntryRole.Members > 1 && !PartyEntryRole.SelfIsLeader;
+
     internal void CancelPause()
     {
         if (_complete || session.PersistPause == null) return;
@@ -262,7 +265,14 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         }
         var decision = _exitDecision ??= FarmingSessionPolicy.Decide(session.Plan, result);
         if (!TryReconcileFailedSave(ctx, result, ref decision)) return;
-        if (session.PersistPause is { } persistPause)
+        if (FollowsLeader)
+        {
+            // 隊員不管理的存檔一律不動：不刪檔、不重開、不驗證來源，只回到等待隊長的下一次入場。
+            if (decision.DeleteOwnedSave || decision.RecoverFailure)
+                Service.Log.Info($"[Farming] 隊員跟隨模式：忽略存檔收尾動作 delete={decision.DeleteOwnedSave}, recover={decision.RecoverFailure}");
+            decision = decision with { DeleteOwnedSave = false, RecoverFailure = false };
+        }
+        if (session.PersistPause is { } persistPause && !FollowsLeader)
         {
             if (!result.DutyCompleted || result.DutyFailed || result.Aborted || decision.Error.Length > 0)
             {
@@ -275,7 +285,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 return;
             }
         }
-        if (session.Plan.ReusesSave && (!result.DutyFailed || decision.RecoverFailure))
+        if (session.Plan.ReusesSave && !FollowsLeader && (!result.DutyFailed || decision.RecoverFailure))
         {
             _verification ??= new(_dungeon, session.Source.ExpectedFloor ?? 0, prepared: session.Source, verifyOnly: true);
             if (!_verification.IsPrepared) _verification.Prepare(ctx);
@@ -314,7 +324,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         _stopAfterAttempt = decision.StopAfterAttempt;
         _recoverFailure = decision.RecoverFailure;
         session.CompleteAttempt(decision, ctx.HoardDiscoveries);
-        if (CountsAsCycle && TaskContinuationPolicy.Dual(session.Plan) && !session.SecondSave)
+        if (CountsAsCycle && !FollowsLeader && TaskContinuationPolicy.Dual(session.Plan) && !session.SecondSave)
         {
             if (session.OwnedSlot is < 0 or > 1)
             {
@@ -409,7 +419,8 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             var facts = new FarmingEntryFacts(
                 !ctx.Duty.StateReadFailed && !ctx.Duty.IsTransitioning && !DutyState.IsClientTransitioning,
                 ctx.Duty.IsInDuty, ctx.Duty.DungeonId, ctx.Duty.Floor);
-            var decision = FarmingEntryPolicy.Decide(facts, _dungeon.DutyDungeonId, session.NextFloor, session.OwnedSlot);
+            var decision = FarmingEntryPolicy.Decide(facts, _dungeon.DutyDungeonId, session.NextFloor, session.OwnedSlot,
+                allowUnknownSource: FollowsLeader);
             if (decision.Action == FarmingEntryAction.Wait)
             {
                 _entranceTravel?.Suspend();
@@ -471,7 +482,9 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 }
                 if (ctx.Duty.DungeonId == 3) ctx.AttachedOrthosFloor = ctx.Duty.Floor;
                 BeginDuty(ctx, session.NextFloor);
-                ctx.PreparedSaveDescription = $"原副本接續，存檔 {session.OwnedSlot + 1}，起點 {_entryFloor} 層";
+                ctx.PreparedSaveDescription = session.OwnedSlot >= 0
+                    ? $"原副本接續，存檔 {session.OwnedSlot + 1}，起點 {_entryFloor} 層"
+                    : $"原副本接續（隊員跟隨隊長，未管理存檔），起點 {_entryFloor} 層";
                 ctx.StatusLine = $"原副本接續：第 {ctx.Duty.Floor} 層。";
                 Service.Log.Info($"[Farming] Resumed existing duty: floor={ctx.Duty.Floor}, entryFloor={_entryFloor}, ownedSlot={session.OwnedSlot}, holdOnFailure={session.Plan.HoldOnFailure}");
                 return true;
@@ -533,13 +546,13 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             ctx.StatusIsError = true;
             return false;
         }
-        if (session.Plan.ContinuesExistingProgress && session.OwnedSlot < 0 && !session.BindContinuationSave())
+        if (session.Plan.ContinuesExistingProgress && session.OwnedSlot < 0 && !FollowsLeader && !session.BindContinuationSave())
         {
             ctx.StatusLine = "接續存檔未通過槽位驗證；停止自動化，請檢查存檔。";
             ctx.StatusIsError = true;
             return false;
         }
-        if (session.ConfirmResume is { } confirmResume)
+        if (session.ConfirmResume is { } confirmResume && !FollowsLeader)
         {
             if (confirmResume() is { } error)
             {
