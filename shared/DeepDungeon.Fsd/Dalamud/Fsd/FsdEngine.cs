@@ -200,7 +200,7 @@ namespace DeepDungeon.Fsd.Dalamud
             try
             {
                 bool wasInDeepDungeon = _currentInDeepDungeon;
-                _currentInDeepDungeon = DeepDungeonHelper.IsInDeepDungeon();
+                _currentInDeepDungeon = DeepDungeonHelper.IsInDeepDungeonNow();
                 
                 if (_currentInDeepDungeon && !wasInDeepDungeon)
                 {
@@ -314,7 +314,7 @@ namespace DeepDungeon.Fsd.Dalamud
         {
             _aetherpoolTracker.Update(_currentInDeepDungeon);
             // 熱重載或漏接區域事件時，用即時區域重新對齊，避免人在深宮裡卻被判定成不在深宮。
-            if (!_currentInDeepDungeon && DeepDungeonHelper.IsInDeepDungeon())
+            if (!_currentInDeepDungeon && DeepDungeonHelper.IsInDeepDungeonNow())
                 CheckDeepDungeonState();
             if (_reconnecting)
             {

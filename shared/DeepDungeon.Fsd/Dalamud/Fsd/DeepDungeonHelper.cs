@@ -19,6 +19,18 @@ namespace DeepDungeon.Fsd.Dalamud
         }
 
         /// <summary>
+        /// 目前是否在深宮裡。區域表對不上時仍以地宮導演存在為準，
+        /// 避免熱重載／區域事件漏接後整個掛機被判定成「不在深宮」。
+        /// </summary>
+        public static bool IsInDeepDungeonNow() => IsInDeepDungeon() || HasDeepDungeonDirector();
+
+        public static unsafe bool HasDeepDungeonDirector()
+        {
+            var eventFramework = EventFramework.Instance();
+            return eventFramework != null && eventFramework->GetInstanceContentDeepDungeon() != null;
+        }
+
+        /// <summary>
         /// 直接讀目前地宮導演取得地宮編號與樓層；導演還沒提供編號時退回用區域對應的地宮。
         /// 熱重載、意外中斷後 DutyState 可能尚未對齊，現場接續需要這份即時資料。
         /// </summary>

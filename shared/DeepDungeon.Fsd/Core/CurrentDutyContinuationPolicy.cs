@@ -19,15 +19,17 @@ public static class CurrentDutyContinuationPolicy
         out CurrentDutyContinuation continuation, out string error)
     {
         continuation = default;
+        // 1 死宮、2 天宮、3 正統優雷卡、4 朝聖者之路（見 DungeonCatalog）；
+        // 這裡漏掉任何一個價值地宮都會讓現場接續按鈕永遠是灰的。
         int maxFloor = dungeonId switch
         {
             1 => 200,
-            2 or 3 => 100,
+            2 or 3 or 4 => 100,
             _ => 0
         };
         if (maxFloor == 0)
         {
-            error = "目前只支援死者宮殿、天之御柱與正統優雷卡的現場接續。";
+            error = "目前只支援死者宮殿、天之御柱、正統優雷卡與朝聖者之路的現場接續。";
             return false;
         }
         if (currentFloor < 1 || currentFloor > maxFloor)

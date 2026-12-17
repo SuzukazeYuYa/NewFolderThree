@@ -9,19 +9,37 @@ namespace DeepDungeon.Fsd.Dalamud;
 internal partial class FsdEngine
 {
     private (ulong Character, uint Dungeon, int BlockStart)? _pendingCurrentDuty;
+    private long _nextContinuationHintAt;
+    private string _lastContinuationBlocker = "";
 
     private void DrawCurrentDutyContinuation(bool enabled)
     {
         const string slotPopup = "原存檔槽位##fsf_continue_slot";
         CurrentDutyContinuation? current = null;
         ulong character = Service.PlayerState.ContentId;
-        if (enabled && character != 0 && !DeepDungeon.Fsd.Dalamud.GameState.DutyState.IsClientTransitioning &&
-            TryObserveContinuableDuty(out var observed))
+        if (enabled && TryObserveContinuableDuty(out var observed))
             current = observed;
 
-        ImGui.BeginDisabled(current == null);
+        bool inDungeonNow = DeepDungeonHelper.IsInDeepDungeonNow();
+        // 人在深宮裡時按鈕一律可點：真的讀不到樓層就把原因顯示出來，
+        // 不要留一個死灰按鈕讓玩家只能退本。
+        ImGui.BeginDisabled(current == null && !(enabled && inDungeonNow));
         bool clicked = ImGui.Button("繼續探索##fsf_continue_current");
         ImGui.EndDisabled();
+        if (current == null && enabled && inDungeonNow)
+            DrawContinuationBlockerHint();
+        if (clicked && current == null)
+        {
+            _dutyState?.Update(default!);
+            if (TryObserveContinuableDuty(out var retried))
+                current = retried;
+            else
+            {
+                _farmingError = $"讀不到可接續的地宮樓層：{DescribeContinuationBlocker()}";
+                Service.Log.Error($"[CurrentDuty] 現場接續失敗：{_farmingError}");
+                return;
+            }
+        }
         if (clicked && current is { } continuation)
         {
             if (!continuation.RequiresSaveSlot)
@@ -67,11 +85,42 @@ internal partial class FsdEngine
         continuation = default;
         if (!DeepDungeonHelper.TryReadLiveDuty(out uint dungeonId, out int floor))
         {
-            if (_dutyState is not { IsInDuty: true } cached) return false;
-            dungeonId = cached.DungeonId;
-            floor = cached.Floor;
+            if (dungeonId == 0)
+            {
+                if (_dutyState is not { IsInDuty: true } cached) return false;
+                dungeonId = cached.DungeonId;
+                floor = cached.Floor;
+            }
+            else if (floor <= 0 && _dutyState is { Floor: > 0 })
+            {
+                floor = _dutyState.Floor;
+            }
         }
         return CurrentDutyContinuationPolicy.TryCreate(dungeonId, floor, out continuation, out _);
+    }
+
+    // 按鈕灰掉時把實際讀到的狀態寫在旁邊，並節流寫進日誌，避免只能猜原因。
+    private void DrawContinuationBlockerHint()
+    {
+        string blocker = DescribeContinuationBlocker();
+        ImGui.SameLine();
+        ImGui.TextDisabled($"(無法接續：{blocker})");
+        long now = Environment.TickCount64;
+        if (blocker == _lastContinuationBlocker && now < _nextContinuationHintAt) return;
+        _nextContinuationHintAt = now + 5000;
+        _lastContinuationBlocker = blocker;
+        Service.Log.Warning($"[CurrentDuty] 現場接續不可用：{blocker}");
+    }
+
+    private string DescribeContinuationBlocker()
+    {
+        bool live = DeepDungeonHelper.TryReadLiveDuty(out uint dungeonId, out int floor);
+        string state = _dutyState is { } duty
+            ? $"state(inDuty={duty.IsInDuty},dungeon={duty.DungeonId},floor={duty.Floor},transition={duty.IsTransitioning},error={duty.LastStateReadError})"
+            : "state=null";
+        return $"live={live}({dungeonId}/{floor}) {state} territory={Service.ClientState.TerritoryType}" +
+            $" inDD={DeepDungeonHelper.IsInDeepDungeon()} character={Service.PlayerState.ContentId}" +
+            $" clientTransition={DeepDungeon.Fsd.Dalamud.GameState.DutyState.IsClientTransitioning}";
     }
 
     private void ContinueCurrentDuty(int? sourceSlot)

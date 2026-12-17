@@ -517,7 +517,7 @@ internal static class Program
 
     private static void TestCurrentDutyContinuationFloorRouting()
     {
-        foreach (var (dungeon, maxFloor) in new (uint, int)[] { (1, 200), (2, 100), (3, 100) })
+        foreach (var (dungeon, maxFloor) in new (uint, int)[] { (1, 200), (2, 100), (3, 100), (4, 100) })
         {
             for (int floor = 1; floor <= maxFloor; floor++)
             {
@@ -534,11 +534,12 @@ internal static class Program
             }
         }
 
-        Assert(!CurrentDutyContinuationPolicy.TryCreate(4, 1, out _, out _) &&
+        Assert(!CurrentDutyContinuationPolicy.TryCreate(5, 1, out _, out _) &&
                !CurrentDutyContinuationPolicy.TryCreate(1, 0, out _, out _) &&
                !CurrentDutyContinuationPolicy.TryCreate(2, 101, out _, out _) &&
-               !CurrentDutyContinuationPolicy.TryCreate(3, 101, out _, out _),
-            "Only valid floors in PotD, Heaven-on-High, and Eureka Orthos can use current-duty continuation.");
+               !CurrentDutyContinuationPolicy.TryCreate(3, 101, out _, out _) &&
+               !CurrentDutyContinuationPolicy.TryCreate(4, 101, out _, out _),
+            "Only valid floors in PotD, Heaven-on-High, Eureka Orthos, and Pilgrim's Traverse can use current-duty continuation.");
 
         var plan = new FarmingPlan(FarmingMode.DeepProgression, SaveUse.Create, 41, 1, false, false, true, true, false)
         { DungeonId = 1, ContinuesExistingProgress = true };
