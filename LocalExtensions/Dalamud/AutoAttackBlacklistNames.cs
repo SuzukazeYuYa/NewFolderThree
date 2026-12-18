@@ -1,31 +1,43 @@
-using DeepDungeon.Fsd.Core;
 using Lumina.Excel;
 
 namespace DeepDungeon.Fsd.Dalamud;
 
 /// <summary>
-/// 把使用者填的怪物名稱解析成 <c>BNpcName</c> 的 RowId（也就是 <c>IBattleChara.NameId</c>）。
-/// 只有輸入字串變更時才重建，避免每幀掃表。
+/// 把使用者逐條填的怪物名稱解析成 <c>BNpcName</c> 的 RowId（也就是 <c>IBattleChara.NameId</c>）。
+/// 只有整份名單變更時才重建，避免每幀掃表。
 /// </summary>
 internal static class AutoAttackBlacklistNames
 {
     private static string _source = "\0";
     private static HashSet<uint> _nameIds = new();
 
-    internal static bool IsListed(string? raw, uint nameId)
+    internal static bool IsListed(IReadOnlyList<string>? names, uint nameId)
     {
         if (nameId == 0) return false;
-        return Resolve(raw).Contains(nameId);
+        return Resolve(names).Contains(nameId);
     }
 
-    private static HashSet<uint> Resolve(string? raw)
+    /// <summary>名單中有幾條名稱在表裡找得到，供 UI 顯示。</summary>
+    internal static (int Resolved, int Total) Coverage(IReadOnlyList<string>? names)
     {
-        string source = raw ?? string.Empty;
+        int total = 0;
+        if (names != null)
+            for (int i = 0; i < names.Count; i++)
+                if (!string.IsNullOrWhiteSpace(names[i])) total++;
+        return (Resolve(names).Count, total);
+    }
+
+    private static HashSet<uint> Resolve(IReadOnlyList<string>? names)
+    {
+        string source = names == null ? string.Empty : string.Join('\u0001', names);
         if (string.Equals(source, _source, StringComparison.Ordinal)) return _nameIds;
 
         _source = source;
         _nameIds = new HashSet<uint>();
-        var wanted = new HashSet<string>(AutoStopNames.Split(raw), StringComparer.OrdinalIgnoreCase);
+        var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (names != null)
+            for (int i = 0; i < names.Count; i++)
+                if (!string.IsNullOrWhiteSpace(names[i])) wanted.Add(names[i].Trim());
         if (wanted.Count == 0) return _nameIds;
 
         try
@@ -48,4 +60,3 @@ internal static class AutoAttackBlacklistNames
         return _nameIds;
     }
 }
-

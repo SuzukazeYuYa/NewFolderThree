@@ -130,7 +130,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
     internal bool BlacklistBlocks(IBattleChara target) =>
         AutoAttackBlacklistPolicy.BlocksVoluntaryAttack(Configuration.Farming.AutoAttackBlacklistEnabled,
             Duty.IsBossFloor,
-            AutoAttackBlacklistNames.IsListed(Configuration.Farming.AutoAttackBlacklistNames, target.NameId),
+            AutoAttackBlacklistNames.IsListed(Configuration.Farming.AutoAttackBlacklist, target.NameId),
             Combat.StrongMobEngagement.HasHate(target.GameObjectId));
 
 	public void Cancel()

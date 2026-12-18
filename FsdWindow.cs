@@ -108,6 +108,12 @@ internal sealed class FsdWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("怪物黑名單"))
+        {
+            _application.DrawAutoAttackBlacklistSettings();
+            ImGui.EndTabItem();
+        }
+
         if (ImGui.BeginTabItem("目前可以自動繼續的存檔"))
         {
             _application.DrawProgressionSaves();

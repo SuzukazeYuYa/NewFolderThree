@@ -8,7 +8,7 @@ public sealed partial class FarmingSettings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool AutoAttackBlacklistEnabled { get; set; }
 
-    /// <summary>黑名單怪物名稱，多個以逗號/頓號/分號/換行分隔。</summary>
+    /// <summary>黑名單怪物名稱，一個條目一隻怪（逐條新增）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? AutoAttackBlacklistNames { get; set; }
+    public List<string>? AutoAttackBlacklist { get; set; }
 }
