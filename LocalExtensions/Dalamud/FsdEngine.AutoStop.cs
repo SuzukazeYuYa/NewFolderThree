@@ -46,21 +46,28 @@ internal partial class FsdEngine
 {
     private const float AutoStopScanRange = 40f;
 
-    private readonly AutoStopWatchdog _autoStopWatchdog = new();
-    private long _nextAutoStopPoll;
-    private string _autoStopSkillSource = "\0";
-    private string _autoStopBuffSource = "\0";
-    private Dictionary<uint, string> _autoStopSkills = new();
-    private Dictionary<uint, string> _autoStopBuffs = new();
+    /// <summary>每條設定規則一份執行期狀態：名稱解析快取 + 自己的「技能→buff」狀態機。</summary>
+    private sealed class AutoStopRuleRuntime
+    {
+        internal string SkillSource = "\0";
+        internal string BuffSource = "\0";
+        internal Dictionary<uint, string> Skills = new();
+        internal Dictionary<uint, string> Buffs = new();
+        internal readonly AutoStopRuleTracker Tracker = new();
+    }
 
-    internal unsafe void UpdateAutoStop()
+    private readonly List<AutoStopRuleRuntime> _autoStopRuleStates = new();
+    private long _nextAutoStopPoll;
+
+    internal void UpdateAutoStop()
     {
         try
         {
             var farming = _configuration.Farming;
-            if (!farming.AutoStopEnabled)
+            var rules = farming.AutoStopRules;
+            if (!farming.AutoStopEnabled || rules is not { Count: > 0 })
             {
-                _autoStopWatchdog.Reset();
+                ResetAutoStopRules();
                 AutoStopGuard.Clear();
                 return;
             }
@@ -74,34 +81,54 @@ internal partial class FsdEngine
                 Service.Condition[ConditionFlag.BetweenAreas] || Service.Condition[ConditionFlag.BetweenAreas51] ||
                 Service.Condition[ConditionFlag.WatchingCutscene] || Service.Condition[ConditionFlag.WatchingCutscene78])
             {
-                _autoStopWatchdog.Reset();
+                ResetAutoStopRules();
                 AutoStopGuard.Clear();
                 return;
             }
 
-            var skills = ResolveActionNames(farming.AutoStopSkillNames, ref _autoStopSkillSource, ref _autoStopSkills);
-            var buffs = ResolveStatusNames(farming.AutoStopBuffNames, ref _autoStopBuffSource, ref _autoStopBuffs);
+            SyncAutoStopRuleCount(rules.Count);
 
-            bool castMatched = false;
-            string castName = string.Empty;
-            if (skills.Count > 0)
-                castMatched = TryFindCasting(player, skills, out castName);
+            bool holding = false;
+            string reason = string.Empty;
+            for (int i = 0; i < rules.Count; i++)
+            {
+                var rule = rules[i];
+                var state = _autoStopRuleStates[i];
+                var skills = ResolveActionNames(rule.Skill, ref state.SkillSource, ref state.Skills);
+                var buffs = ResolveStatusNames(rule.Buff, ref state.BuffSource, ref state.Buffs);
 
-            bool buffPresent = false;
-            string buffName = string.Empty;
-            if (buffs.Count > 0)
-                buffPresent = TryFindBuff(player, buffs, out buffName);
+                string castName = string.Empty;
+                bool castMatched = skills.Count > 0 && TryFindCasting(player, skills, out castName);
+                string buffName = string.Empty;
+                bool buffPresent = buffs.Count > 0 && TryFindBuff(player, buffs, out buffName);
 
-            bool holding = _autoStopWatchdog.Update(now, castMatched, castName, buffPresent, buffName,
-                farming.AutoStopMaxHoldSeconds);
-            AutoStopGuard.Apply(holding, farming.AutoStopTargetMode, _autoStopWatchdog.Reason);
+                if (!state.Tracker.Update(now, castMatched, castName, buffPresent, buffName, rule.Buff ?? string.Empty,
+                        farming.AutoStopMaxHoldSeconds))
+                    continue;
+
+                holding = true;
+                reason = reason.Length == 0 ? state.Tracker.Reason : $"{reason}；{state.Tracker.Reason}";
+            }
+
+            AutoStopGuard.Apply(holding, farming.AutoStopTargetMode, reason);
         }
         catch (Exception ex)
         {
-            _autoStopWatchdog.Reset();
+            ResetAutoStopRules();
             AutoStopGuard.Clear();
             try { Service.Log.Warning($"[AutoStop] 判定失敗：{ex.Message}"); } catch { }
         }
+    }
+
+    private void SyncAutoStopRuleCount(int count)
+    {
+        while (_autoStopRuleStates.Count > count) _autoStopRuleStates.RemoveAt(_autoStopRuleStates.Count - 1);
+        while (_autoStopRuleStates.Count < count) _autoStopRuleStates.Add(new AutoStopRuleRuntime());
+    }
+
+    private void ResetAutoStopRules()
+    {
+        foreach (var state in _autoStopRuleStates) state.Tracker.Reset();
     }
 
     private static bool TryFindCasting(IBattleChara player, Dictionary<uint, string> skills, out string castName)
@@ -209,4 +236,3 @@ internal partial class FsdEngine
         return cache;
     }
 }
-

@@ -1,6 +1,7 @@
 using System.Numerics;
 using global::Dalamud.Bindings.ImGui;
 using DeepDungeon.Fsd.Core;
+using DeepDungeon.Fsd.Runtime;
 
 namespace DeepDungeon.Fsd.Dalamud;
 
@@ -11,7 +12,7 @@ public sealed partial class FsdApplication
 
     public void DrawAutoStopSettings()
     {
-        ImGui.TextWrapped("偵測到敵方讀條指定技能時立刻停手，等對應 buff 消失後再繼續輸出。名稱需與遊戲內技能／狀態名稱一致。");
+        ImGui.TextWrapped("每條規則是一組「技能 → buff」：偵測到敵方讀條該技能就立刻停手，等這一條規則的 buff 消失後再繼續輸出。名稱需與遊戲內技能／狀態名稱一致。");
 
         var farming = _settings.Farming;
         bool enabled = farming.AutoStopEnabled;
@@ -33,43 +34,78 @@ public sealed partial class FsdApplication
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("取消目標：直接清掉當前目標。\n選中自己：把目標移到自機身上，輸出外掛自然不會打敵人。");
 
-        ImGui.Spacing();
-        ImGui.TextUnformatted("技能名稱（敵方讀條）");
-        string skills = farming.AutoStopSkillNames ?? string.Empty;
-        ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputTextMultiline("##autoStopSkillNames", ref skills, 2000, new Vector2(-1, 60)))
-            farming.AutoStopSkillNames = skills;
-        if (ImGui.IsItemDeactivatedAfterEdit()) _settings.Save();
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("多個名稱用逗號、頓號、分號或換行分隔，例如：\n無敵, 大漩涡");
-
-        ImGui.TextUnformatted("Buff 名稱（等它消失）");
-        string buffs = farming.AutoStopBuffNames ?? string.Empty;
-        ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputTextMultiline("##autoStopBuffNames", ref buffs, 2000, new Vector2(-1, 60)))
-            farming.AutoStopBuffNames = buffs;
-        if (ImGui.IsItemDeactivatedAfterEdit()) _settings.Save();
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("停手後持續檢查自機與附近敵人身上的狀態，全部消失才恢復輸出。\n名稱留空時，讀條結束就直接恢復。");
-
-        int hold = AutoStopWatchdog.NormalizeHoldSeconds(farming.AutoStopMaxHoldSeconds);
+        int hold = AutoStopRuleTracker.NormalizeHoldSeconds(farming.AutoStopMaxHoldSeconds);
         ImGui.SetNextItemWidth(130);
         if (ImGui.InputInt("最長等待秒數##autoStopHoldSeconds", ref hold, 5, 30))
         {
-            farming.AutoStopMaxHoldSeconds = AutoStopWatchdog.NormalizeHoldSeconds(hold);
+            farming.AutoStopMaxHoldSeconds = AutoStopRuleTracker.NormalizeHoldSeconds(hold);
             _settings.Save();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip($"Buff 一直不消失時最多等多久就恢復輸出，避免名稱填錯造成永久停手。可設 {AutoStopWatchdog.MinHoldSeconds}–{AutoStopWatchdog.MaxHoldSeconds} 秒。");
+            ImGui.SetTooltip($"單條規則的 buff 一直不消失時最多等多久就恢復輸出，避免名稱填錯造成永久停手。可設 {AutoStopRuleTracker.MinHoldSeconds}–{AutoStopRuleTracker.MaxHoldSeconds} 秒。");
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        var rules = farming.AutoStopRules ??= new List<AutoStopRule>();
+        ImGui.TextUnformatted("停手規則");
+        if (rules.Count == 0)
+            ImGui.TextDisabled("尚未新增規則；沒有規則時不會停手。");
+
+        int removeAt = -1;
+        for (int i = 0; i < rules.Count; i++)
+        {
+            var rule = rules[i];
+            ImGui.PushID(i);
+
+            string skill = rule.Skill ?? string.Empty;
+            ImGui.SetNextItemWidth(190);
+            if (ImGui.InputText("##autoStopRuleSkill", ref skill, 200))
+                rule.Skill = skill;
+            if (ImGui.IsItemDeactivatedAfterEdit()) _settings.Save();
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("敵方讀條技能名稱，多個用逗號或頓號分隔。");
+
+            ImGui.SameLine();
+            string buff = rule.Buff ?? string.Empty;
+            ImGui.SetNextItemWidth(190);
+            if (ImGui.InputText("##autoStopRuleBuff", ref buff, 200))
+                rule.Buff = buff;
+            if (ImGui.IsItemDeactivatedAfterEdit()) _settings.Save();
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("這條技能要等它消失的 buff 名稱，多個用逗號或頓號分隔。\n留空時讀條結束就直接恢復。");
+
+            ImGui.SameLine();
+            if (ImGui.Button("刪除")) removeAt = i;
+
+            ImGui.PopID();
+        }
+
+        if (removeAt >= 0)
+        {
+            rules.RemoveAt(removeAt);
+            _settings.Save();
+        }
+
+        if (ImGui.Button("新增規則"))
+        {
+            rules.Add(new AutoStopRule());
+            _settings.Save();
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("清空規則"))
+        {
+            rules.Clear();
+            _settings.Save();
+        }
 
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
         bool holding = AutoStopGuard.Holding;
-        string status = holding
-            ? $"停手中：{AutoStopGuard.Status}"
-            : "目前未停手";
-        ImGui.TextColored(holding ? AutoStopHoldColor : AutoStopIdleColor, status);
+        ImGui.TextColored(holding ? AutoStopHoldColor : AutoStopIdleColor,
+            holding ? $"停手中：{AutoStopGuard.Status}" : "目前未停手");
     }
 }

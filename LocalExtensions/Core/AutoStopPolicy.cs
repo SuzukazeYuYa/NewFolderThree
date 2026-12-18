@@ -21,11 +21,12 @@ public static class AutoStopNames
 }
 
 /// <summary>
-/// 自動停手狀態機：偵測到指定技能讀條立刻停手；讀條結束後改等指定 buff 消失。
+/// 單一條「技能 → buff」規則的狀態機：偵測到該技能讀條立刻停手，
+/// 讀條結束後只等這一條規則自己的 buff 消失，與其他規則互不影響。
 /// 讀條結束但對應 buff 一直沒出現時，只多等一小段確認時間就恢復，
-/// 並用「最長等待秒數」兜底，避免因為名稱填錯或 buff 不存在而永久停手。
+/// 並用「最長等待秒數」兜底，避免名稱填錯或 buff 不存在時永久停手。
 /// </summary>
-public sealed class AutoStopWatchdog
+public sealed class AutoStopRuleTracker
 {
     public const int DefaultHoldSeconds = 30;
     public const int MinHoldSeconds = 3;
@@ -36,6 +37,7 @@ public sealed class AutoStopWatchdog
 
     private long? _holdStartedAt;
     private long _lastCastAt;
+    private string _buffLabel = string.Empty;
 
     public bool Holding { get; private set; }
     public string Reason { get; private set; } = string.Empty;
@@ -44,15 +46,17 @@ public sealed class AutoStopWatchdog
     public static int NormalizeHoldSeconds(int seconds) =>
         seconds <= 0 ? DefaultHoldSeconds : Math.Clamp(seconds, MinHoldSeconds, MaxHoldSeconds);
 
-    /// <param name="castMatched">掃到符合清單的敵方讀條。</param>
-    /// <param name="buffPresent">清單中的 buff 目前存在（自己或附近敵人身上）。</param>
+    /// <param name="castMatched">掃到本規則清單內技能的敵方讀條。</param>
+    /// <param name="buffPresent">本規則清單內的 buff 目前存在。</param>
+    /// <param name="buffLabel">本規則設定的 buff 名稱原文，用於文案。</param>
     public bool Update(long now, bool castMatched, string castName, bool buffPresent, string buffName,
-        int holdSeconds)
+        string buffLabel, int holdSeconds)
     {
         if (castMatched)
         {
             _holdStartedAt = now; // 每次新的讀條重新起算最長等待
             _lastCastAt = now;
+            _buffLabel = buffLabel;
             Holding = true;
             HeldMilliseconds = 0;
             Reason = $"偵測到「{castName}」讀條";
@@ -63,16 +67,17 @@ public sealed class AutoStopWatchdog
         if (buffPresent || settling)
         {
             _holdStartedAt ??= now;
+            if (_buffLabel.Length == 0) _buffLabel = buffLabel;
             HeldMilliseconds = now - _holdStartedAt.Value;
             int limit = NormalizeHoldSeconds(holdSeconds);
             if (HeldMilliseconds > limit * 1000L)
             {
                 Reset();
-                Reason = $"等待「{buffName}」超過 {limit} 秒，已恢復輸出";
+                Reason = $"「{_buffLabel}」超過 {limit} 秒未消失，已恢復輸出";
                 return false;
             }
             Holding = true;
-            Reason = buffPresent ? $"等待「{buffName}」消失" : "讀條結束，確認是否產生效果";
+            Reason = buffPresent ? $"等待「{buffName}」消失" : $"讀條結束，確認「{_buffLabel}」是否出現";
             return true;
         }
 
@@ -84,6 +89,7 @@ public sealed class AutoStopWatchdog
     {
         _holdStartedAt = null;
         _lastCastAt = 0;
+        _buffLabel = string.Empty;
         Holding = false;
         HeldMilliseconds = 0;
         Reason = string.Empty;
