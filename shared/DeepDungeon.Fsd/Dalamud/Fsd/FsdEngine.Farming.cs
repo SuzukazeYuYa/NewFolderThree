@@ -331,6 +331,25 @@ internal partial class FsdEngine
         }
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("多人組隊：優先選中隊友已經開怪的目標並進攻，而不是另外拉一隻新的；沒有人開怪時照原本邏輯選怪。單人不受影響。");
+
+        bool blacklist = settings.AutoAttackBlacklistEnabled;
+        if (ImGui.Checkbox("不主動攻擊黑名單怪物##autoAttackBlacklist", ref blacklist))
+        {
+            settings.AutoAttackBlacklistEnabled = blacklist;
+            _configuration.Save();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("名單內的怪沒有仇恨時不選中、不攻擊、也不挑釁拉怪；被牠或隊友的戰鬥帶進仇恨後照常還手。首領樓層不受影響。");
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!blacklist);
+        string blacklistNames = settings.AutoAttackBlacklistNames ?? string.Empty;
+        ImGui.SetNextItemWidth(300);
+        if (ImGui.InputText("##autoAttackBlacklistNames", ref blacklistNames, 2000))
+            settings.AutoAttackBlacklistNames = blacklistNames;
+        if (ImGui.IsItemDeactivatedAfterEdit()) _configuration.Save();
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("多個名稱用逗號、頓號或換行分隔，需與遊戲內怪物名稱一致。");
         ImGui.Spacing();
         ImGui.BeginDisabled(continuing);
         DrawCycleOptions(preferences, mode);

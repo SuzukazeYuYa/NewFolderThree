@@ -113,14 +113,25 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 
     // Existing hate is an obligation, even for a mob we would not voluntarily pull.
     internal bool IsNewCombatTargetAllowed(IBattleChara target) =>
-        !StrongMobBlocks(target) &&
+        !VoluntaryAttackBlocked(target) &&
         (!IsPullExcluded(target) || Floor.EnemyChaseHelper.IsAggroedToPlayer(target.GameObjectId));
+
+    /// <summary>所有「不主動打、但有仇恨就照打」的過濾集合。</summary>
+    internal bool VoluntaryAttackBlocked(IBattleChara target) =>
+        StrongMobBlocks(target) || BlacklistBlocks(target);
 
     // U 宮：血量超過門檻的強力怪（或血量尚未讀到的怪）沒有仇恨時不選中、不攻擊、也不拉怪。
     internal bool StrongMobBlocks(IBattleChara target) =>
         OrthosStrongMobPolicy.BlocksVoluntaryAttack(Configuration.Farming.OrthosSkipStrongMonsters,
             Duty.DungeonId, Duty.IsBossFloor, target.MaxHp, Combat.StrongMobEngagement.HasHate(target.GameObjectId),
             Configuration.Farming.OrthosStrongMobMaxHp);
+
+    // 黑名單：名單內的怪沒有仇恨時不選中、不攻擊、也不拉怪；被牠或隊友打進戰鬥後照常還手。
+    internal bool BlacklistBlocks(IBattleChara target) =>
+        AutoAttackBlacklistPolicy.BlocksVoluntaryAttack(Configuration.Farming.AutoAttackBlacklistEnabled,
+            Duty.IsBossFloor,
+            AutoAttackBlacklistNames.IsListed(Configuration.Farming.AutoAttackBlacklistNames, target.NameId),
+            Combat.StrongMobEngagement.HasHate(target.GameObjectId));
 
 	public void Cancel()
 	{

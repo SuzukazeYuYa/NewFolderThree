@@ -100,7 +100,7 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
                 !OrthosAmbientCaster.IsSource(npc.NameId)) continue;
             float d = DistanceSquared(player, npc.Position);
             if (d > range * range || d >= nearest && caster.Id != sticky ||
-                context.IsPullExcluded(npc) || context.StrongMobBlocks(npc) ||
+                context.IsPullExcluded(npc) || context.VoluntaryAttackBlocked(npc) ||
                 context.IsCombatTargetSuppressed(caster.Id) ||
                 !CombatPositionNavigation.CheckAttack(player, npc.Position, range).Allowed) continue;
             if (caster.Id == sticky) return npc;
@@ -116,7 +116,7 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
         {
             // 選中時血量還讀不到、或門檻之後才被調高：這裡再核一次，
             // 判定為強力怪就放手，不再延續已經開始的輸出。
-            if (Attack != null && context.StrongMobBlocks(Attack))
+            if (Attack != null && context.VoluntaryAttackBlocked(Attack))
                 return new(null, "strong-mob", HoldFire: true);
             if (Attack != null) return new(Attack, Urgent ? "threat" : "aggro");
             // The enemy list only carries enemies that hold hate on us, so a fight
@@ -152,7 +152,7 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
             if (Pulls == PullScope.SelectedOnly && id != Preference) continue;
             var rank = FloorAttackPriority.Pull(id, Preference, d, range);
             if (selected != null && !rank.Precedes(best)) continue;
-            if (context.IsPullExcluded(npc) || context.StrongMobBlocks(npc) ||
+            if (context.IsPullExcluded(npc) || context.VoluntaryAttackBlocked(npc) ||
                 context.IsCombatTargetSuppressed(id) ||
                 context.OrthosPull.IsHeavy(npc.NameId) && id != Preference ||
                 CombatTargetRequest.IsSightBlocked(player, npc.Position)) continue;
@@ -192,3 +192,4 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
     private static float DistanceSquared(Vector3 a, Vector3 b) =>
         Vector2.DistanceSquared(new(a.X, a.Z), new(b.X, b.Z));
 }
+

@@ -126,7 +126,7 @@ internal sealed class OrthosGroundPull(RunContext context, Action<string, object
         if (TargetId != 0)
         {
             if (Service.GameObjects.SearchById(TargetId) is IBattleNpc { IsDead: false, IsTargetable: true } actor &&
-                !context.IsPullExcluded(actor) && !context.StrongMobBlocks(actor) &&
+                !context.IsPullExcluded(actor) && !context.VoluntaryAttackBlocked(actor) &&
                 now - _started < CombatPositionPolicy.AttemptLimit)
             {
                 // Once exposed, live shot safety and the actual reply own the handoff.
@@ -153,7 +153,7 @@ internal sealed class OrthosGroundPull(RunContext context, Action<string, object
             }
             if (!_mobs.TryGetValue(id, out var mob) || mob.At != _sampleAt ||
                 Service.GameObjects.SearchById(id) is not IBattleNpc { IsDead: false, IsTargetable: true } actor ||
-                context.IsPullExcluded(actor) || context.StrongMobBlocks(actor)) continue;
+                context.IsPullExcluded(actor) || context.VoluntaryAttackBlocked(actor)) continue;
             if (!failed.AppliesTo(map, player, actor.Position, range, offset))
             {
                 _failed.Remove(id);
@@ -333,3 +333,4 @@ internal sealed class OrthosGroundPull(RunContext context, Action<string, object
         _groundShots = 0;
     }
 }
+
