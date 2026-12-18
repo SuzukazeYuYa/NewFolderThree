@@ -216,8 +216,9 @@ internal partial class FsdEngine
         }
         ImGui.EndDisabled();
 
-        // 隊長專屬設定：非隊長看不到這一行。
-        if (DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.SelfIsLeader)
+        // 隊長專屬設定：非隊長、以及單人時都看不到這一行。
+        if (DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.SelfIsLeader &&
+            DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.Members > 1)
         {
             int leaderWait = settings.LeaderPartyWaitSeconds;
             ImGui.SetNextItemWidth(90);
@@ -306,7 +307,21 @@ internal partial class FsdEngine
                 _configuration.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("正統優雷卡非首領樓層：血量超過 300000 的怪物沒有仇恨時不選中、不攻擊、也不挑釁拉怪；被牠或隊友的戰鬥帶進仇恨後照常處理。");
+                ImGui.SetTooltip("正統優雷卡非首領樓層：血量超過門檻的怪物沒有仇恨時不選中、不攻擊、也不挑釁拉怪；被牠或隊友的戰鬥帶進仇恨後照常處理。");
+            ImGui.SameLine();
+            ImGui.BeginDisabled(!skipStrong);
+            int strongHp = (int)OrthosStrongMobPolicy.NormalizeMaxHp(settings.OrthosStrongMobMaxHp);
+            ImGui.SetNextItemWidth(130);
+            if (ImGui.InputInt("血量門檻##orthosStrongMobMaxHp", ref strongHp, 10000, 100000))
+            {
+                settings.OrthosStrongMobMaxHp = (uint)Math.Clamp(strongHp,
+                    (int)OrthosStrongMobPolicy.MinStrongMobMaxHpThreshold,
+                    (int)OrthosStrongMobPolicy.MaxStrongMobMaxHpThreshold);
+                _configuration.Save();
+            }
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("血量超過這個數字才算強力怪，預設 300000。後續樓層若出現血更高的普通小怪，把門檻往上調。");
         }
         bool preferEngaged = settings.PreferEngagedTargets;
         if (ImGui.Checkbox("優先選中有仇恨的目標##preferEngagedTargets", ref preferEngaged))

@@ -32,6 +32,24 @@ internal static class OrthosStrongMobTests
         Assert(!OrthosStrongMobPolicy.BlocksVoluntaryAttack(true, 3, false, 300_000, false),
             "Exactly the threshold is not a strong monster.");
 
+        // 門檻可調：抬高之後同一隻怪回到一般怪處理，降低則提早攔下。
+        Assert(!OrthosStrongMobPolicy.BlocksVoluntaryAttack(true, 3, false, 400_000, false, 500_000),
+            "A raised threshold must let an ordinary high-HP monster through.");
+        Assert(OrthosStrongMobPolicy.BlocksVoluntaryAttack(true, 3, false, 400_000, false, 100_000),
+            "A lowered threshold must withhold the same monster.");
+        Assert(OrthosStrongMobPolicy.NormalizeMaxHp(0) == OrthosStrongMobPolicy.DefaultStrongMobMaxHpThreshold,
+            "An unset threshold falls back to the default.");
+        Assert(OrthosStrongMobPolicy.NormalizeMaxHp(1) == OrthosStrongMobPolicy.MinStrongMobMaxHpThreshold,
+            "A tiny threshold is clamped to the allowed minimum.");
+
+        // 血量還沒讀到（MaxHp 為 0）：未知，延後決策而不是放行。
+        Assert(OrthosStrongMobPolicy.BlocksVoluntaryAttack(true, 3, false, 0, false),
+            "An unknown max HP must defer the decision instead of treating it as ordinary.");
+        Assert(!OrthosStrongMobPolicy.BlocksVoluntaryAttack(false, 3, false, 0, false),
+            "Unknown max HP handling is also governed by the setting.");
+        Assert(!OrthosStrongMobPolicy.BlocksVoluntaryAttack(true, 3, true, 0, false),
+            "Boss floors never defer on unknown max HP.");
+
         // 首領樓層與其他地宮不受影響。
         Assert(!OrthosStrongMobPolicy.BlocksVoluntaryAttack(true, 3, true, 5_000_000, false),
             "Boss floors must never be filtered.");
