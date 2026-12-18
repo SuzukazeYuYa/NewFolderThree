@@ -168,6 +168,7 @@ public sealed partial class FsdApplication : IFsdApplication
             _settings.Refresh();
             FsdSettingsValidator.ValidateOrThrow(_settings);
             _module.UpdateGcdStallProtection(); // Independent of FSD/encounter readiness.
+            _module.UpdateAutoStop();           // Enemy cast/buff driven stop-attack guard.
             if (_ownedEncounter is { } owned)
             {
                 if (IsRunActive) owned.Update(framework, true, false);

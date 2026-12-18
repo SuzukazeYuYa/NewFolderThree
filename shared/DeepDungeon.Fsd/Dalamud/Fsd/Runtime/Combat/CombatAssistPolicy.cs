@@ -164,6 +164,11 @@ internal sealed class CombatAssistPolicy
                 }
                 return;
             }
+            if (DeepDungeon.Fsd.Dalamud.AutoStopGuard.TryHoldCombatChannel())
+            {
+                SelectedId = 0;
+                return;
+            }
             if (!allowSelection)
             {
                 GroundPull?.Interrupt();

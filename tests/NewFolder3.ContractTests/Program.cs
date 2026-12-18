@@ -31,6 +31,7 @@ internal static class Program
         passed += Run("gcd-stall-protection", GcdWaitSettingsTests.Run);
         passed += Run("party-passage-wait", PassageWaitPolicyTests.Run);
         passed += Run("orthos-strong-mob-skip", OrthosStrongMobTests.Run);
+        passed += Run("auto-stop-watchdog", AutoStopWatchdogTests.Run);
         passed += Run("party-entry-leader-member", PartyEntryWaitPolicyTests.Run);
         passed += Run("engaged-target-preference", EngagedTargetPreferenceTests.Run);
         passed += Run("stable-passage-room-routing", TestStablePassageRoomRouting);

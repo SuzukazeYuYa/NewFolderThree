@@ -102,6 +102,12 @@ internal sealed class FsdWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("自動停手"))
+        {
+            _application.DrawAutoStopSettings();
+            ImGui.EndTabItem();
+        }
+
         if (ImGui.BeginTabItem("目前可以自動繼續的存檔"))
         {
             _application.DrawProgressionSaves();
