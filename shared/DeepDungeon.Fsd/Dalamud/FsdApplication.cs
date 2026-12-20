@@ -240,6 +240,13 @@ public sealed partial class FsdApplication : IFsdApplication
     public void DrawProgressionSaves() { ThrowIfDisposed(); _module.DrawProgressionSaves(); }
     public void DrawDeepDungeonFormalPanel() { ThrowIfDisposed(); _module.DrawDeepDungeonFormalPanel(); }
     public void DrawDungeonOverlayWindow() { ThrowIfDisposed(); _module.DrawDungeonOverlayWindow(); }
+
+    /// <summary>懸浮窗「打開主界面」按鈕的回調，由宿主注入。</summary>
+    public Action? OpenMainWindowRequest
+    {
+        get => _module.OpenMainWindowRequest;
+        set => _module.OpenMainWindowRequest = value;
+    }
     public void DrawGeneralAssistantSettings() { ThrowIfDisposed(); _module.DrawGeneralAssistantSettings(); }
     public void DrawCompanionSettings() { ThrowIfDisposed(); _module.DrawCompanionSettings(); }
     public void DrawRecoveryPotionCounts() { ThrowIfDisposed(); _module.DrawRecoveryPotionCounts(); }

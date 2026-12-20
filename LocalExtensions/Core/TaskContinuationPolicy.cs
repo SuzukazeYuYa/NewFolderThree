@@ -48,7 +48,7 @@ public static class TaskContinuationPolicy
             : p.ContinuesExistingProgress || p.StopAfterFloor.HasValue || p.HoldOnFailure || p.HoldAfterClear
                 ? "此任务不能混用诊断或单组接管设定。"
             : p.RelicMaterial && !RelicFarmingPolicy.ContainsEntry(p, entry)
-                ? $"强化／聚魔柄只能在所选的 {p.StartFloor}–{RelicFarmingPolicy.GetEndFloor(p)} 层继续。"
+                ? $"强化/聚魔柄只能在所选的 {p.StartFloor}–{RelicFarmingPolicy.GetEndFloor(p)} 层继续。"
             : p.FreeExploration && (p.EndFloor is not { } end || end < entry + 9)
                 ? "自由探索的结束楼层不能低于目前十层组。"
             : !p.RelicMaterial && !p.FreeExploration && p.Mode == FarmingMode.Hoard && entry != p.StartFloor

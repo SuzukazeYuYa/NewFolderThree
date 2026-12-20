@@ -24,8 +24,8 @@ internal partial class FsdEngine
     private long? _saveConfirmationHoldStartedAt;
     private int _saveConfirmationHoldFrame;
     private static readonly string[] FarmingModeLabels =
-        ["挖宝藏", "强化／聚魔柄", "宝藏发现成就", "死灵术士（成就）", "普通登顶", "自由探索"];
-    private static readonly string[] ProgressionModeLabels = ["死灵术士（成就）", "普通登顶", "强化／聚魔柄", "自由探索"];
+        ["挖宝藏", "强化/聚魔柄", "宝藏发现成就", "死灵术士（成就）", "普通登顶", "自由探索"];
+    private static readonly string[] ProgressionModeLabels = ["死灵术士（成就）", "普通登顶", "强化/聚魔柄", "自由探索"];
     private static readonly string[] OrthosModeLabels = [.. ProgressionModeLabels, "挖宝藏"];
     private static readonly string[] HoardFloorsetLabels = ["21–30 层", "31–40 层"];
     private static readonly string[] FarmingDungeonLabels = ["朝圣交错路", "死者宫殿", "天之御柱", "正统优雷卡"];

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using FFXIVClientStructs.FFXIV.Client.Game;
+using global::Dalamud.Game.Inventory;
 using Lumina.Excel.Sheets;
 
 namespace DeepDungeon.Fsd.Dalamud.Items;
@@ -9,12 +9,20 @@ namespace DeepDungeon.Fsd.Dalamud.Items;
 /// 扫背包（Inventory1–4）里可用的「药品」与「食物」，供食药设置下拉选择。
 /// 药品取 ItemUICategory 44（Medicine），食物取 46（Meal）；
 /// 某个分类在本机数据表里对不上时退回「背包内所有可使用物品」，避免选单空着。
+/// 走 Dalamud 的 IGameInventory 托管实现：HQ 由 IsHq 判定，不依赖结构体里
+/// 是否带 +1,000,000 偏移（国服这一版裸字段不带，会把 HQ 误判成 NQ）。
 /// </summary>
 internal static class InventoryConsumables
 {
     private const uint MedicineCategory = 44;
     private const uint MealCategory = 46;
     private const uint HqOffset = 1_000_000u;
+
+    private static readonly GameInventoryType[] Bags =
+    [
+        GameInventoryType.Inventory1, GameInventoryType.Inventory2,
+        GameInventoryType.Inventory3, GameInventoryType.Inventory4
+    ];
 
     internal readonly record struct Entry(uint RawItemId, uint BaseItemId, bool Hq, string Name, int Count)
     {
@@ -25,54 +33,37 @@ internal static class InventoryConsumables
 
     public static uint BaseId(uint rawItemId) => rawItemId >= HqOffset ? rawItemId - HqOffset : rawItemId;
 
-    public static unsafe List<Entry> Collect(bool food, IReadOnlyCollection<uint> excludedBaseIds)
+    public static List<Entry> Collect(bool food, IReadOnlyCollection<uint> excludedBaseIds)
     {
         var byId = new Dictionary<uint, Entry>();
         var fallback = new Dictionary<uint, Entry>();
         try
         {
-            var manager = InventoryManager.Instance();
-            if (manager == null) return [];
-
             var sheet = Service.DataManager.GetExcelSheet<Item>();
             if (sheet == null) return [];
 
-            InventoryType[] bags =
-            [
-                InventoryType.Inventory1, InventoryType.Inventory2,
-                InventoryType.Inventory3, InventoryType.Inventory4
-            ];
             uint wanted = food ? MealCategory : MedicineCategory;
 
-            foreach (var bag in bags)
+            foreach (var bag in Bags)
+            foreach (var item in Service.Inventory.GetInventoryItems(bag))
             {
-                var container = manager->GetInventoryContainer(bag);
-                if (container == null || !container->IsLoaded) continue;
+                if (item.IsEmpty || item.BaseItemId == 0 || item.Quantity <= 0) continue;
 
-                for (int slot = 0; slot < container->Size; slot++)
-                {
-                    var item = container->GetInventorySlot(slot);
-                    if (item == null) continue;
+                uint rawId = item.IsHq ? item.BaseItemId + HqOffset : item.BaseItemId;
+                uint baseId = item.BaseItemId;
+                if (excludedBaseIds.Contains(baseId)) continue;
 
-                    uint rawId = item->ItemId;
-                    int quantity = item->Quantity;
-                    if (rawId == 0 || quantity <= 0) continue;
+                var row = sheet.GetRow(baseId);
+                if (row.RowId == 0) continue;
 
-                    uint baseId = BaseId(rawId);
-                    if (excludedBaseIds.Contains(baseId)) continue;
+                string name = row.Name.ToString();
+                if (string.IsNullOrWhiteSpace(name)) continue;
 
-                    var row = sheet.GetRow(baseId);
-                    if (row.RowId == 0) continue;
+                var entry = new Entry(rawId, baseId, item.IsHq, name, item.Quantity);
+                Accumulate(fallback, entry);
 
-                    string name = row.Name.ToString();
-                    if (string.IsNullOrWhiteSpace(name)) continue;
-
-                    var entry = new Entry(rawId, baseId, rawId >= HqOffset, name, quantity);
-                    Accumulate(fallback, entry);
-
-                    if (row.ItemUICategory.RowId == wanted)
-                        Accumulate(byId, entry);
-                }
+                if (row.ItemUICategory.RowId == wanted)
+                    Accumulate(byId, entry);
             }
         }
         catch (Exception ex)
@@ -97,6 +88,22 @@ internal static class InventoryConsumables
         var row = Service.DataManager.GetExcelSheet<Item>()?.GetRow(baseId);
         string name = row is { RowId: > 0 } resolved ? resolved.Name.ToString() : $"物品 {baseId}";
         return IsHq(rawItemId) ? $"{name}（HQ）" : name;
+    }
+
+    /// <summary>统计背包（Inventory1–4）里某个物品的 NQ / HQ 堆叠数量。</summary>
+    public static (int Nq, int Hq) CountByQuality(uint baseItemId)
+    {
+        int nq = 0, hq = 0;
+        if (baseItemId == 0) return (0, 0);
+
+        foreach (var bag in Bags)
+        foreach (var item in Service.Inventory.GetInventoryItems(bag))
+        {
+            if (item.IsEmpty || item.Quantity <= 0 || item.BaseItemId != baseItemId) continue;
+            if (item.IsHq) hq += item.Quantity;
+            else nq += item.Quantity;
+        }
+        return (nq, hq);
     }
 
     private static void Accumulate(Dictionary<uint, Entry> map, Entry entry)

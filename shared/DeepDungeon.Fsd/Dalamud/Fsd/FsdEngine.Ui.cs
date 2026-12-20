@@ -18,6 +18,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using global::Dalamud.Bindings.ImGui;
 using DeepDungeon.Fsd.Dalamud;
 using FFXIVClientStructs.FFXIV.Client.Game.InstanceContent;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using DeepDungeon.Fsd.Dalamud.Map;
 using DeepDungeon.Fsd.Dalamud.Runtime;
 using DeepDungeon.Fsd.Dalamud.Runtime.Search;
@@ -259,7 +260,10 @@ namespace DeepDungeon.Fsd.Dalamud
 
         private static readonly string[] FloorMapSources = ["即时构建", "内建地图"];
 
-		private const string DungeonOverlayTitle = "地图&道具###fsdDungeonOverlayWindow";
+		private const string DungeonOverlayTitleId = "###fsdDungeonOverlayWindow";
+
+		/// <summary>懸浮窗上「打開主界面」按鈕的回調，由宿主接上。</summary>
+		public Action? OpenMainWindowRequest { get; set; }
 
 		/// <summary>
 		/// 地圖＋道具／魔石面板的獨立懸浮窗：僅在四個深層迷宮內、且「掛機選項」勾選時顯示。
@@ -286,7 +290,8 @@ namespace DeepDungeon.Fsd.Dalamud
 				const ImGuiWindowFlags flags = ImGuiWindowFlags.AlwaysAutoResize |
 					ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse;
 				bool windowOpen = true;
-				if (!ImGui.Begin(DungeonOverlayTitle, ref windowOpen, flags))
+				string windowTitle = $"{GetOverlayDungeonName(deepDungeon->DeepDungeonId)} 第{deepDungeon->Floor}层{DungeonOverlayTitleId}";
+				if (!ImGui.Begin(windowTitle, ref windowOpen, flags))
 				{
 					ImGui.End();
 					if (!windowOpen)
@@ -295,6 +300,7 @@ namespace DeepDungeon.Fsd.Dalamud
 				}
 
 				DrawDeepDungeonMiniMap(deepDungeon, false);
+				DrawDungeonOverlayDeviceLine(deepDungeon);
 				ImGui.PushTextWrapPos(maxWidth);
 				DrawSelectedRoomPresentation(deepDungeon);
 				ImGui.PopTextWrapPos();
@@ -316,6 +322,82 @@ namespace DeepDungeon.Fsd.Dalamud
 				return;
 			_configuration.NecromancerShowDungeonOverlayWindow = enabled;
 			_configuration.Save();
+		}
+
+		/// <summary>地圖下方的狀態行：燈籠（光耀燭台）、再生祭壇，行尾右對齊放「打開主界面」房子按鈕。</summary>
+		private unsafe void DrawDungeonOverlayDeviceLine(InstanceContentDeepDungeon* deepDungeon)
+		{
+			float scale = ImGuiHelpers.GlobalScale;
+			float gap = 12f * scale;
+			var colReady = new Vector4(0.45f, 0.90f, 0.45f, 1f);
+			var colIndigo = new Vector4(0.42f, 0.38f, 0.95f, 1f);
+			var colIdle = new Vector4(0.62f, 0.62f, 0.62f, 1f);
+
+			// 燈籠：跟自動導航用的是同一份判定（通路進度 ≥ 11 即為已亮起／可用）。
+			bool lanternLit = deepDungeon->PassageProgress >= 11;
+			ImGui.TextColored(lanternLit ? colIndigo : colIdle, lanternLit ? "灯笼 已点亮" : "灯笼 未点亮");
+
+			// 再生祭壇同樣只看亮沒亮（回歸進度 ≥ 11 即為已啟動）。
+			ImGui.SameLine(0f, gap);
+			bool regenLit = deepDungeon->ReturnProgress >= 11;
+			ImGui.TextColored(regenLit ? colReady : colIdle, regenLit ? "再生 已启动" : "再生 未启动");
+
+			// 行尾的房子按鈕：右對齊，跟上面兩項同一行，省一行高度。
+			float side = MathF.Round(ImGui.GetFontSize() + 6f * scale);
+			ImGui.SameLine(0f, gap);
+			float rightEdge = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
+			if (rightEdge - side > ImGui.GetCursorPosX())
+				ImGui.SetCursorPosX(rightEdge - side);
+			if (DrawHomeIconButton(side))
+				OpenMainWindowRequest?.Invoke();
+		}
+
+		private static string GetOverlayDungeonName(byte dungeonId) => dungeonId switch
+		{
+			1 => "死者宫殿",
+			2 => "天之御柱",
+			3 => "正统优雷卡",
+			4 => "朝圣交错路",
+			_ => "深层迷宫"
+		};
+
+		/// <summary>懸浮窗上的房子圖示按鈕：無文字，點擊打開主界面。</summary>
+		private static bool DrawHomeIconButton(float side)
+		{
+			var size = new Vector2(side, side);
+			bool pressed = ImGui.Button("##fsdOverlayHome", size);
+			if (ImGui.IsItemHovered())
+				ImGui.SetTooltip("打开主界面");
+
+			Vector2 min = ImGui.GetItemRectMin();
+			Vector2 max = ImGui.GetItemRectMax();
+			float w = max.X - min.X;
+			float h = max.Y - min.Y;
+			if (w <= 0f || h <= 0f)
+				return pressed;
+
+			var draw = ImGui.GetWindowDrawList();
+			uint shape = ImGui.GetColorU32(ImGuiCol.Text);
+
+			// 屋頂：三角形
+			draw.AddTriangleFilled(
+				new Vector2(min.X + w * 0.5f, min.Y + h * 0.18f),
+				new Vector2(min.X + w * 0.12f, min.Y + h * 0.50f),
+				new Vector2(max.X - w * 0.12f, min.Y + h * 0.50f),
+				shape);
+
+			// 屋身：矩形
+			var bodyMin = new Vector2(min.X + w * 0.24f, min.Y + h * 0.46f);
+			var bodyMax = new Vector2(max.X - w * 0.24f, min.Y + h * 0.82f);
+			draw.AddRectFilled(bodyMin, bodyMax, shape);
+
+			// 門：用按鈕底色挖洞，讓圖示讀起來是房子
+			uint door = ImGui.GetColorU32(ImGui.IsItemHovered() ? ImGuiCol.ButtonHovered : ImGuiCol.Button);
+			var doorMin = new Vector2(min.X + w * 0.42f, min.Y + h * 0.60f);
+			var doorMax = new Vector2(min.X + w * 0.58f, bodyMax.Y);
+			draw.AddRectFilled(doorMin, doorMax, door);
+
+			return pressed;
 		}
 
 		// Formal panel (top): map with Banded controls/status
@@ -1046,7 +1128,6 @@ namespace DeepDungeon.Fsd.Dalamud
 	            DrawPomanderMagicitePanel(deepDungeon);
             }
             ImGui.EndGroup();
-            ImGui.NewLine();
 
 			if (showActions)
 			{

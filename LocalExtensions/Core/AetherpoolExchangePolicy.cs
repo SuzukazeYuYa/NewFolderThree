@@ -115,7 +115,7 @@ public static class RelicFarmingPolicy
             RelicMaterial = true,
             EndFloor = dungeonId == 1 && startFloor == 1 ? 50 : null
         };
-        error = IsValid(plan) ? "" : "强化／聚魔柄支持死宫 1–50、51–60及天宫／正统优雷卡／朝圣 21–30，须使用自建档并开启银箱。";
+        error = IsValid(plan) ? "" : "强化/聚魔柄支持死宫 1–50、51–60及天宫／正统优雷卡／朝圣 21–30，须使用自建档并开启银箱。";
         if (error.Length == 0) return true;
         plan = null;
         return false;

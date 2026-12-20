@@ -3,6 +3,8 @@
   "Name": "NewFolderThree",
   "Punchline": "可以挖宝。",
   "Description": "Angelways 对 NewFolder3 的魔改版本，请支持原版：https://github.com/transparent-duck/NewFolder3。",
+  "Tags": [ "utility", "ui" ],
+  "CategoryTags": [ "other" ],
   "InternalName": "NewFolderThree",
   "AssemblyVersion": "1.5.4.0",
   "Changelog": "界面文案全面简体化",

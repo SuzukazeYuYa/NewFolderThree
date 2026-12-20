@@ -239,7 +239,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 				var preferNpcReprobe = _lastNpcNotFound != DateTime.MinValue;
 				if (allowFirstProbe || preferNpcReprobe || (!inGrace && noWindowLongEnough))
 				{
-					SetStatus($"{_dungeon.Name} Del: interacting with NPC");
+					SetStatus($"{_dungeon.Name} 删档：正在与 NPC 交互");
 					InteractWithDungeonNpc();
 					SetCooldown("npc-probe", InteractionTiming.GetRetryInterval());
 					_firstProbeDone = true;

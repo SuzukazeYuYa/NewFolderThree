@@ -73,6 +73,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         var commandRegistered = false;
         var drawSubscribed = false;
         var configSubscribed = false;
+        var mainUiSubscribed = false;
         var frameworkSubscribed = false;
 
         try
@@ -225,6 +226,8 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             _window = new FsdWindow(_application, _yAxis, _antiKick, _reconnect,
                 configuration, _potdSpeed, _movement);
             _windows.AddWindow(_window);
+            // 懸浮窗上的房子按鈕 → 打開主界面。
+            _application.OpenMainWindowRequest = () => _window.IsOpen = true;
 
             _commandManager.AddHandler(ProductIdentity.Command, new CommandInfo(OnCommand)
             {
@@ -236,6 +239,8 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             drawSubscribed = true;
             _pluginInterface.UiBuilder.OpenConfigUi += OpenWindow;
             configSubscribed = true;
+            _pluginInterface.UiBuilder.OpenMainUi += OpenWindow;
+            mainUiSubscribed = true;
             _framework.Update += OnFrameworkUpdate;
             frameworkSubscribed = true;
 
@@ -247,6 +252,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             var rollbackErrors = new List<Exception>();
             RollBack(() => { if (frameworkSubscribed) _framework.Update -= OnFrameworkUpdate; }, rollbackErrors);
             RollBack(() => { if (configSubscribed) _pluginInterface.UiBuilder.OpenConfigUi -= OpenWindow; }, rollbackErrors);
+            RollBack(() => { if (mainUiSubscribed) _pluginInterface.UiBuilder.OpenMainUi -= OpenWindow; }, rollbackErrors);
             RollBack(() => { if (drawSubscribed) _pluginInterface.UiBuilder.Draw -= Draw; }, rollbackErrors);
             RollBack(() => { if (commandRegistered) _commandManager.RemoveHandler(ProductIdentity.Command); }, rollbackErrors);
             RollBack(_windows.RemoveAllWindows, rollbackErrors);
@@ -363,6 +369,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             return;
         _framework.Update -= OnFrameworkUpdate;
         _pluginInterface.UiBuilder.OpenConfigUi -= OpenWindow;
+        _pluginInterface.UiBuilder.OpenMainUi -= OpenWindow;
         _pluginInterface.UiBuilder.Draw -= Draw;
         _commandManager.RemoveHandler(ProductIdentity.Command);
         _windows.RemoveAllWindows();

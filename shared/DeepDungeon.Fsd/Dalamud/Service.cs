@@ -1,5 +1,6 @@
 using global::Dalamud.Game.ClientState.Objects;
 using global::Dalamud.Game.ClientState.Objects.SubKinds;
+using global::Dalamud.Game.Inventory;
 using global::Dalamud.IoC;
 using global::Dalamud.Plugin;
 using global::Dalamud.Plugin.Services;
@@ -32,6 +33,7 @@ internal sealed class Service
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
     [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
+    [PluginService] internal static IGameInventory Inventory { get; private set; } = null!;
 
     internal static IPlayerCharacter? LocalPlayer => GameObjects.LocalPlayer;
 }

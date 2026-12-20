@@ -60,14 +60,14 @@ internal partial class FsdEngine
         {
             var options = stored?.ToOptions() ?? new GripExchangeOptions();
             int threshold = options.Threshold, count = options.BatchCount;
-            ImGui.SetNextItemWidth(95);
+            ImGui.SetNextItemWidth(50);
             if (ImGui.InputInt("兑换门槛##gripThreshold", ref threshold))
             {
                 settings.GripExchange ??= new();
                 settings.GripExchange.Threshold = AetherpoolExchangePolicy.NormalizeThreshold(threshold);
                 _configuration.Save();
             }
-            ImGui.SetNextItemWidth(95);
+            ImGui.SetNextItemWidth(50);
             if (ImGui.InputInt("兑换数量上限##gripBatch", ref count))
             {
                 settings.GripExchange ??= new();

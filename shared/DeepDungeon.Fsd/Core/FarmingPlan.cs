@@ -8,7 +8,7 @@ public sealed partial record FarmingPlan(
     FarmingMode Mode, SaveUse SaveUse, int StartFloor, int TargetCycles, bool Infinite,
     bool BandedEnabled, bool OpenGold, bool OpenSilver, bool OpenBronze)
 {
-    public string DisplayName => RelicMaterial ? "强化／聚魔柄" : FreeExploration ? "自由探索" : Mode switch
+    public string DisplayName => RelicMaterial ? "强化/聚魔柄" : FreeExploration ? "自由探索" : Mode switch
     {
         FarmingMode.Hoard => "挖宝藏",
         FarmingMode.Aetherpool => "强化／陶片",
