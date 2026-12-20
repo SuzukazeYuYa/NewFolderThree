@@ -13,6 +13,7 @@ internal sealed class FsdWindow : Window
 
     private readonly FsdApplication _application;
     private readonly YAxisAdjustController _yAxis;
+    private readonly AntiKickController _antiKick;
     // 自動嘗試恢復戰鬥循環已停用，欄位保留註解以便日後恢復。
     // private readonly CombatRecovery _combatRecovery;
     private readonly ReconnectController _reconnect;
@@ -25,12 +26,13 @@ internal sealed class FsdWindow : Window
     private string? _tutorialOpenError;
 
     public FsdWindow(FsdApplication application, YAxisAdjustController yAxis,
-        ReconnectController reconnect,
+        AntiKickController antiKick, ReconnectController reconnect,
         Configuration configuration, DeepDungeonSpeedController potdSpeed, DeepDungeonMovementController movement)
         : base($"你是壞孩子###{ProductIdentity.InternalName}")
     {
         _application = application ?? throw new ArgumentNullException(nameof(application));
         _yAxis = yAxis ?? throw new ArgumentNullException(nameof(yAxis));
+        _antiKick = antiKick ?? throw new ArgumentNullException(nameof(antiKick));
         // _combatRecovery = combatRecovery;
         _reconnect = reconnect;
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
@@ -98,6 +100,10 @@ internal sealed class FsdWindow : Window
             ImGui.Separator();
             ImGui.Spacing();
             _application.DrawGcdProtectionSettings();
+            ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Spacing();
+            _antiKick.DrawSettings();
             ImGui.EndTabItem();
         }
 

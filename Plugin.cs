@@ -27,6 +27,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
     private readonly DeepDungeonSpeedController _potdSpeed;
     private readonly DeepDungeonMovementController _movement;
     private readonly PotdMachinistActionBlocker _potdActionBlocker;
+    private readonly AntiKickController _antiKick;
     // 自動嘗試恢復戰鬥循環已停用，欄位保留註解以便日後恢復。
     // private readonly CombatRecovery _combatRecovery;
     private readonly ReconnectController _reconnect;
@@ -63,6 +64,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         DeepDungeonSpeedController? potdSpeed = null;
         DeepDungeonMovementController? movement = null;
         PotdMachinistActionBlocker? potdActionBlocker = null;
+        AntiKickController? antiKick = null;
         // CombatRecovery? combatRecovery = null;
         ReconnectController? reconnect = null;
         DeepDungeon.Fsd.Core.FeatureTriggerCounters? triggerCounters = null;
@@ -197,6 +199,8 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             potdActionBlocker = new PotdMachinistActionBlocker(
                 commandManager, gameData, clientState, conditions, objectTable, interop, pluginLog);
             _potdActionBlocker = potdActionBlocker;
+            antiKick = new AntiKickController(configuration, clientState, conditions, objectTable, pluginLog);
+            _antiKick = antiKick;
             application = FsdApplication.CreateStandalone(
                 pluginInterface,
                 configuration,
@@ -218,7 +222,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             reconnect = new ReconnectController(_application, clientState, playerState, objectTable,
                 conditions, gameGui, gameData, pluginLog);
             _reconnect = reconnect;
-            _window = new FsdWindow(_application, _yAxis, _reconnect,
+            _window = new FsdWindow(_application, _yAxis, _antiKick, _reconnect,
                 configuration, _potdSpeed, _movement);
             _windows.AddWindow(_window);
 
@@ -247,6 +251,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             RollBack(() => { if (commandRegistered) _commandManager.RemoveHandler(ProductIdentity.Command); }, rollbackErrors);
             RollBack(_windows.RemoveAllWindows, rollbackErrors);
             RollBack(() => reconnect?.Dispose(), rollbackErrors);
+            RollBack(() => antiKick?.Dispose(), rollbackErrors);
             // RollBack(() => combatRecovery?.Dispose(), rollbackErrors);
             RollBack(() => triggerCounters?.Dispose(), rollbackErrors);
             RollBack(() => application?.Dispose(), rollbackErrors);
@@ -315,6 +320,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         _movement.Update(connected ? _application.CurrentDeepDungeonState : default);
         bool scathe = _application.UpdateRetreatScathe(connected && _potdActionBlocker.CanReserveSpells);
         _potdActionBlocker.Update(_application.IsRunActive, connected, scathe);
+        _antiKick.Update();
         _yAxis.Update(connected ? _application.CurrentDeepDungeonState : default);
         // 自動嘗試恢復戰鬥循環已停用。
         // _combatRecovery.Update(_application.IsRunActive, _application.CanRecoverCombat && !scathe,
@@ -360,6 +366,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         _commandManager.RemoveHandler(ProductIdentity.Command);
         _windows.RemoveAllWindows();
         _reconnect.Dispose();
+        _antiKick.Dispose();
         // _combatRecovery.Dispose();
         _potdActionBlocker.Dispose();
         try { _application.Dispose(); }
