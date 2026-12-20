@@ -103,7 +103,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 				if (_deleteSubmittedAt.HasValue)
 				{
 					if (!_targetSlotObservedEmptyAfterDelete && DeleteVerificationExpired("yesno"))
-						return Fail($"已送出存檔 {_slotIndex + 1} 的刪除確認，但對話仍阻止重新讀取該槽。刪除結果未確認。");
+						return Fail($"已送出存档 {_slotIndex + 1} 的删除确认，但对话仍阻止重新读取该槽。删除结果未确认。");
 					SetStatus($"{_dungeon.Name} Del: waiting for the same slot's delete result");
 					return false;
 				}
@@ -154,7 +154,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 				if (!DeepDungeonUi.TryReadSaveSlots(out var slots, out _) || !slots.Any(slot => slot.Index == _slotIndex))
 				{
 					if (!_targetSlotObservedEmptyAfterDelete && DeleteVerificationExpired("save"))
-						return Fail($"已送出刪除確認，但無法從重新開啟的列表讀取存檔 {_slotIndex + 1}。刪除結果未確認。");
+						return Fail($"已送出删除确认，但无法从重新开启的列表读取存档 {_slotIndex + 1}。删除结果未确认。");
 					SetStatus($"{_dungeon.Name} Del: waiting for save slot state");
 					_nextTry = DateTime.Now.AddMilliseconds(250);
 					return false;
@@ -172,7 +172,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 					return false;
 				}
 				if (_deleteSubmittedAt.HasValue)
-					return Fail($"已送出刪除確認，但重新讀取後存檔 {_slotIndex + 1} 仍非空，無法確認刪除結果。");
+					return Fail($"已送出删除确认，但重新读取后存档 {_slotIndex + 1} 仍非空，无法确认删除结果。");
 				string? sourceError = _validateSource?.Invoke(slots);
 				if (!string.IsNullOrEmpty(sourceError)) return Fail(sourceError);
 				SetStatus($"{_dungeon.Name} Del: clicking slot {(_slotIndex + 1)}");
@@ -197,7 +197,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 			if (hasMenu && SeenStable("menu", StabilityShort))
 			{
 				if (EntryUiReader.IntAt(menu, 3) != _dungeon.DutyDungeonId)
-					return Fail("目前入口選單與要清理的地宮不符。");
+					return Fail("目前入口菜单与要清理的深层迷宫不符。");
 				// Open SaveData for deletion via Agent
 				if (!_targetSlotObservedEmptyAfterDelete && !IsOnCooldown("menu-open-save") && DateTime.Now - _lastMenuFire >= InteractionTiming.GetRetryInterval())
 				{

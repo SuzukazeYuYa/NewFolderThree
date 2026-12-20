@@ -12,7 +12,7 @@ internal partial class FsdEngine
 
     private void DrawCurrentDutyContinuation(bool enabled)
     {
-        const string slotPopup = "原存檔槽位##fsf_continue_slot";
+        const string slotPopup = "原存档槽位##fsf_continue_slot";
         CurrentDutyContinuation? current = null;
         ulong character = Service.PlayerState.ContentId;
         if (enabled && character != 0 && _dutyState is { IsInDuty: true, IsTransitioning: false } duty &&
@@ -21,7 +21,7 @@ internal partial class FsdEngine
             current = observed;
 
         ImGui.BeginDisabled(current == null);
-        bool clicked = ImGui.Button("繼續探索##fsf_continue_current");
+        bool clicked = ImGui.Button("继续探索##fsf_continue_current");
         ImGui.EndDisabled();
         if (clicked && current is { } continuation)
         {
@@ -43,10 +43,10 @@ internal partial class FsdEngine
                 ImGui.CloseCurrentPopup();
                 return;
             }
-            ImGui.TextUnformatted($"請選擇本組入場時使用的存檔。通關後將驗證第 {live.BlockEndFloor + 1} 層。");
-            bool first = ImGui.Button("存檔 1");
+            ImGui.TextUnformatted($"请选择本组入场时使用的存档。通关后将验证第 {live.BlockEndFloor + 1} 层。");
+            bool first = ImGui.Button("存档 1");
             ImGui.SameLine();
-            bool second = ImGui.Button("存檔 2");
+            bool second = ImGui.Button("存档 2");
             ImGui.SameLine();
             bool cancel = ImGui.Button("取消");
             if (first || second || cancel)
@@ -84,24 +84,24 @@ internal partial class FsdEngine
         }
         if (_ddHost?.FsdActive == true)
         {
-            error = "FSD 已在運作中，不能重複接續。";
+            error = "FSD 已在运作中，不能重复接续。";
             return false;
         }
         if (_bridgeLeaveDutyContext != null || _bridgeDeleteSaveContext != null || _bridgeDeleteSaveFlow != null)
         {
-            error = "目前有其他地宮操作正在進行，請稍後再接續。";
+            error = "目前有其他深层迷宫操作正在进行，请稍后再接续。";
             return false;
         }
 
         EnsureGeneralAssists();
         if (_dutyState is not { IsInDuty: true } duty)
         {
-            error = "目前不在可接續的地宮副本內。";
+            error = "目前不在可接续的深层迷宫副本内。";
             return false;
         }
         if (duty.IsTransitioning || DeepDungeon.Fsd.Dalamud.GameState.DutyState.IsClientTransitioning)
         {
-            error = "目前仍在過圖，請等待層數穩定後再接續。";
+            error = "目前仍在过图，请等待层数稳定后再接续。";
             return false;
         }
         if (!CurrentDutyContinuationPolicy.TryCreate(duty.DungeonId, duty.Floor,
@@ -109,12 +109,12 @@ internal partial class FsdEngine
             return false;
         if (continuation.DungeonId is 1 or 2 && Service.LocalPlayer?.ClassJob.RowId is not (23 or 31 or 38))
         {
-            error = "死宮／天宮死靈術士（成就）模式僅支援機工士、吟遊詩人、舞者。";
+            error = "死宫／天宫死灵术士（成就）模式仅支持机工士、吟游诗人、舞者。";
             return false;
         }
         if (continuation.RequiresSaveSlot && sourceSlot is not (0 or 1))
         {
-            error = "請確認本組入場使用的原存檔槽位。";
+            error = "请确认本组入场使用的原存档槽位。";
             return false;
         }
 
@@ -157,7 +157,7 @@ internal partial class FsdEngine
         {
             _detailedMapCatalogManager.ReleaseRunSnapshot();
             if (_executionLease.IsHeld) _executionLease.Release();
-            error = $"現場接續啟動失敗：{ex.Message}";
+            error = $"现场接续启动失败：{ex.Message}";
             Service.Log.Error($"[FsdEngine] Current-duty continuation failed: {ex}");
             return false;
         }
@@ -170,7 +170,7 @@ internal partial class FsdEngine
 
         _detailedMapCatalogManager.ReleaseRunSnapshot();
         if (_executionLease.IsHeld) _executionLease.Release();
-        error = _farmingError ?? "現場接續未能啟動。";
+        error = _farmingError ?? "现场接续未能启动。";
         return false;
     }
 }

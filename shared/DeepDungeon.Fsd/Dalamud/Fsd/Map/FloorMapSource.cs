@@ -39,5 +39,5 @@ internal static class FloorMapSource
 
     internal static Stream OpenBuiltIn(FloorMapKey key) =>
         typeof(FloorMap).Assembly.GetManifestResourceStream($"Fsd.FloorMaps.{key}.map.gz")
-        ?? throw new InvalidDataException("缺少此版型的內建底圖。");
+        ?? throw new InvalidDataException("缺少此版型的内建底图。");
 }

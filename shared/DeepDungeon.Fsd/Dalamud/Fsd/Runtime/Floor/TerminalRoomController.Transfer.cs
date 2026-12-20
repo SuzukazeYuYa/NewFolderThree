@@ -60,8 +60,8 @@ internal sealed partial class TerminalRoomController
         if ((now - _terminalTransferStarted).TotalSeconds > 60)
         {
             StopResultReview(_terminalEntrySeen || _terminalTransferLandingObserved
-                ? "99層轉場逾時，已保留副本，請檢查傳送物件。"
-                : "99層開門後未能觀測傳送物件，已保留副本。", now);
+                ? "99层转场超时，已保留副本，请检查传送对象。"
+                : "99层开门后未能观测传送对象，已保留副本。", now);
             return true;
         }
         if (player.IsCasting || Service.Condition[ConditionFlag.OccupiedInCutSceneEvent] ||
@@ -88,9 +88,9 @@ internal sealed partial class TerminalRoomController
                 });
             }
             var passageNavigation = _navHelper.Navigate(ResolvePassageWalkingPosition(passage.Position), player.Position, 0.5f);
-            Status = _ctx.StatusLine = "99層已通關，前往傳送裝置，等待100層";
+            Status = _ctx.StatusLine = "99层已通关，前往传送装置，等待100层";
             if (passageNavigation is NavigationState.Failed or NavigationState.StuckGiveUp)
-                StopResultReview("99層傳送裝置導航失敗，已保留副本。", now);
+                StopResultReview("99层传送装置导航失败，已保留副本。", now);
             return true;
         }
         if (portal == null || _terminalTransferLandingObserved)
@@ -98,25 +98,25 @@ internal sealed partial class TerminalRoomController
             if (!orthos && !_terminalEntrySeen && !_terminalTransferLandingObserved &&
                 passage == null && Vector3.DistanceSquared(player.Position, Pt99PortalApproach) > 8 * 8)
             {
-                Status = _ctx.StatusLine = "99層已通關，靠近已知的傳送物件位置";
+                Status = _ctx.StatusLine = "99层已通关，靠近已知的传送对象位置";
                 if (_navHelper.Navigate(Pt99PortalApproach, player.Position, 5f) is
                     NavigationState.Failed or NavigationState.StuckGiveUp)
-                    StopResultReview("無法靠近99層傳送物件位置，已保留副本。", now);
+                    StopResultReview("无法靠近99层传送对象位置，已保留副本。", now);
             }
             else
             {
                 _navHelper.Cancel();
                 Status = _ctx.StatusLine = orthos && !_terminalEntrySeen
-                    ? "正統優雷卡99層已通關，尚無可靠的出口座標，等待傳送裝置載入"
-                    : "99層已通關，等待傳送物件載入";
+                    ? "正统优雷卡99层已通关，尚无可靠的出口座标，等待传送装置加载"
+                    : "99层已通关，等待传送对象加载";
             }
             return true;
         }
         var navigation = _navHelper.Navigate(portal.Position, player.Position, 2.5f);
-        Status = _ctx.StatusLine = "99層已通關：前往終局房間傳送物件";
+        Status = _ctx.StatusLine = "99层已通关：前往终局房间传送对象";
         if (navigation is NavigationState.Failed or NavigationState.StuckGiveUp)
         {
-            StopResultReview("99層終局房間傳送物件導航失敗；已保留副本。", now);
+            StopResultReview("99层终局房间传送对象导航失败；已保留副本。", now);
             return true;
         }
         if (navigation != NavigationState.Arrived || now < _terminalTransferNextInteract) return true;

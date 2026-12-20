@@ -36,23 +36,23 @@ namespace DeepDungeon.Fsd.Dalamud
             try
             {
                 // Always draw the header so user sees it in module top
-                if (!ImGui.CollapsingHeader("調試面板", ImGuiTreeNodeFlags.DefaultOpen))
+                if (!ImGui.CollapsingHeader("调试面板", ImGuiTreeNodeFlags.DefaultOpen))
                 {
                     return;
                 }
 
                 ImGui.Indent();
 
-                ImGui.Checkbox("顯示目標周圍視線圖", ref showLosMap);
+                ImGui.Checkbox("显示目标周围视线图", ref showLosMap);
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip("選取目標後顯示周圍 25 公尺的視線。紅色實心表示受阻，綠色空心表示通過。");
+                    ImGui.SetTooltip("选取目标后显示周围 25 米的视线。红色实心表示受阻，绿色空心表示通过。");
 
                 DrawPilgrimsDebugStarts();
 
                 // Quick context state
                 if (!DeepDungeonHelper.IsInDeepDungeon())
                 {
-                    ImGui.TextColored(new Vector4(0.8f, 0.8f, 0.8f, 1f), "當前不在深宮/獨立副本");
+                    ImGui.TextColored(new Vector4(0.8f, 0.8f, 0.8f, 1f), "当前不在深宫/独立副本");
                     ImGui.Unindent();
                     ImGui.Separator();
                     return;
@@ -61,7 +61,7 @@ namespace DeepDungeon.Fsd.Dalamud
                 var eventFramework = EventFramework.Instance();
                 if (eventFramework == null)
                 {
-                    ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), "EventFramework 為空");
+                    ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), "EventFramework 为空");
                     ImGui.Unindent();
                     ImGui.Separator();
                     return;
@@ -70,18 +70,18 @@ namespace DeepDungeon.Fsd.Dalamud
                 var deepDungeon = eventFramework->GetInstanceContentDeepDungeon();
                 if (deepDungeon == null)
                 {
-                    ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), "未檢測到深宮導演 (DeepDungeon director)");
+                    ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), "未检测到深宫导演 (DeepDungeon director)");
                     ImGui.Unindent();
                     ImGui.Separator();
                     return;
                 }
 
                 // Top-line summary
-                ImGui.Text($"層數: {deepDungeon->Floor}    回歸: {deepDungeon->ReturnProgress}    通路: {deepDungeon->PassageProgress}");
-                ImGui.Text($"武器: {deepDungeon->WeaponLevel}    防具: {deepDungeon->ArmorLevel}    同步裝等: {deepDungeon->SyncedGearLevel}");
-                ImGui.Text($"藏寶: {deepDungeon->HoardCount}    機關(當前/下一層): {deepDungeon->DeepDungeonGimmickEffectIdCurrent}/{deepDungeon->DeepDungeonGimmickEffectIdNext}");
-                ImGui.Text($"狀態: {deepDungeon->DeepDungeonStatusId}    禁止: {deepDungeon->DeepDungeonBanId}    危險: {deepDungeon->DeepDungeonDangerId}    地城ID: {deepDungeon->DeepDungeonId}");
-                ImGui.Text($"版面: {deepDungeon->ActiveLayoutIndex}    佈局初始化: {deepDungeon->LayoutInitializationType}    獎勵物品: {deepDungeon->BonusLootItemId}");
+                ImGui.Text($"层数: {deepDungeon->Floor}    回归: {deepDungeon->ReturnProgress}    通路: {deepDungeon->PassageProgress}");
+                ImGui.Text($"武器: {deepDungeon->WeaponLevel}    防具: {deepDungeon->ArmorLevel}    同步装等: {deepDungeon->SyncedGearLevel}");
+                ImGui.Text($"藏宝: {deepDungeon->HoardCount}    机关(当前/下一层): {deepDungeon->DeepDungeonGimmickEffectIdCurrent}/{deepDungeon->DeepDungeonGimmickEffectIdNext}");
+                ImGui.Text($"状态: {deepDungeon->DeepDungeonStatusId}    禁止: {deepDungeon->DeepDungeonBanId}    危险: {deepDungeon->DeepDungeonDangerId}    地城ID: {deepDungeon->DeepDungeonId}");
+                ImGui.Text($"版面: {deepDungeon->ActiveLayoutIndex}    布局初始化: {deepDungeon->LayoutInitializationType}    奖励物品: {deepDungeon->BonusLootItemId}");
 
                 _bgCollisionDebug.DrawConfigUi();
 				_showBgCollisionOverlay = _configuration.NecromancerShowBgCollisionOverlay;
@@ -98,7 +98,7 @@ namespace DeepDungeon.Fsd.Dalamud
                         var nowTs = (int)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                         int remaining = deepDungeon->GetTimeRemaining(nowTs);
                         uint timeMax = deepDungeon->GetContentTimeMax();
-                        ImGui.Text($"計時: {remaining}s / 上限 {timeMax}s");
+                        ImGui.Text($"计时: {remaining}s / 上限 {timeMax}s");
                     }
                 }
                 catch
@@ -107,18 +107,18 @@ namespace DeepDungeon.Fsd.Dalamud
                 }
 
                 // Party room info
-                if (ImGui.CollapsingHeader("隊伍/房間", ImGuiTreeNodeFlags.None))
+                if (ImGui.CollapsingHeader("队伍/房间", ImGuiTreeNodeFlags.None))
                 {
                     var partySpan = deepDungeon->Party;
                     for (int i = 0; i < partySpan.Length; i++)
                     {
                         var p = partySpan[i];
-                        ImGui.Text($"[{i}] EntityId=0x{p.EntityId:X8} 房間={p.RoomIndex}");
+                        ImGui.Text($"[{i}] EntityId=0x{p.EntityId:X8} 房间={p.RoomIndex}");
                     }
                 }
 
                 // Items / Magicite
-                if (ImGui.CollapsingHeader("道具 (風水/魔土) 與 魔石/仿生體", ImGuiTreeNodeFlags.None))
+                if (ImGui.CollapsingHeader("道具 (风水/魔土) 与 魔石/仿生体", ImGuiTreeNodeFlags.None))
                 {
                     var items = deepDungeon->Items;
                     // Resolve human-readable names using DeepDungeon sheet mapping: PomanderSlot -> Item row id
@@ -154,7 +154,7 @@ namespace DeepDungeon.Fsd.Dalamud
                                 displayName = GetPomanderDisplayName(pomanderId);
                             }
                         }
-                        ImGui.Text($"[{i}] {displayName}  數量={it.Count}  標誌=0x{it.Flags:X2}  可用={it.IsUsable}  啟用={it.IsActive}");
+                        ImGui.Text($"[{i}] {displayName}  数量={it.Count}  标志=0x{it.Flags:X2}  可用={it.IsUsable}  启用={it.IsActive}");
                         ImGui.SameLine();
                         ImGui.BeginDisabled(!(it.IsUsable && it.Count > 0));
                         if (ImGui.Button($"使用##pom{i}"))
@@ -167,7 +167,7 @@ namespace DeepDungeon.Fsd.Dalamud
                     var magicite = deepDungeon->Magicite;
                     for (int i = 0; i < magicite.Length; i++)
                     {
-                        ImGui.Text($"魔石/仿生體 槽 {i}: {magicite[i]}");
+                        ImGui.Text($"魔石/仿生体 槽 {i}: {magicite[i]}");
                         ImGui.SameLine();
                         ImGui.BeginDisabled(magicite[i] == 0);
                         if (ImGui.Button($"使用##stone{i}"))
@@ -179,18 +179,18 @@ namespace DeepDungeon.Fsd.Dalamud
                 }
 
                 // Chests
-                if (ImGui.CollapsingHeader("寶箱", ImGuiTreeNodeFlags.None))
+                if (ImGui.CollapsingHeader("宝箱", ImGuiTreeNodeFlags.None))
                 {
                     var chests = deepDungeon->Chests;
                     for (int i = 0; i < chests.Length; i++)
                     {
                         var c = chests[i];
-                        ImGui.Text($"[{i}] 類型={c.ChestType} 房間={c.RoomIndex}");
+                        ImGui.Text($"[{i}] 类型={c.ChestType} 房间={c.RoomIndex}");
                     }
                 }
 
                 // Map room flags
-                if (ImGui.CollapsingHeader("地圖", ImGuiTreeNodeFlags.None))
+                if (ImGui.CollapsingHeader("地图", ImGuiTreeNodeFlags.None))
                 {
                     DrawDeepDungeonMiniMap(deepDungeon);
                     
@@ -200,21 +200,21 @@ namespace DeepDungeon.Fsd.Dalamud
                         var dbg = _ddHost?.FloorController.GetDebugSnapshot();
                         if (dbg != null)
                         {
-                            if (ImGui.CollapsingHeader("樓層規劃調試", ImGuiTreeNodeFlags.None))
+                            if (ImGui.CollapsingHeader("楼层规划调试", ImGuiTreeNodeFlags.None))
                             {
                                 var player = Service.LocalPlayer;
                                 var pos = player?.Position ?? default;
                                 
                                 // State and status
-                                ImGui.Text($"階段: {dbg.Phase} | 任務: {dbg.TaskPhase}");
-                                ImGui.Text($"狀態: {dbg.Status}");
-                                ImGui.Text($"埋藏的寶藏數量: {dbg.HoardCount}/5");
+                                ImGui.Text($"阶段: {dbg.Phase} | 任务: {dbg.TaskPhase}");
+                                ImGui.Text($"状态: {dbg.Status}");
+                                ImGui.Text($"埋藏的宝藏数量: {dbg.HoardCount}/5");
                                 ImGui.Separator();
                                 
                                 // Room path visualization
                                 if (dbg.RoomPath != null && dbg.RoomPath.Count > 0)
                                 {
-                                    ImGui.TextDisabled("房間訪問順序:");
+                                    ImGui.TextDisabled("房间访问顺序:");
                                 ImGui.Indent();
                                     for (int i = 0; i < dbg.RoomPath.Count; i++)
                                     {
@@ -223,23 +223,23 @@ namespace DeepDungeon.Fsd.Dalamud
                                         bool isCurrent = room == dbg.CurrentTargetRoom;
                                         
                                         if (isCompleted)
-                                            ImGui.TextColored(new Vector4(0.5f, 0.5f, 0.5f, 1f), $"✓ 房間 {room}");
+                                            ImGui.TextColored(new Vector4(0.5f, 0.5f, 0.5f, 1f), $"✓ 房间 {room}");
                                         else if (isCurrent)
-                                            ImGui.TextColored(new Vector4(0.6f, 1.0f, 0.6f, 1f), $"→ 房間 {room}（當前）");
+                                            ImGui.TextColored(new Vector4(0.6f, 1.0f, 0.6f, 1f), $"→ 房间 {room}（当前）");
                                         else
-                                            ImGui.Text($"  房間 {room}");
+                                            ImGui.Text($"  房间 {room}");
                                     }
                                     ImGui.Unindent();
                                 }
                                 else
                                 {
-                                    ImGui.TextDisabled("（尚無房間路徑）");
+                                    ImGui.TextDisabled("（尚无房间路径）");
                                 }
                                 
                                 ImGui.Separator();
                                 int completedCount = dbg.CompletedRooms != null ? dbg.CompletedRooms.Count : 0;
                                 int totalRooms = dbg.RoomPath != null ? dbg.RoomPath.Count : 0;
-                                ImGui.Text($"進度: 已完成 {completedCount}/{totalRooms} 個房間");
+                                ImGui.Text($"进度: 已完成 {completedCount}/{totalRooms} 个房间");
                             }
                         }
                     }
@@ -253,11 +253,11 @@ namespace DeepDungeon.Fsd.Dalamud
             }
             catch (Exception ex)
             {
-                ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), $"DeepDungeon Debug 錯誤: {ex.Message}");
+                ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), $"DeepDungeon Debug 错误: {ex.Message}");
             }
         }
 
-        private static readonly string[] FloorMapSources = ["即時構建", "內建地圖"];
+        private static readonly string[] FloorMapSources = ["即时构建", "内建地图"];
 
 		// Formal panel (top): map with Banded controls/status
 		public unsafe void DrawDeepDungeonFormalPanel()
@@ -274,15 +274,15 @@ namespace DeepDungeon.Fsd.Dalamud
 
 				if (!inDD)
 				{
-					ImGui.TextColored(new Vector4(0.8f, 0.8f, 0.8f, 1f), "當前不在深宮/獨立副本");
+					ImGui.TextColored(new Vector4(0.8f, 0.8f, 0.8f, 1f), "当前不在深宫/独立副本");
 				}
 				else if (eventFramework == null)
 				{
-					ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), "EventFramework 為空");
+					ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), "EventFramework 为空");
 				}
 				else if (deepDungeon == null)
 				{
-					ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), "未檢測到深宮導演 (DeepDungeon director)");
+					ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), "未检测到深宫导演 (DeepDungeon director)");
 				}
 
 				// Draw only the minimap, without debug actions/warnings, if available
@@ -294,8 +294,8 @@ namespace DeepDungeon.Fsd.Dalamud
 
 				// ===== Full Self Farming (scenario selection + control) =====
 				ImGui.Separator();
-				ImGui.Text("Necromancer FSD");
-				UiHelpers.DrawGrayTipText("Full Self-Delving (Supervised) in Deep Dungeons");
+				ImGui.Text("死灵术士 FSD");
+				UiHelpers.DrawGrayTipText("深层迷宫全自动单人攻略（有人值守）");
 				ImGui.Indent();
                 bool hostAssistActive = _ddHost?.AssistModeActive == true;
                 DrawFarmingSelection(hostAssistActive || _ddHost?.FsdActive == true || ProgressionPauseLocked);
@@ -305,7 +305,7 @@ namespace DeepDungeon.Fsd.Dalamud
                     int mapSource = _configuration.UseBuiltInFloorMaps ? 1 : 0;
                     ImGui.BeginDisabled(hostAssistActive || ProgressionPauseLocked);
                     ImGui.SetNextItemWidth(260);
-                    if (ImGui.Combo("底圖來源##fsdFloorMapSource", ref mapSource, FloorMapSources, FloorMapSources.Length))
+                    if (ImGui.Combo("底图来源##fsdFloorMapSource", ref mapSource, FloorMapSources, FloorMapSources.Length))
                     {
                         _configuration.UseBuiltInFloorMaps = mapSource == 1;
                         _configuration.Save();
@@ -325,7 +325,7 @@ namespace DeepDungeon.Fsd.Dalamud
 					bool startDisabled = fsdRunning || inDD || _bridgeLeaveDutyContext != null ||
 						_bridgeDeleteSaveContext != null || _bridgeDeleteSaveFlow != null;
 					ImGui.BeginDisabled(startDisabled);
-					if (ImGui.Button("啟動 FSD##fsf_start_top"))
+					if (ImGui.Button("启动 FSD##fsf_start_top"))
 						OnFarmingStartClicked();
 					ImGui.EndDisabled();
 					DrawFarmingSaveConfirmation(startDisabled);
@@ -348,8 +348,8 @@ namespace DeepDungeon.Fsd.Dalamud
                             ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.10f, 0.36f, 0.22f, 1f));
                         }
                         bool toggle = ImGui.Button(pauseActive
-                            ? "本組出本後暫停（已啟用）###fsf_pause_top"
-                            : "本組出本後暫停###fsf_pause_top");
+                            ? "本组出本后暂停（已启用）###fsf_pause_top"
+                            : "本组出本后暂停###fsf_pause_top");
                         if (pauseActive) ImGui.PopStyleColor(3);
                         if (toggle)
                         {
@@ -360,19 +360,19 @@ namespace DeepDungeon.Fsd.Dalamud
                         }
                     }
 					ImGui.SameLine();
-					if (ImGui.Button("導出日誌##fsf_export_logs_top"))
+					if (ImGui.Button("导出日志##fsf_export_logs_top"))
 					{
 						try
 						{
 							string archivePath =
 								DeepDungeonRunLogExporter.ExportRecentToDesktop(_hostIdentity);
 							_runLogExportNotice =
-								$"日誌置於 {archivePath.Replace('\\', '/')}";
+								$"日志置于 {archivePath.Replace('\\', '/')}";
 							_runLogExportFailed = false;
 						}
 						catch (Exception ex)
 						{
-							_runLogExportNotice = "最近三天沒有可導出的運行日誌";
+							_runLogExportNotice = "最近三天没有可导出的运行日志";
 							_runLogExportFailed = true;
 							Service.Log.Error($"[FsdEngine] Run-log export failed: {ex}");
 						}
@@ -384,7 +384,7 @@ namespace DeepDungeon.Fsd.Dalamud
                         ImGui.SameLine();
                         liveMaps.UpdateExportStatus();
                         ImGui.BeginDisabled(liveMaps.Exporting);
-                        if (ImGui.Button("導出地圖##fsf_export_maps_top")) liveMaps.Export();
+                        if (ImGui.Button("导出地图##fsf_export_maps_top")) liveMaps.Export();
                         ImGui.EndDisabled();
                     }
 					ImGui.Unindent();
@@ -407,9 +407,9 @@ namespace DeepDungeon.Fsd.Dalamud
 				}
 
                 if (ProgressionPauseLocked)
-                    ImGui.TextWrapped("本組通關並回到入口後暫停。");
+                    ImGui.TextWrapped("本组通关并回到入口后暂停。");
                 else if (_ddHost is { FsdActive: false, LastStatus: { Length: > 0 } pauseStatus } &&
-                         pauseStatus.StartsWith("已暫停", StringComparison.Ordinal))
+                         pauseStatus.StartsWith("已暂停", StringComparison.Ordinal))
                     ImGui.TextWrapped(pauseStatus);
 
                 DrawFarmingOptions();
@@ -439,7 +439,7 @@ namespace DeepDungeon.Fsd.Dalamud
 			}
 			catch (Exception ex)
 			{
-				ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), $"DeepDungeon Formal 面板錯誤: {ex.Message}");
+				ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), $"DeepDungeon Formal 面板错误: {ex.Message}");
 			}
 			
 			ImGui.Spacing();
@@ -468,7 +468,7 @@ namespace DeepDungeon.Fsd.Dalamud
 
 			ImGui.Spacing();
 			ImGui.BeginDisabled(!canUseDetailedMap || ProgressionPauseLocked);
-			if (ImGui.Checkbox("使用詳細地圖##fsdDetailedMap", ref enabled))
+			if (ImGui.Checkbox("使用详细地图##fsdDetailedMap", ref enabled))
 			{
 				_configuration.UseDetailedMap = enabled;
 				_configuration.Save();
@@ -485,8 +485,8 @@ namespace DeepDungeon.Fsd.Dalamud
 				string detailedMapTooltip = !serviceConfigured
 					? DetailedMapHostOptions.NoOnlineCatalogServiceMessage
 					: !communityEnabled
-					? "請先於「說明」分頁勾選「啟用社群共創詳細地圖服務」後才能使用詳細地圖。"
-					: "深宮地圖與寶藏存在某種規律，啟用詳細地圖以實現更精準的挖寶。";
+					? "请先于“说明”分页勾选“启用社群共创详细地图服务”后才能使用详细地图。"
+					: "深宫地图与宝藏存在某种规律，启用详细地图以实现更精准的挖宝。";
 				ImGui.BeginTooltip();
 				ImGui.PushTextWrapPos(
 					ImGui.GetFontSize() * 32f);
@@ -495,7 +495,7 @@ namespace DeepDungeon.Fsd.Dalamud
 				{
 					ImGui.Spacing();
 					ImGui.TextDisabled(
-						"所選場景尚未發佈詳細地圖資料版本。");
+						"所选场景尚未发布详细地图数据版本。");
 				}
 				ImGui.PopTextWrapPos();
 				ImGui.EndTooltip();
@@ -503,7 +503,7 @@ namespace DeepDungeon.Fsd.Dalamud
 			if (enabled && status?.RetryAvailable == true)
 			{
 				ImGui.SameLine();
-				if (ImGui.SmallButton("重試下載##fsdDetailedMapRetry"))
+				if (ImGui.SmallButton("重试下载##fsdDetailedMapRetry"))
 				{
 					_detailedMapCatalogManager.RetryUpdate(
 						enabled: true,
@@ -520,7 +520,7 @@ namespace DeepDungeon.Fsd.Dalamud
 
 			if (!communityEnabled)
 			{
-				ImGui.TextWrapped("請先於「說明」分頁勾選「啟用社群共創詳細地圖服務」後才能選擇此項。");
+				ImGui.TextWrapped("请先于“说明”分页勾选“启用社群共创详细地图服务”后才能选择此项。");
 				return;
 			}
 
@@ -529,11 +529,11 @@ namespace DeepDungeon.Fsd.Dalamud
 
 			DetailedMapCatalogStatusSnapshot detailedMapStatus = status!.Value;
 			if (_detailedMapCatalogManager.IsOfflineDetailedMap)
-				ImGui.TextWrapped("離線詳細地圖：優先使用較新的有效本地資料；隨插件包更新，無線上同步。");
+				ImGui.TextWrapped("离线详细地图：优先使用较新的有效本地数据；随插件包更新，无线上同步。");
 			ImGui.TextDisabled(
 				detailedMapStatus.ReleaseId == null
-					? "資料版本: 不可用"
-					: $"數據版本: {detailedMapStatus.ReleaseId}");
+					? "数据版本: 不可用"
+					: $"数据版本: {detailedMapStatus.ReleaseId}");
 			if (detailedMapStatus.CandidateCount > 0)
 			{
 				double coverage =
@@ -541,7 +541,7 @@ namespace DeepDungeon.Fsd.Dalamud
 					detailedMapStatus.CandidateCount *
 					100d;
 				ImGui.TextDisabled(
-					$"詳細寶藏數據: {detailedMapStatus.KnownSuccessorCount}/{detailedMapStatus.CandidateCount} ({coverage:F1}%)");
+					$"详细宝藏数据: {detailedMapStatus.KnownSuccessorCount}/{detailedMapStatus.CandidateCount} ({coverage:F1}%)");
 			}
 			if (!detailedMapStatus.HasValidCatalog ||
 			    detailedMapStatus.Checking ||
@@ -555,9 +555,9 @@ namespace DeepDungeon.Fsd.Dalamud
 		public void DrawGeneralAssistantSettings()
 		{
             ImGui.BeginDisabled(ProgressionPauseLocked);
-			ImGui.TextDisabled("恢復藥劑設定");
+			ImGui.TextDisabled("恢复药剂设定");
 			var autoRecoveryPotion = _configuration.AutoUseRecoveryPotion;
-			if (ImGui.Checkbox("自動使用恢復藥劑", ref autoRecoveryPotion))
+			if (ImGui.Checkbox("自动使用恢复药剂", ref autoRecoveryPotion))
 			{
 				_configuration.AutoUseRecoveryPotion = autoRecoveryPotion;
 				_configuration.Save();
@@ -566,45 +566,45 @@ namespace DeepDungeon.Fsd.Dalamud
             ImGui.EndDisabled();
 
 			var hpThreshold = _configuration.RecoveryPotionHpThresholdPercent;
-			if (ImGui.SliderInt("血量閾值 (%)", ref hpThreshold, 1, 99, "%d", ImGuiSliderFlags.AlwaysClamp))
+			if (ImGui.SliderInt("血量阈值 (%)", ref hpThreshold, 1, 99, "%d", ImGuiSliderFlags.AlwaysClamp))
 			{
 				_configuration.RecoveryPotionHpThresholdPercent = hpThreshold;
 				_configuration.Save();
 			}
 
-			ImGui.TextDisabled($"執行中調整立即生效。血量低於 {hpThreshold}% 且恢復藥劑可用時自動補用。");
+			ImGui.TextDisabled($"执行中调整立即生效。血量低于 {hpThreshold}% 且恢复药剂可用时自动补用。");
 		}
 		
 		private void DrawDeepDungeonOverlayToggles()
 		{
 			ImGui.Spacing();
-			if (!ImGui.CollapsingHeader("疊加顯示控制", ImGuiTreeNodeFlags.DefaultOpen))
+			if (!ImGui.CollapsingHeader("叠加显示控制", ImGuiTreeNodeFlags.DefaultOpen))
 				return;
 
 			ImGui.Indent();
 			DrawOverlayToggleCheckbox(
-				"房間中心（世界）",
+				"房间中心（世界）",
 				_configuration.NecromancerShowRoomCenterOverlay,
 				v => _configuration.NecromancerShowRoomCenterOverlay = v,
-				"控制是否在 3D 世界中顯示已發現房間中心的綠色十字。");
+				"控制是否在 3D 世界中显示已发现房间中心的绿色十字。");
 
 			DrawOverlayToggleCheckbox(
 				"陷阱（世界）",
 				_configuration.NecromancerShowTrapOverlay,
 				v => _configuration.NecromancerShowTrapOverlay = v,
-				"控制是否在世界疊加層中顯示 Palantir 陷阱標記。");
+				"控制是否在世界叠加层中显示 Palantir 陷阱标记。");
 
 			DrawOverlayToggleCheckbox(
-				"自動導航房間路徑（世界）",
+				"自动导航房间路径（世界）",
 				_configuration.NecromancerShowRoomPathOverlay,
 				v => _configuration.NecromancerShowRoomPathOverlay = v,
-				"控制是否顯示順序自動導航的路徑線和房間指示器。");
+				"控制是否显示顺序自动导航的路径线和房间指示器。");
 
 			DrawOverlayToggleCheckbox(
-				"背景碰撞調試（世界）",
+				"背景碰撞调试（世界）",
 				_configuration.NecromancerShowBgCollisionOverlay,
 				v => _configuration.NecromancerShowBgCollisionOverlay = v,
-				"控制是否顯示背景碰撞調試圖形。");
+				"控制是否显示背景碰撞调试图形。");
 
 			ImGui.Unindent();
 		}
@@ -889,11 +889,11 @@ namespace DeepDungeon.Fsd.Dalamud
                     drawList.AddRectFilled(tileTopLeft, tileBottomRight, hl, 4f);
 					if (!canNavigate)
                     {
-						ImGui.SetTooltip("當前樓層組或地圖佈局沒有可用的房間中心。");
+						ImGui.SetTooltip("当前楼层组或地图布局没有可用的房间中心。");
 					}
 					else if (passage && !hasCenterData)
 					{
-						ImGui.SetTooltip("點擊以直接前往通路。");
+						ImGui.SetTooltip("点击以直接前往通路。");
                     }
                     hoveredRoom = i;
 				}
@@ -906,7 +906,7 @@ namespace DeepDungeon.Fsd.Dalamud
 						// refuse navigation if room is not passable from current room
 						if (playerRoom >= 0 && !IsRoomReachable(deepDungeon, playerRoom, i))
                         {
-                            Service.Log.Info($"[Necromancer] 目標房間 {i} 目前不可通行，已拒絕導航。");
+                            Service.Log.Info($"[Necromancer] 目标房间 {i} 目前不可通行，已拒绝导航。");
                         }
 						else if (passage)
 						{
@@ -925,12 +925,12 @@ namespace DeepDungeon.Fsd.Dalamud
 								}
 								else
 								{
-									Service.Log.Warning("[Necromancer] 無法派遣 VNAV 前往通路，請稍後重試。");
+									Service.Log.Warning("[Necromancer] 无法派遣 VNAV 前往通路，请稍后重试。");
 								}
 							}
 							else
 							{
-								Service.Log.Warning("[Necromancer] 無法解析通路位置，請稍後再試。");
+								Service.Log.Warning("[Necromancer] 无法解析通路位置，请稍后再试。");
 							}
 						}
 						else if (hasCenterData)
@@ -991,9 +991,9 @@ namespace DeepDungeon.Fsd.Dalamud
 				if (fetchFailed)
 				{
 					if (hasLocalMarkers)
-						ImGui.TextColored(new Vector4(1.0f, 0.85f, 0.3f, 1.0f), "警告：無法從 Palantir 取得資料，使用先前讀取的標記。");
+						ImGui.TextColored(new Vector4(1.0f, 0.85f, 0.3f, 1.0f), "警告：无法从 Palantir 取得数据，使用先前读取的标记。");
 					else
-						ImGui.TextColored(new Vector4(1.0f, 0.35f, 0.35f, 1.0f), "警告：無法從 Palantir 取得資料，且本機無標記資料。");
+						ImGui.TextColored(new Vector4(1.0f, 0.35f, 0.35f, 1.0f), "警告：无法从 Palantir 取得数据，且本机无标记数据。");
 				}
 
 			// Action: Navigate to Passage
@@ -1173,13 +1173,13 @@ namespace DeepDungeon.Fsd.Dalamud
 			{
 				if (deepDungeon == null)
 				{
-					ImGui.TextDisabled("尚未讀取深層地牢資料。");
+					ImGui.TextDisabled("尚未读取深层迷宫数据。");
 					return;
 				}
 
 				if (DutyTransitionUtil.IsBetweenAreas())
 				{
-					ImGui.TextColored(new Vector4(1.0f, 0.85f, 0.3f, 1.0f), "樓層切換中，等待資料更新…");
+					ImGui.TextColored(new Vector4(1.0f, 0.85f, 0.3f, 1.0f), "楼层切换中，等待数据更新…");
 					return;
 				}
 
@@ -1199,7 +1199,7 @@ namespace DeepDungeon.Fsd.Dalamud
 			}
 			catch (Exception ex)
 			{
-				ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), $"道具面板錯誤: {ex.Message}");
+				ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), $"道具面板错误: {ex.Message}");
 			}
 		}
 
@@ -1335,12 +1335,12 @@ namespace DeepDungeon.Fsd.Dalamud
 						ImGui.Text(name);
 						if (slotValid)
 						{
-							ImGui.Text($"數量: {count}");
+							ImGui.Text($"数量: {count}");
 							ImGui.Text($"可用: {(slot.IsUsable ? "是" : "否")}");
-							ImGui.Text($"啟用: {(slot.IsActive ? "是" : "否")}");
+							ImGui.Text($"启用: {(slot.IsActive ? "是" : "否")}");
 							if (canUse)
 							{
-								ImGui.TextColored(new Vector4(0.6f, 1.0f, 0.6f, 1f), "點擊以使用");
+								ImGui.TextColored(new Vector4(0.6f, 1.0f, 0.6f, 1f), "点击以使用");
 							}
 							else if (hasCount && !isUsable)
 							{
@@ -1349,7 +1349,7 @@ namespace DeepDungeon.Fsd.Dalamud
 						}
 						else
 						{
-							ImGui.Text("未啟用");
+							ImGui.Text("未启用");
 						}
 						ImGui.EndTooltip();
 					}
@@ -1464,22 +1464,22 @@ namespace DeepDungeon.Fsd.Dalamud
 						{
 							ImGui.Text(visual.Name);
 							if (!iconDrawn)
-								ImGui.TextDisabled($"官方圖示無法載入 (icon {visual.IconId})");
+								ImGui.TextDisabled($"官方图标无法加载 (icon {visual.IconId})");
 						}
 						else
 						{
 							ImGui.TextColored(
 								new Vector4(1f, 0.45f, 0.35f, 1f),
-								"官方魔石資料無法解析");
+								"官方魔石数据无法解析");
 							ImGui.TextDisabled(visual.ResolutionError);
 						}
-						ImGui.Text($"類型 ID: {typeId}");
+						ImGui.Text($"类型 ID: {typeId}");
 						if (visual.RowId != 0)
-							ImGui.Text($"資料列: {visual.RowId}");
+							ImGui.Text($"数据列: {visual.RowId}");
 					}
 					else
 					{
-						ImGui.Text("無持有");
+						ImGui.Text("无持有");
 					}
 					ImGui.EndTooltip();
 				}
@@ -1525,7 +1525,7 @@ namespace DeepDungeon.Fsd.Dalamud
         {
             if (FloorMapKey.For(dd) is not { } key)
             {
-                ImGui.TextUnformatted("Boss 場地使用機制模組的場地邊界與地形");
+                ImGui.TextUnformatted("Boss 场地使用机制模组的场地边界与地形");
                 return;
             }
             var template = FloorMap.Get(key);
@@ -1571,7 +1571,7 @@ namespace DeepDungeon.Fsd.Dalamud
                 draw.AddCircleFilled(origin + new Vector2(x + 0.5f, y + 0.5f) * scale, 3 * ImGuiHelpers.GlobalScale, 0xff5060ff);
             }
             ImGui.Dummy(size);
-            ImGui.TextDisabled($"第 {dd->Floor} 層 · 封閉碰撞盒 {_displayedMap.ClosedBoxes}");
+            ImGui.TextDisabled($"第 {dd->Floor} 层 · 封闭碰撞盒 {_displayedMap.ClosedBoxes}");
         }
 
         private static unsafe int GetLocalPlayerRoomIndex(InstanceContentDeepDungeon* deepDungeon)
@@ -1643,7 +1643,7 @@ namespace DeepDungeon.Fsd.Dalamud
 
 			if (Gameplay.Dalamud.World.VNav.SimpleMove.PathfindAndMoveTo(dest, false))
 			{
-				Service.Log.Info("[Necromancer] Passage已顯示，已更新導航至出口。");
+				Service.Log.Info("[Necromancer] Passage已显示，已更新导航至出口。");
 				ClearPendingPassageFollowup();
 			}
 		}
@@ -1722,43 +1722,43 @@ namespace DeepDungeon.Fsd.Dalamud
             return pomanderId switch
             {
 				1 => "安全",
-				2 => "視野",
-				3 => "強化自身",
-				4 => "鋼鐵",
-				5 => "寶箱增多",
-				6 => "敵人減少",
-				7 => "敵人變化",
+				2 => "视野",
+				3 => "强化自身",
+				4 => "钢铁",
+				5 => "宝箱增多",
+				6 => "敌人减少",
+				7 => "敌人变化",
 				8 => "解咒",
-				9 => "運氣",
-				10 => "變形",
+				9 => "运气",
+				10 => "变形",
 				11 => "解除",
-				12 => "憤怒",
-				13 => "夢魔",
-				14 => "感知寶藏",
+				12 => "愤怒",
+				13 => "梦魔",
+				14 => "感知宝藏",
 				15 => "重生",
 				16 => "解除石化",
 				17 => "弱化",
-				18 => "隱身",
+				18 => "隐身",
 				19 => "石化",
-				20 => "遲緩原型魔陶器",
-				21 => "風暴原型魔陶器",
-				22 => "恐懼原型魔陶器",
+				20 => "迟缓原型魔陶器",
+				21 => "风暴原型魔陶器",
+				22 => "恐惧原型魔陶器",
 				23 => "安全原型魔陶器",
-				24 => "視野原型魔陶器",
-				25 => "強化自身原型魔陶器",
-				26 => "鋼鐵原型魔陶器",
-				27 => "寶箱增多原型魔陶器",
-				28 => "敵人減少原型魔陶器",
-				29 => "敵人變化原型魔陶器",
+				24 => "视野原型魔陶器",
+				25 => "强化自身原型魔陶器",
+				26 => "钢铁原型魔陶器",
+				27 => "宝箱增多原型魔陶器",
+				28 => "敌人减少原型魔陶器",
+				29 => "敌人变化原型魔陶器",
 				30 => "解咒原型魔陶器",
-				31 => "運氣原型魔陶器",
-				32 => "變形原型魔陶器",
+				31 => "运气原型魔陶器",
+				32 => "变形原型魔陶器",
 				33 => "解除原型魔陶器",
-				34 => "感知寶藏原型魔陶器",
+				34 => "感知宝藏原型魔陶器",
 				35 => "重生原型魔陶器",
 				36 => "敏捷",
-				37 => "淨化",
-				38 => "奉獻",
+				37 => "净化",
+				38 => "奉献",
 				_ => $"魔陶器 #{pomanderId}"
             };
         }
@@ -2012,7 +2012,7 @@ namespace DeepDungeon.Fsd.Dalamud
 			}
 			catch (Exception ex)
 			{
-				Service.Log.Debug($"[Necromancer] 無法載入圖示 {iconId}: {ex.Message}");
+				Service.Log.Debug($"[Necromancer] 无法加载图标 {iconId}: {ex.Message}");
 				_iconTextureCache[iconId] = null;
 				return null;
 			}

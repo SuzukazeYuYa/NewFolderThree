@@ -152,7 +152,7 @@ internal sealed class CombatPositionRecoveryController(RunContext context, Enemy
                 var destination = pull.Goal.Path is { Points.Length: > 0 } path ? path.Points[^1] : targetPosition;
                 if (!Stalled(move, Vector3.Distance(player, destination), pulling: true))
                 {
-                    setStatus(pull.Goal.Holding ? "已到引怪位置，等待敵人追上" : "引導敵人離開視線遮擋區");
+                    setStatus(pull.Goal.Holding ? "已到引怪位置，等待敌人追上" : "引导敌人离开视线遮挡区");
                     return id;
                 }
                 // Keep an actual negative result across the switch back to attack.
@@ -245,7 +245,7 @@ internal sealed class CombatPositionRecoveryController(RunContext context, Enemy
             }
             BlockedAggroId = id;
             _attack = default;
-            setStatus("無法維持選中目標，優先處理其他可攻擊的仇恨目標。");
+            setStatus("无法维持选中目标，优先处理其他可攻击的仇恨目标。");
             return id;
         }
 
@@ -267,7 +267,7 @@ internal sealed class CombatPositionRecoveryController(RunContext context, Enemy
                 return null;
             }
 
-            var status = $"已交戰，等待可攻擊站位：{reason}";
+            var status = $"已交战，等待可攻击站位：{reason}";
             if (BlockedAggroId != id)
             {
                 BlockedAggroId = id;
@@ -281,7 +281,7 @@ internal sealed class CombatPositionRecoveryController(RunContext context, Enemy
                 {
                     if (miss.AppliesTo(terrain, player, targetPosition, offset, range, character.HitboxRadius, target.HitboxRadius))
                     {
-                        setStatus("已交戰，攻擊與拖怪站位均已搜完，等待敵人移動或地形改變");
+                        setStatus("已交战，攻击与拖怪站位均已搜完，等待敌人移动或地形改变");
                         return id;
                     }
                     _pullMisses.Remove(id);
@@ -357,7 +357,7 @@ internal sealed class CombatPositionRecoveryController(RunContext context, Enemy
         _pull = null;
         _id = 0;
         _attack = default;
-        setStatus($"暫時改選其他目標（{reason}）");
+        setStatus($"暂时改选其他目标（{reason}）");
     }
 
 }

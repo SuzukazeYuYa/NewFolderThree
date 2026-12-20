@@ -73,17 +73,17 @@ internal sealed partial class TerminalRoomController
         }
         if ((now - _rewardBoundAt).TotalSeconds > 180)
         {
-            StopResultReview($"{_ctx.Duty.Floor}層：獎勵物件接近逾時，已保留現場。", now);
+            StopResultReview($"{_ctx.Duty.Floor}层：奖励对象接近超时，已保留现场。", now);
             return;
         }
         // Preserve a real observed target through streaming loss; forgetting
         // it could wrongly complete collection after an earlier reward.
         if (reward != null) _rewardPosition = reward.Position;
         var nav = _navHelper.Navigate(ResolvePassageWalkingPosition(_rewardPosition), player.Position, 2.5f);
-        Status = _ctx.StatusLine = $"{_ctx.Duty.Floor}層：前往獎勵 {_rewardProfile.BaseId}";
+        Status = _ctx.StatusLine = $"{_ctx.Duty.Floor}层：前往奖励 {_rewardProfile.BaseId}";
         if (nav is NavigationState.Failed or NavigationState.StuckGiveUp)
         {
-            StopResultReview($"{_ctx.Duty.Floor}層：獎勵導航失敗，已保留現場。", now);
+            StopResultReview($"{_ctx.Duty.Floor}层：奖励导航失败，已保留现场。", now);
             return;
         }
         if (reward == null || !reward.IsTargetable || nav != NavigationState.Arrived || now < _resultNextInteract ||
@@ -102,7 +102,7 @@ internal sealed partial class TerminalRoomController
             _resultExitBefore = exitId;
             _rewardDispatchedAt = now;
             _navHelper.Cancel();
-            Status = _ctx.StatusLine = $"{_ctx.Duty.Floor}層：等待領獎確認";
+            Status = _ctx.StatusLine = $"{_ctx.Duty.Floor}层：等待领奖确认";
         }
         RecordReplayEvent?.Invoke("result-reward-interaction", new
         { reward.GameObjectId, reward.BaseId, _rewardProfile.ItemId, before, completionBefore, exitId, sent, failure });
@@ -131,7 +131,7 @@ internal sealed partial class TerminalRoomController
         }
         else if ((now - _rewardDispatchedAt).TotalSeconds > 60)
         {
-            StopResultReview($"{_ctx.Duty.Floor}層：尚未確認獎勵領取，已保留現場。", now);
+            StopResultReview($"{_ctx.Duty.Floor}层：尚未确认奖励领取，已保留现场。", now);
         }
     }
 
@@ -150,10 +150,10 @@ internal sealed partial class TerminalRoomController
         }
         var navigation = _navHelper.Navigate(room.Approach, position,
             new NavigationRange(8f, NavigationDistanceMetric.Spatial));
-        Status = _ctx.StatusLine = $"{_ctx.Duty.Floor}層：沿終局通道前往獎勵區，等待物件載入";
+        Status = _ctx.StatusLine = $"{_ctx.Duty.Floor}层：沿终局通道前往奖励区，等待对象加载";
         if (navigation is NavigationState.Failed or NavigationState.StuckGiveUp)
         {
-            StopResultReview($"{_ctx.Duty.Floor}層：終局通道導航失敗，已保留現場。", now);
+            StopResultReview($"{_ctx.Duty.Floor}层：终局通道导航失败，已保留现场。", now);
             return;
         }
         if (navigation != NavigationState.Arrived) { _atRewardRegion = default; return; }
@@ -167,6 +167,6 @@ internal sealed partial class TerminalRoomController
             });
         }
         if ((now - _atRewardRegion).TotalSeconds > 45)
-            StopResultReview($"{_ctx.Duty.Floor}層：已到獎勵區，仍未觀察到可領取獎勵，已保留現場。", now);
+            StopResultReview($"{_ctx.Duty.Floor}层：已到奖励区，仍未观察到可领取奖励，已保留现场。", now);
     }
 }

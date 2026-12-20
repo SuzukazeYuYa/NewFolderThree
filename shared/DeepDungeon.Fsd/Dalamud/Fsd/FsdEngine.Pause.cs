@@ -39,7 +39,7 @@ internal partial class FsdEngine
             checkpoint.Slot.StartFloor > checkpoint.Plan.TerminalEntryFloor ||
             checkpoint.Slot.StartFloor % 10 != 1 ||
             !checkpoint.Plan.Infinite && checkpoint.CompletedCycles >= checkpoint.Plan.TargetCycles)
-            throw new InvalidDataException("暫停紀錄內容無效。");
+            throw new InvalidDataException("暂停记录内容无效。");
         return checkpoint;
     }
 
@@ -66,7 +66,7 @@ internal partial class FsdEngine
             catch (FileNotFoundException) { }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
             {
-                _resumeNotice = "有暫停紀錄無法讀取，請檢查 FSD 日誌。";
+                _resumeNotice = "有暂停记录无法读取，请检查 FSD 日志。";
                 Service.Log.Warning(ex, $"[FSD] Could not read progression checkpoint {Path.GetFileName(path)}");
             }
         }
@@ -87,7 +87,7 @@ internal partial class FsdEngine
         ulong character = Service.PlayerState.ContentId;
         var characterSaves = _resumeSaves.Where(save => save.Checkpoint.Character == character).ToArray();
         if (characterSaves.Length == 0)
-            ImGui.TextWrapped("目前角色沒有可自動繼續的存檔。此功能僅支援透過「本組出本後暫停」留下的存檔，可嘗試開啟遊戲內的存檔畫面讀取。");
+            ImGui.TextWrapped("目前角色没有可自动继续的存档。此功能仅支持通过“本组出本后暂停”留下的存档，可尝试开启游戏内的存档界面读取。");
 
         bool busy = _currentInDeepDungeon || DutyState.IsClientTransitioning ||
             !GetOutsideDutyOperationDecision(OutsideDutyOperation.StartOrEnter).Allowed;
@@ -95,17 +95,17 @@ internal partial class FsdEngine
         {
             string dungeon = checkpoint.Plan.DungeonId switch
             {
-                1 => "死者宮殿",
+                1 => "死者宫殿",
                 2 => "天之御柱",
-                3 => "正統優雷卡",
-                _ => "朝聖交錯路"
+                3 => "正统优雷卡",
+                _ => "朝圣交错路"
             };
             string time = timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
             ImGui.TextUnformatted($"{dungeon} · {checkpoint.Plan.DisplayName}");
-            ImGui.TextUnformatted($"第 {checkpoint.Slot.StartFloor} 層 · 存檔 {checkpoint.Slot.Index + 1} · {time}");
+            ImGui.TextUnformatted($"第 {checkpoint.Slot.StartFloor} 层 · 存档 {checkpoint.Slot.Index + 1} · {time}");
             ImGui.PushID(path);
             ImGui.BeginDisabled(busy);
-            bool resume = ImGui.Button("繼續此存檔");
+            bool resume = ImGui.Button("继续此存档");
             ImGui.EndDisabled();
             ImGui.PopID();
             if (resume)
@@ -138,7 +138,7 @@ internal partial class FsdEngine
         ulong character = Service.PlayerState.ContentId;
         if (character == 0)
         {
-            _farmingError = "無法辨認目前角色，請稍後再要求暫停。";
+            _farmingError = "无法辨认目前角色，请稍后再要求暂停。";
             return;
         }
         var session = farming.Session;
@@ -157,7 +157,7 @@ internal partial class FsdEngine
     private string? PersistProgressionCheckpoint(ProgressionCheckpoint checkpoint)
     {
         if (Service.PlayerState.ContentId != checkpoint.Character || checkpoint.Slot.RowFingerprint is not { Length: 64 })
-            return "無法驗證目前角色與存檔資料，暫停紀錄未寫入。";
+            return "无法验证目前角色与存档数据，暂停记录未写入。";
         try
         {
             Directory.CreateDirectory(_checkpointDirectory);
@@ -185,7 +185,7 @@ internal partial class FsdEngine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Service.Log.Error(ex, "[FSD] Progression checkpoint write failed");
-            return "寫入暫停紀錄失敗，遊戲存檔已保留。";
+            return "写入暂停记录失败，游戏存档已保留。";
         }
     }
 
@@ -198,19 +198,19 @@ internal partial class FsdEngine
     private string? TryResumeProgression(ProgressionCheckpoint checkpoint, string path)
     {
         if (_currentInDeepDungeon || _dutyState?.IsInDuty == true || DutyState.IsClientTransitioning)
-            return "請在副本外、過圖完成後繼續。";
+            return "请在副本外、过图完成后继续。";
         if (Service.LocalPlayer is not { IsDead: false } player || Service.PlayerState.ContentId != checkpoint.Character)
-            return "請使用暫停任務時的角色繼續。";
+            return "请使用暂停任务时的角色继续。";
         if (checkpoint.Plan.Mode == FarmingMode.DeepProgression && checkpoint.Plan.DungeonId is 1 or 2 && player.ClassJob.RowId is not (23 or 31 or 38))
-            return "死宮／天宮死靈術士（成就）模式僅支援機工士、吟遊詩人、舞者。";
+            return "死宫／天宫死灵术士（成就）模式仅支持机工士、吟游诗人、舞者。";
         try
         {
             if (ReadProgressionCheckpoint(path) != checkpoint)
-                return "暫停紀錄已變更，請重新選擇。";
+                return "暂停记录已变更，请重新选择。";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
-            return "暫停紀錄目前無法讀取。";
+            return "暂停记录目前无法读取。";
         }
 
         var session = new FarmingSession(checkpoint.Plan with
@@ -227,7 +227,7 @@ internal partial class FsdEngine
             return error;
 
         if (checkpoint.Plan.ContinuesExistingProgress)
-            return "正在前往入口並確認存檔。";
+            return "正在前往入口并确认存档。";
 
         var settings = _configuration.Farming;
         settings.DungeonId = checkpoint.Plan.DungeonId;
@@ -240,7 +240,7 @@ internal partial class FsdEngine
         preferences.OpenSilver = checkpoint.Plan.OpenSilver;
         preferences.OpenBronze = checkpoint.Plan.OpenBronze;
         _configuration.Save();
-        return "正在前往入口並確認存檔。";
+        return "正在前往入口并确认存档。";
     }
 
     private bool IsPausedSlotProtected(uint dungeon, int slot)
@@ -268,7 +268,7 @@ internal partial class FsdEngine
 
     private void InvalidateProgressionSource(ProgressionCheckpoint checkpoint, string path, string reason)
     {
-        _resumeNotice = $"原存檔無法繼續：{reason}";
+        _resumeNotice = $"原存档无法继续：{reason}";
         _nextResumeRefresh = 0;
         try
         {
@@ -284,21 +284,21 @@ internal partial class FsdEngine
     private string? ConfirmProgressionResume(ProgressionCheckpoint checkpoint, string path)
     {
         if (Service.PlayerState.ContentId != checkpoint.Character)
-            return "入場期間角色已變更，請檢查暫停紀錄。";
+            return "入场期间角色已变更，请检查暂停记录。";
         try
         {
             if (ReadProgressionCheckpoint(path) != checkpoint)
-                return "入場期間本機暫停紀錄已變更，請檢查後重試。";
+                return "入场期间本机暂停记录已变更，请检查后重试。";
             File.Delete(path);
             _nextResumeRefresh = 0;
-            _resumeNotice = $"已從第 {checkpoint.Slot.StartFloor} 層繼續。";
+            _resumeNotice = $"已从第 {checkpoint.Slot.StartFloor} 层继续。";
             Service.Log.Info($"[FSD] Resumed checkpoint: dungeon={checkpoint.Plan.DungeonId}, mode={checkpoint.Plan.Mode}, floor={checkpoint.Slot.StartFloor}, slot={checkpoint.Slot.Index + 1}");
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
             Service.Log.Error(ex, "[FSD] Progression checkpoint could not be consumed");
-            return "已入場，但無法清除暫停紀錄。FSD 已停止。";
+            return "已入场，但无法清除暂停记录。FSD 已停止。";
         }
     }
 }

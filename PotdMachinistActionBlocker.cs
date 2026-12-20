@@ -56,7 +56,7 @@ internal sealed unsafe class PotdMachinistActionBlocker : IDisposable
         catch (Exception ex)
         {
             DisposeHooks();
-            _log.Warning(ex, "機工士深宮技能 2890 攔截 Hook 無法使用，攔截維持關閉。");
+            _log.Warning(ex, "机工士深宫技能 2890 拦截 Hook 无法使用，拦截维持关闭。");
         }
     }
 
@@ -104,11 +104,11 @@ internal sealed unsafe class PotdMachinistActionBlocker : IDisposable
                     _commands.ProcessCommand($"/rsr ToggleActions {name} {(enabled ? "true" : "false")}"))
                     return true;
             }
-            _log.Warning("無法送出 RSR 技能切換指令，技能 {ActionId}，啟用 {Enabled}。", actionId, enabled);
+            _log.Warning("无法送出 RSR 技能切换指令，技能 {ActionId}，启用 {Enabled}。", actionId, enabled);
         }
         catch (Exception ex)
         {
-            _log.Warning(ex, "無法送出 RSR 技能切換指令，技能 {ActionId}，啟用 {Enabled}。", actionId, enabled);
+            _log.Warning(ex, "无法送出 RSR 技能切换指令，技能 {ActionId}，启用 {Enabled}。", actionId, enabled);
         }
         return false;
     }
@@ -151,7 +151,7 @@ internal sealed unsafe class PotdMachinistActionBlocker : IDisposable
             if ((DateTime.UtcNow - _lastReadFailureLogAt).TotalSeconds >= 2)
             {
                 _lastReadFailureLogAt = DateTime.UtcNow;
-                _log.Warning(ex, "讀取深宮樓層失敗，技能 2890 攔截維持關閉。");
+                _log.Warning(ex, "读取深宫楼层失败，技能 2890 拦截维持关闭。");
             }
         }
     }

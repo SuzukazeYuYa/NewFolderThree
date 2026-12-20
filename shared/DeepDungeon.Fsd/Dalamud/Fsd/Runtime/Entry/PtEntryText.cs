@@ -111,7 +111,7 @@ internal sealed class PtEntryText
         if (CachedByDungeon.TryGetValue(dungeonId, out var text))
             return text;
         var spec = Specs.FirstOrDefault(s => s.DungeonId == dungeonId)
-            ?? throw new InvalidOperationException("此地宮尚未提供內容識別契約。");
+            ?? throw new InvalidOperationException("此深层迷宫尚未提供内容识别契约。");
         text = new PtEntryText(spec);
         CachedByDungeon[dungeonId] = text;
         return text;

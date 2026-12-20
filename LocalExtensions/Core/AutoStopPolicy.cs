@@ -59,7 +59,7 @@ public sealed class AutoStopRuleTracker
             _buffLabel = buffLabel;
             Holding = true;
             HeldMilliseconds = 0;
-            Reason = $"偵測到「{castName}」讀條";
+            Reason = $"侦测到“{castName}”读条";
             return true;
         }
 
@@ -73,11 +73,11 @@ public sealed class AutoStopRuleTracker
             if (HeldMilliseconds > limit * 1000L)
             {
                 Reset();
-                Reason = $"「{_buffLabel}」超過 {limit} 秒未消失，已恢復輸出";
+                Reason = $"“{_buffLabel}”超过 {limit} 秒未消失，已恢复输出";
                 return false;
             }
             Holding = true;
-            Reason = buffPresent ? $"等待「{buffName}」消失" : $"讀條結束，確認「{_buffLabel}」是否出現";
+            Reason = buffPresent ? $"等待“{buffName}”消失" : $"读条结束，确认“{_buffLabel}”是否出现";
             return true;
         }
 

@@ -36,9 +36,9 @@ internal sealed class DeepDungeonMovementController : IDisposable
         _objects = objects;
         _log = log;
         _configuration = configuration;
-        _knockback = CreateHook<KnockbackDelegate>(interop, KnockbackSignature, OnKnockback, "防擊退");
+        _knockback = CreateHook<KnockbackDelegate>(interop, KnockbackSignature, OnKnockback, "防击退");
         _movementPermission = CreateHook<MovementPermissionDelegate>(interop, MovementPermissionSignature,
-            OnMovementPermission, "強制移動");
+            OnMovementPermission, "强制移动");
     }
 
     public bool KnockbackAvailable => _knockback != null && !_knockbackFailed;
@@ -54,9 +54,9 @@ internal sealed class DeepDungeonMovementController : IDisposable
 
         if (!preventKnockback) Volatile.Write(ref _protectedPlayer, 0);
         if (!forceMove) _forceMoveActive = false;
-        bool knockbackActive = SetHookState(_knockback, preventKnockback, "防擊退", ref _knockbackFailed);
+        bool knockbackActive = SetHookState(_knockback, preventKnockback, "防击退", ref _knockbackFailed);
         Volatile.Write(ref _protectedPlayer, knockbackActive ? player : 0);
-        _forceMoveActive = SetHookState(_movementPermission, forceMove, "強制移動", ref _movementPermissionFailed);
+        _forceMoveActive = SetHookState(_movementPermission, forceMove, "强制移动", ref _movementPermissionFailed);
     }
 
     private bool InDeepDungeon => _conditions[ConditionFlag.InDeepDungeon]
@@ -82,7 +82,7 @@ internal sealed class DeepDungeonMovementController : IDisposable
         try { return interop.HookFromSignature(signature, detour); }
         catch (Exception ex)
         {
-            _log.Warning(ex, "無法初始化深宮移動功能 {Feature}。", name);
+            _log.Warning(ex, "无法初始化深宫移动功能 {Feature}。", name);
             return null;
         }
     }
@@ -102,7 +102,7 @@ internal sealed class DeepDungeonMovementController : IDisposable
         catch (Exception ex)
         {
             failed = true;
-            _log.Warning(ex, "無法切換深宮移動功能 {Feature}。", name);
+            _log.Warning(ex, "无法切换深宫移动功能 {Feature}。", name);
             return false;
         }
     }

@@ -61,7 +61,7 @@ public sealed class FeatureTriggerCounters : IDisposable
                 if (valid > 0 && !readOnly) PreserveUpgradeSnapshot(directory, loadingVersion);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { SaveError = "無法備份升級前的觸發次數。"; }
+            { SaveError = "无法备份升级前的触发次数。"; }
         }
         if (existing > 0 && valid == 0) readOnly = true;
         if (readOnly) SaveError = "计数文件损坏或版本较新，暂不覆盖原记录。";

@@ -10,14 +10,14 @@ public static class ExternalSavePolicy
             selected.Empty || !selected.Enterable || selected.RowFingerprint is not { Length: 64 } ||
             string.IsNullOrWhiteSpace(selected.Identity))
         {
-            error = "來源、身份或可入場狀態未確認；請重新讀取原生存檔列表。";
+            error = "来源、身份或可入场状态未确认；请重新读取原生存档列表。";
             return false;
         }
         if (!PreparedSavePolicy.TryResolve(fresh, null, false, selected.StartFloor,
                 out var source, out error, selected.Index, maxFloor)) return false;
         if (source != selected)
         {
-            error = "選中的存檔已變更；請重新讀取並選擇，不會改選其他檔案。";
+            error = "选中的存档已变更；请重新读取并选择，不会改选其他文件。";
             return false;
         }
         return true;

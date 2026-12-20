@@ -48,7 +48,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 			}
 			catch (Exception ex)
 			{
-				Service.Log.Warning($"[RunRecorder] 清理舊紀錄失敗（忽略）：{ex.Message}");
+				Service.Log.Warning($"[RunRecorder] 清理旧记录失败（忽略）：{ex.Message}");
 			}
 		}
 
@@ -94,7 +94,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 				catch (Exception ex)
 				{
 					// 舊紀錄被其他程式佔用時留下即可，不能因此中斷執行。
-					Service.Log.Warning($"[RunRecorder] 無法刪除舊紀錄 {entries[i].Name}（忽略）：{ex.Message}");
+					Service.Log.Warning($"[RunRecorder] 无法删除旧记录 {entries[i].Name}（忽略）：{ex.Message}");
 				}
 			}
 		}
@@ -128,7 +128,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 				if (!_reportedSerialize)
 				{
 					_reportedSerialize = true;
-					Service.Log.Warning($"[RunRecorder] 紀錄序列化失敗，該事件略過（之後同類錯誤不再提示）：{ex.Message}");
+					Service.Log.Warning($"[RunRecorder] 记录序列化失败，该事件略过（之后同类错误不再提示）：{ex.Message}");
 				}
 				return;
 			}
@@ -152,7 +152,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 				if (!_reportedWrite)
 				{
 					_reportedWrite = true;
-					Service.Log.Warning($"[RunRecorder] 寫入紀錄失敗，稍後自動重試（不影響掛機）：{ex.Message}");
+					Service.Log.Warning($"[RunRecorder] 写入记录失败，稍后自动重试（不影响挂机）：{ex.Message}");
 				}
 			}
 		}
@@ -210,7 +210,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 			if (_reportedOpen)
 				return;
 			_reportedOpen = true;
-			Service.Log.Warning($"[RunRecorder] 無法開啟紀錄檔 {_filePath}，會持續重試（不影響掛機）：{ex.Message}");
+			Service.Log.Warning($"[RunRecorder] 无法开启记录档 {_filePath}，会持续重试（不影响挂机）：{ex.Message}");
 		}
 
 		private static string SanitizeFileSegment(string value)

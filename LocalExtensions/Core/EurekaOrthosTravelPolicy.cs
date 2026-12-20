@@ -83,8 +83,8 @@ public static class RecommendedJobPolicy
 
         message = dungeonId switch
         {
-            3 => "正統優雷卡推薦使用黑魔法師。",
-            4 => "朝聖交錯路推薦使用黑魔法師或機工士。",
+            3 => "正统优雷卡推荐使用黑魔法师。",
+            4 => "朝圣交错路推荐使用黑魔法师或机工士。",
             _ => string.Empty
         };
         return message.Length > 0;

@@ -59,13 +59,13 @@ internal sealed partial class FloorExplorationController
         {
             case HohOpenFloorSafetyAction.Wait:
                 _status = pendingSafety
-                    ? "天宮大平層：等待咒印解除確認"
-                    : "天宮大平層：準備施放咒印解除";
+                    ? "天宫大平层：等待咒印解除确认"
+                    : "天宫大平层：准备施放咒印解除";
                 return true;
             case HohOpenFloorSafetyAction.DispatchSafety:
                 if (TryUsePomander(safety, dd, "HoH 90-99 open-floor safety", FloorItemUsePurpose.HohOpenFloorSafety))
                 {
-                    _status = "天宮大平層：已施放咒印解除，等待確認";
+                    _status = "天宫大平层：已施放咒印解除，等待确认";
                     return true;
                 }
                 _hohOpenFloorSafetyRejectedDispatches++;

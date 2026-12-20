@@ -67,7 +67,7 @@ internal sealed class AntiKickController : IDisposable
                 if (eligible)
                 {
                     bool reset = timers.ObservedResetSince(before);
-                    Log($"[AntiKick] input-timer-check before={before} after={timers} clientResetObserved={reset}；伺服器端是否防踢無法確認。", !reset);
+                    Log($"[AntiKick] input-timer-check before={before} after={timers} clientResetObserved={reset}；服务器端是否防踢无法确认。", !reset);
                 }
             }
 
@@ -85,11 +85,11 @@ internal sealed class AntiKickController : IDisposable
                     {
                         ReleaseKey();
                         scheduler.CancelPulse();
-                        Log("[AntiKick] 遊戲視窗或輸入不可用，本次未送出按鍵脈衝；重試受退避限制。", true);
+                        Log("[AntiKick] 游戏窗口或输入不可用，本次未送出按键脉冲；重试受退避限制。", true);
                     }
                     else
                     {
-                        Log($"[AntiKick] input-pulse-down timers={before}；等待抬起並觀測計時器。");
+                        Log($"[AntiKick] input-pulse-down timers={before}；等待抬起并观测计时器。");
                     }
                     break;
                 case AntiKickPulseCommand.Release:
@@ -109,7 +109,7 @@ internal sealed class AntiKickController : IDisposable
             if (now >= nextFailureLog)
             {
                 nextFailureLog = now + 60_000;
-                Log($"[AntiKick] 觀測或按鍵脈衝失敗：{error.Message}", true);
+                Log($"[AntiKick] 观测或按键脉冲失败：{error.Message}", true);
             }
         }
     }
@@ -161,7 +161,7 @@ internal sealed class AntiKickController : IDisposable
         try
         {
             if (!SendKey(window, down: false))
-                Log("[AntiKick] 同步 key-up 逾時，改為對同一遊戲視窗補送 key-up。", true);
+                Log("[AntiKick] 同步 key-up 超时，改为对同一游戏窗口补送 key-up。", true);
         }
         catch { }
         finally
@@ -174,7 +174,7 @@ internal sealed class AntiKickController : IDisposable
     public void DrawSettings()
     {
         bool enabled = configuration.Fsd.Farming.AntiKickEnabled;
-        if (ImGui.Checkbox("防止深宮無操作踢出##antiKick", ref enabled))
+        if (ImGui.Checkbox("防止深宫无操作踢出##antiKick", ref enabled))
         {
             configuration.Fsd.Farming.AntiKickEnabled = enabled;
             nextObservation = 0;
@@ -188,10 +188,10 @@ internal sealed class AntiKickController : IDisposable
         }
         if (ImGui.IsItemHovered())
         {
-            ImGui.SetTooltip("勾選後在地宮內生效，不需啟動 FSD；長時間無操作時輕按 Ctrl 嘗試防踢。\n" +
-                "出本、過圖、過場或死亡時自動停用。");
+            ImGui.SetTooltip("勾选后在深层迷宫内生效，不需启动 FSD；长时间无操作时轻按 Ctrl 尝试防踢。\n" +
+                "出本、过图、过场或死亡时自动禁用。");
         }
-        FsdSection.Hint("依客戶端自身的無操作計時器判斷，滿 60 秒才送一次 200 毫秒的局部 Ctrl；出本或死亡期間不會送出。");
+        FsdSection.Hint("依客户端自身的无操作计时器判断，满 60 秒才送一次 200 毫秒的局部 Ctrl；出本或死亡期间不会送出。");
     }
 
     private void Log(string message, bool warning = false)

@@ -8,13 +8,13 @@ public sealed partial record FarmingPlan(
     FarmingMode Mode, SaveUse SaveUse, int StartFloor, int TargetCycles, bool Infinite,
     bool BandedEnabled, bool OpenGold, bool OpenSilver, bool OpenBronze)
 {
-    public string DisplayName => RelicMaterial ? "強化／聚魔柄" : FreeExploration ? "自由探索" : Mode switch
+    public string DisplayName => RelicMaterial ? "强化／聚魔柄" : FreeExploration ? "自由探索" : Mode switch
     {
-        FarmingMode.Hoard => "挖寶藏",
-        FarmingMode.Aetherpool => "強化／陶片",
-        FarmingMode.HoardDiscovery => "寶藏發現成就",
-        FarmingMode.NormalSummit => "普通登頂",
-        _ => "死靈術士（成就）"
+        FarmingMode.Hoard => "挖宝藏",
+        FarmingMode.Aetherpool => "强化／陶片",
+        FarmingMode.HoardDiscovery => "宝藏发现成就",
+        FarmingMode.NormalSummit => "普通登顶",
+        _ => "死灵术士（成就）"
     };
     public bool ContinueOnFailure { get; init; }
     public uint DungeonId { get; init; } = 4;
@@ -38,7 +38,7 @@ public sealed partial record FarmingPlan(
     public bool StopsForTerminalReview => IsProgression && StopAfterFloor == MaxFloor;
     public bool ReusesSave => Mode is FarmingMode.Aetherpool or FarmingMode.HoardDiscovery;
     public bool ShowsDetailedMap => DetailedMapUsagePolicy.ScenarioKey(this) != null;
-    public string CycleUnit => RelicMaterial ? "刷強化輪數" : FreeExploration ? "完整層段輪數" : IsProgression ? "登頂次數" : Mode == FarmingMode.Hoard ? "挖寶輪數" : "採集輪數";
+    public string CycleUnit => RelicMaterial ? "刷强化轮数" : FreeExploration ? "完整层段轮数" : IsProgression ? "登顶次数" : Mode == FarmingMode.Hoard ? "挖宝轮数" : "采集轮数";
 
     public static bool IsProgressionMode(FarmingMode? mode) =>
         mode is FarmingMode.DeepProgression or FarmingMode.NormalSummit;
@@ -60,22 +60,22 @@ public sealed partial record FarmingPlan(
         bool validProgressionStart = mode == FarmingMode.NormalSummit
             ? dungeonId is 1 or 2 or 3 or 4 && startFloor == SummitStartFloor(dungeonId)
             : startFloor == 1;
-        error = !Enum.IsDefined(mode) || !Enum.IsDefined(saveUse) ? "未知玩法或存檔用途。"
-            : dungeonId is not (1 or 2 or 3 or 4) ? "不支援此地宮。"
-            : dungeonId != 4 && !IsProgressionMode(mode) && !(dungeonId == 3 && mode == FarmingMode.Hoard) ? "此地宮目前只支援深層攻略模式。"
-            : cycles < 1 ? "循環次數必須至少為 1。"
+        error = !Enum.IsDefined(mode) || !Enum.IsDefined(saveUse) ? "未知玩法或存档用途。"
+            : dungeonId is not (1 or 2 or 3 or 4) ? "不支持此深层迷宫。"
+            : dungeonId != 4 && !IsProgressionMode(mode) && !(dungeonId == 3 && mode == FarmingMode.Hoard) ? "此深层迷宫目前只支持深层攻略模式。"
+            : cycles < 1 ? "循环次数必须至少为 1。"
             : mode == FarmingMode.Hoard && saveUse != SaveUse.Create
-                ? "固定層段模式只使用空槽位新建存檔，不接受既有存檔。"
+                ? "固定层段模式只使用空槽位新建存档，不接受既有存档。"
             : mode is FarmingMode.Aetherpool or FarmingMode.HoardDiscovery && saveUse != SaveUse.Prepared
-                ? "此玩法需要唯一的準備存檔。"
+                ? "此玩法需要唯一的准备存档。"
             : mode == FarmingMode.Aetherpool && !silver && !bronze
-                ? "強化／陶片玩法至少選擇銀箱或銅箱。"
+                ? "强化／陶片玩法至少选择银箱或铜箱。"
             : !FarmingTargetPolicy.IsValid(mode, new(hoard, gold, silver, bronze))
-                ? "此模式的寶藏／寶箱選項不相容。"
+                ? "此模式的宝藏／宝箱选项不相容。"
             : IsProgressionMode(mode) && (saveUse != SaveUse.Create || !validProgressionStart)
-                ? "深層攻略起點與地宮設定不符。"
+                ? "深层攻略起点与深层迷宫设定不符。"
             : mode == FarmingMode.Hoard && DetailedMapScenarioCatalog.Find(dungeonId, startFloor) == null
-                ? "固定層段挖寶支援正統優雷卡 21–30、朝聖交錯路 21–30 或 31–40。"
+                ? "固定层段挖宝支持正统优雷卡 21–30、朝圣交错路 21–30 或 31–40。"
             : string.Empty;
         if (error.Length != 0) return false;
         plan = new(mode, saveUse, saveUse == SaveUse.Prepared ? 0 : startFloor,
@@ -126,7 +126,7 @@ public static class SaveSlotUiPolicy
         bool enabled, out SaveSlotSnapshot slot, out string error)
     {
         slot = default;
-        error = $"存檔 {index + 1} 的進度文字尚未載入或無法識別。";
+        error = $"存档 {index + 1} 的进度文字尚未加载或无法识别。";
         if (index < 0 || string.IsNullOrWhiteSpace(progress) || string.IsNullOrWhiteSpace(emptyLabel)) return false;
         progress = progress.Trim();
         bool empty = string.Equals(progress, emptyLabel.Trim(), StringComparison.Ordinal);
@@ -156,22 +156,22 @@ public static class PreparedSavePolicy
         foreach (var slot in slots)
             if (!slot.Empty && (!managed || slot.Index == requiredSlot.GetValueOrDefault())) { source = slot; occupied++; }
         if (occupied != 1)
-            error = managed ? "本任務管理的存檔不存在或槽位資料不唯一；已停止，不會改選其他存檔。"
-                : occupied == 0 ? "請先準備一個存檔。" : "使用既有存檔要求有且只有一個存檔；請自行整理後重試。";
+            error = managed ? "本任务管理的存档不存在或槽位数据不唯一；已停止，不会改选其他存档。"
+                : occupied == 0 ? "请先准备一个存档。" : "使用既有存档要求有且只有一个存档；请自行整理后重试。";
         else if (source.Index < 0)
-            error = "無法識別來源槽位。";
+            error = "无法识别来源槽位。";
         else if (!source.Enterable)
-            error = managed ? "本任務存檔目前無法入場；已停止，不會改選其他存檔。"
-                : "唯一存檔目前無法入場，不能被當成空槽位。";
+            error = managed ? "本任务存档目前无法入场；已停止，不会改选其他存档。"
+                : "唯一存档目前无法入场，不能被当成空槽位。";
         else if (source.StartFloor < 1 || source.StartFloor > terminalEntry || source.StartFloor % 10 != 1)
-            error = "無法可靠識別存檔起點，或存檔已完成／不可入場。";
+            error = "无法可靠识别存档起点，或存档已完成／不可入场。";
         else if (reusable && source.StartFloor > 21)
-            error = "PT 31 層起棄本會使存檔失效；複用玩法只接受 1、11、21 層起點。";
+            error = "PT 31 层起弃本会使存档失效；复用玩法只接受 1、11、21 层起点。";
         else if (pinned.HasValue && (source.Index != pinned.Value.Index ||
                  source.Progress != pinned.Value.Progress || source.Identity != pinned.Value.Identity))
-            error = "來源存檔已變更；已停止，不會改選另一份存檔。";
+            error = "来源存档已变更；已停止，不会改选另一份存档。";
         else if (expectedFloor.HasValue && source.StartFloor != expectedFloor.Value)
-            error = $"存檔起點為 {source.StartFloor}，預期為 {expectedFloor.Value}；已停止。";
+            error = $"存档起点为 {source.StartFloor}，预期为 {expectedFloor.Value}；已停止。";
         return error.Length == 0;
     }
 }
@@ -203,9 +203,9 @@ public static class OwnedSavePolicy
             if (slot.Index == ownedSlot) { source = slot; matches++; }
         if (ownedSlot < 0 || entryFloor < 1 || matches != 1 || source.Empty || source.Progress == null ||
             source.StartFloor < entryFloor || source.StartFloor > entryFloor + 10)
-            return "本任務存檔內容與預期層段不符；停止清理。";
+            return "本任务存档内容与预期层段不符；停止清理。";
         if (pinned is { } expected && (source.Index != expected.Index || source.Identity != expected.Identity))
-            return "本任務存檔來源資訊已變更；停止清理。";
+            return "本任务存档来源信息已变更；停止清理。";
         return null;
     }
 }

@@ -62,7 +62,7 @@ internal sealed class DungeonExitController(bool returnToEntrance, uint entrance
         }
         _resultTitle = PtEntryText.Normalize(Service.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Addon>().GetRow(10438).Text.ExtractText());
         _resultExit = PtEntryText.Normalize(Service.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Addon>().GetRow(10444).Text.ExtractText());
-        SetStatus("等待目前副本與出口 UI。");
+        SetStatus("等待目前副本与出口 UI。");
     }
 
     public unsafe ExitOutcome Update()
@@ -70,7 +70,7 @@ internal sealed class DungeonExitController(bool returnToEntrance, uint entrance
         var ctx = _context;
         if (ctx == null || Outcome == ExitOutcome.Completed) return Outcome;
         if (DutyState.IsClientTransitioning || ctx.Duty.IsTransitioning)
-        { _navigation?.Cancel(); SetStatus("等待退本過圖完成。"); return Outcome; }
+        { _navigation?.Cancel(); SetStatus("等待退本过图完成。"); return Outcome; }
         long now = Environment.TickCount64;
         if (now < _nextRead) return Outcome;
         _nextRead = now + 100;
@@ -92,7 +92,7 @@ internal sealed class DungeonExitController(bool returnToEntrance, uint entrance
             _dispatch.ClearReceipt();
             _navigation?.Cancel();
             Outcome = ExitOutcome.Completed;
-            SetStatus(returnToEntrance ? "已回到入口 NPC。" : "已離開副本。");
+            SetStatus(returnToEntrance ? "已回到入口 NPC。" : "已离开副本。");
             return Outcome;
         }
         bool canRetryConfirmation = false;
@@ -110,8 +110,8 @@ internal sealed class DungeonExitController(bool returnToEntrance, uint entrance
                     _dispatch.ObserveDisabledControl($"{pending.Action}:{ui.Revision}");
                 _navigation?.Cancel();
                 SetStatus(_dispatch.ResultStillUnconfirmed(now)
-                    ? $"已送出 {pending.Action}，尚未觀測到過圖或可重試的出口。目前 UI：{ui.Kind}。"
-                    : "已送出退本確認，等待過圖。");
+                    ? $"已送出 {pending.Action}，尚未观测到过图或可重试的出口。目前 UI：{ui.Kind}。"
+                    : "已送出退本确认，等待过图。");
                 return Outcome;
             }
         }
@@ -119,7 +119,7 @@ internal sealed class DungeonExitController(bool returnToEntrance, uint entrance
         {
             _navigation?.Cancel();
             SetStatus(ui.Kind is ExitUiKind.Unknown or ExitUiKind.Incomplete
-                ? $"等待可識別的退本 UI：{ui.Revision}" : "等待出口或可退本狀態。");
+                ? $"等待可识别的退本 UI：{ui.Revision}" : "等待出口或可退本状态。");
             return Outcome;
         }
         _dispatch.Observe(revision, now, preservePending: canRetryConfirmation);
@@ -180,7 +180,7 @@ internal sealed class DungeonExitController(bool returnToEntrance, uint entrance
         }
         bool finalConfirmation = action is ExitAction.ConfirmDutyExit or ExitAction.ConfirmRestExit or ExitAction.LeaveResult;
         _dispatch.RecordDispatch(now, sent && finalConfirmation
-            ? new(actionName, "退本過圖及目的地", scope, ui.Prompt) : null);
+            ? new(actionName, "退本过图及目的地", scope, ui.Prompt) : null);
         if (sent) _lastRequest = now;
         SetStatus($"退本操作 {action}：{(sent ? "已送出，等待結果" : "未送出")}");
         ctx.RecordDiagnostic?.Invoke("exit-action", new { action = action.ToString(), ui.Kind, ui.Revision, sent });

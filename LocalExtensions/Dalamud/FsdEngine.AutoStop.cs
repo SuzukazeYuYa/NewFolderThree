@@ -116,7 +116,7 @@ internal partial class FsdEngine
         {
             ResetAutoStopRules();
             AutoStopGuard.Clear();
-            try { Service.Log.Warning($"[AutoStop] 判定失敗：{ex.Message}"); } catch { }
+            try { Service.Log.Warning($"[AutoStop] 判定失败：{ex.Message}"); } catch { }
         }
     }
 
@@ -204,7 +204,7 @@ internal partial class FsdEngine
         }
         catch (Exception ex)
         {
-            try { Service.Log.Warning($"[AutoStop] 技能名稱解析失敗：{ex.Message}"); } catch { }
+            try { Service.Log.Warning($"[AutoStop] 技能名称解析失败：{ex.Message}"); } catch { }
         }
         return cache;
     }
@@ -231,7 +231,7 @@ internal partial class FsdEngine
         }
         catch (Exception ex)
         {
-            try { Service.Log.Warning($"[AutoStop] Buff 名稱解析失敗：{ex.Message}"); } catch { }
+            try { Service.Log.Warning($"[AutoStop] Buff 名称解析失败：{ex.Message}"); } catch { }
         }
         return cache;
     }

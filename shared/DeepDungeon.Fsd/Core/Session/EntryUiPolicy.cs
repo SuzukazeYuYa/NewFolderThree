@@ -25,45 +25,45 @@ public static class EntryUiPolicy
 {
     public static EntryDecision Decide(in EntryFacts facts, uint dungeonId, int floor, bool creating)
     {
-        if (facts.Transitioning) return Wait("等待過圖或角色載入。");
+        if (facts.Transitioning) return Wait("等待过图或角色加载。");
         if (facts.InDuty)
         {
-            if (facts.Floor == 0) return Wait("等待副本樓層資料。");
+            if (facts.Floor == 0) return Wait("等待副本楼层数据。");
             if (facts.DungeonId != dungeonId || facts.Floor != floor)
-                return Conflict("實際入場地宮／樓層與目標不符。");
-            if (!facts.SourceSelected) return Conflict("已入場，但無法確認實際來源存檔。");
-            return new(EntryAction.Complete, "已確認副本、樓層與入場來源。");
+                return Conflict("实际入场深层迷宫／楼层与目标不符。");
+            if (!facts.SourceSelected) return Conflict("已入场，但无法确认实际来源存档。");
+            return new(EntryAction.Complete, "已确认副本、楼层与入场来源。");
         }
         if (facts.Ui is EntryUiKind.Unknown or EntryUiKind.Incomplete)
-            return Wait("目前視窗內容未知或尚未完整載入；不操作。");
+            return Wait("目前窗口内容未知或尚未完整加载；不操作。");
         if (facts.QueuePending && !facts.QueueMatches)
-            return Wait("目前任務申請與入場目標不符；不操作。");
+            return Wait("目前任务申请与入场目标不符；不操作。");
         if (facts.Ui == EntryUiKind.DutyConfirmation)
         {
-            if (!facts.SourceSelected) return Wait("任務已就緒，但來源存檔尚未確認。");
-            if (!facts.QueueMatches) return Wait("任務確認尚未與目標地宮／樓層匹配。");
+            if (!facts.SourceSelected) return Wait("任务已就绪，但来源存档尚未确认。");
+            if (!facts.QueueMatches) return Wait("任务确认尚未与目标深层迷宫／楼层匹配。");
             // 多人入場只由隊長送出申請：隊員保留存檔確認等操作，原地等隊長帶隊。
             if (!facts.StartsDuty) return Wait(PartyEntryWaitPolicy.MemberWaitingStatus);
-            return new(EntryAction.Commence, "確認符合目標的任務入場。");
+            return new(EntryAction.Commence, "确认符合目标的任务入场。");
         }
         if (facts.QueuePending)
-            return Wait(facts.StartsDuty ? "等待已提交的入場申請。" : PartyEntryWaitPolicy.MemberWaitingStatus);
+            return Wait(facts.StartsDuty ? "等待已提交的入场申请。" : PartyEntryWaitPolicy.MemberWaitingStatus);
         // 隊員確認完存檔後不再重複開入口對話，只等隊長帶隊入場。
         if (!facts.StartsDuty && facts.SourceSelected && facts.Ui == EntryUiKind.None)
             return Wait(PartyEntryWaitPolicy.MemberWaitingStatus);
-        if (facts.Ui == EntryUiKind.None) return new(EntryAction.InteractNpc, "尋找入口 NPC。");
-        if (facts.Ui == EntryUiKind.EntranceMenu) return new(EntryAction.OpenSaves, "開啟讀取存檔列表。");
-        if (facts.Ui == EntryUiKind.ReadSaves) return new(EntryAction.SelectSave, "核對來源後選槽。");
-        if (!facts.SourceSelected) return Wait("此入場對話缺少可確認的來源；不操作。");
-        if (!creating) return Conflict("既有存檔入場出現新建存檔對話。");
+        if (facts.Ui == EntryUiKind.None) return new(EntryAction.InteractNpc, "寻找入口 NPC。");
+        if (facts.Ui == EntryUiKind.EntranceMenu) return new(EntryAction.OpenSaves, "开启读取存档列表。");
+        if (facts.Ui == EntryUiKind.ReadSaves) return new(EntryAction.SelectSave, "核对来源后选槽。");
+        if (!facts.SourceSelected) return Wait("此入场对话缺少可确认的来源；不操作。");
+        if (!creating) return Conflict("既有存档入场出现新建存档对话。");
         return facts.Ui switch
         {
-            EntryUiKind.PartyChoice => new(EntryAction.SelectFixedParty, "選擇固定隊伍。"),
-            EntryUiKind.FixedPartyConfirmation => new(EntryAction.Confirm, "確認固定隊伍入場。"),
-            EntryUiKind.SoloExplanation when facts.SoloParty => new(EntryAction.AdvanceExplanation, "繼續已知單人入場說明。"),
-            EntryUiKind.SoloConfirmation when facts.SoloParty => new(EntryAction.Confirm, "確認單人入場。"),
-            EntryUiKind.FloorChoice => new(EntryAction.SelectFloor, "選擇完整匹配的起始層。"),
-            _ => Wait("視窗與隊伍／入場目標不符；不操作。")
+            EntryUiKind.PartyChoice => new(EntryAction.SelectFixedParty, "选择固定队伍。"),
+            EntryUiKind.FixedPartyConfirmation => new(EntryAction.Confirm, "确认固定队伍入场。"),
+            EntryUiKind.SoloExplanation when facts.SoloParty => new(EntryAction.AdvanceExplanation, "继续已知单人入场说明。"),
+            EntryUiKind.SoloConfirmation when facts.SoloParty => new(EntryAction.Confirm, "确认单人入场。"),
+            EntryUiKind.FloorChoice => new(EntryAction.SelectFloor, "选择完整匹配的起始层。"),
+            _ => Wait("窗口与队伍／入场目标不符；不操作。")
         };
     }
 

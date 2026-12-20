@@ -64,16 +64,16 @@ internal sealed class AetherpoolGripExchangeFlow : IDisposable
             if (_directWalk.Enabled) _directWalk.Release();
             return false;
         }
-        if (identity == GripCharacterStatus.Changed) return Fail("角色不符或啟動角色未確認。");
+        if (identity == GripCharacterStatus.Changed) return Fail("角色不符或启动角色未确认。");
         if (ctx.Duty.IsInDuty) return false;
         if (now - _started > TimeSpan.FromSeconds(90) || now - _lastProgress > TimeSpan.FromSeconds(18))
-            return Fail("對話或移動超時。");
+            return Fail("对话或移动超时。");
         if (!DeepDungeonLootTracker.TryGetItemCount(_dungeon.ItemId, out int inventory, out var inventoryError))
-            return Fail("無法讀取背包：" + inventoryError);
+            return Fail("无法读取背包：" + inventoryError);
         if (!_receipt.Observe(inventory, now, out bool crafted, out string receiptError)) return Fail(receiptError);
         if (crafted)
         {
-            if (!_tracker.RecordConfirmedCraft(_dungeon.DungeonId)) return Fail("製作已成功，但強化快取無法安全扣減。");
+            if (!_tracker.RecordConfirmedCraft(_dungeon.DungeonId)) return Fail("制作已成功，但强化快取无法安全扣减。");
             CraftedCount++;
             _lastProgress = now;
             ctx.RecordDiagnostic?.Invoke("grip-crafted", new { dungeon = _dungeon.DungeonId, CraftedCount, inventory });
@@ -92,27 +92,27 @@ internal sealed class AetherpoolGripExchangeFlow : IDisposable
             _navigation?.Cancel();
             if (_directWalk.Enabled) _directWalk.Release();
             _noUiSince = default;
-            if (!_interacted) return Fail("發現不屬於本次 NPC 互動的對話，請先關閉。");
+            if (!_interacted) return Fail("发现不属于本次 NPC 互动的对话，请先关闭。");
             if (Service.TargetManager.Target is { } target && target.BaseId != _dungeon.NpcId)
-                return Fail("對話目標已變更。");
+                return Fail("对话目标已变更。");
             if (!stable) return false;
         }
         if (yes)
         {
-            if (!_receipt.Pending) return Fail("出現非預期確認視窗。");
+            if (!_receipt.Pending) return Fail("出现非预期确认窗口。");
             if (_receipt.ConfirmationSent) return false;
             var yesButton = ((AddonSelectYesno*)yesno)->YesButton;
             if (yesButton == null || !yesButton->IsEnabled) return false;
             if (!DeepDungeonUi.TryGetConfirmationPromptText(yesno, out string prompt, out _) ||
-                !AetherpoolExchangePolicy.IsCraftConfirmation(prompt)) return Fail("無法核驗製作確認文字。");
-            if (!_receipt.ConfirmOnce() || !DispatchSelectYesnoEvent(yesno)) return Fail("無法送出製作確認。");
+                !AetherpoolExchangePolicy.IsCraftConfirmation(prompt)) return Fail("无法核验制作确认文字。");
+            if (!_receipt.ConfirmOnce() || !DispatchSelectYesnoEvent(yesno)) return Fail("无法送出制作确认。");
             _lastProgress = now;
             _nextAction = now.AddMilliseconds(350);
             return false;
         }
         if (talkVisible)
         {
-            if (!DispatchTalkClickEvent(talk)) return Fail("無法推進 NPC 對話。");
+            if (!DispatchTalkClickEvent(talk)) return Fail("无法推进 NPC 对话。");
             _nextAction = now.AddMilliseconds(350);
             _lastProgress = now;
             return false;
@@ -120,23 +120,23 @@ internal sealed class AetherpoolGripExchangeFlow : IDisposable
         if (_receipt.Pending) return false;
         if (select)
         {
-            if (!TryReadMenu(out var options)) return Fail("無法讀取 NPC 選單。");
+            if (!TryReadMenu(out var options)) return Fail("无法读取 NPC 菜单。");
             if (CraftedCount >= _target)
             {
                 int cancel = Array.FindIndex(options, AetherpoolExchangePolicy.IsCancelOption);
-                if (cancel < 0 || !DeepDungeonUi.Fire(menu, cancel)) return Fail("未找到可核驗的取消選項。");
+                if (cancel < 0 || !DeepDungeonUi.Fire(menu, cancel)) return Fail("未找到可核验的取消选项。");
                 _nextAction = now.AddMilliseconds(350);
                 _lastProgress = now;
                 return false;
             }
             int[] matches = options.Select((text, index) => (text, index))
                 .Where(x => AetherpoolExchangePolicy.IsCraftOption(x.text)).Select(x => x.index).ToArray();
-            if (matches.Length != 1) return Fail("製作聚魔柄選項缺失或不唯一。");
+            if (matches.Length != 1) return Fail("制作聚魔柄选项缺失或不唯一。");
             if (!_tracker.TryGet(_dungeon.DungeonId, out var state) || state.Weapon < _dungeon.Reserve + 10 ||
                 state.Armor < _dungeon.Reserve + 10 || state.Weapon == null || state.Armor == null)
-                return Fail("強化值不足、已過期或未知；保留再次入場所需強化。");
+                return Fail("强化值不足、已过期或未知；保留再次入场所需强化。");
             _receipt.Begin(inventory, now);
-            if (!DeepDungeonUi.Fire(menu, matches[0])) return Fail("無法選擇製作聚魔柄。");
+            if (!DeepDungeonUi.Fire(menu, matches[0])) return Fail("无法选择制作聚魔柄。");
             _nextAction = now.AddMilliseconds(350);
             _lastProgress = now;
             return false;
@@ -149,14 +149,14 @@ internal sealed class AetherpoolGripExchangeFlow : IDisposable
             _done = true;
             _navigation?.Cancel();
             if (_directWalk.Enabled) _directWalk.Release();
-            ctx.StatusLine = $"已製作 {CraftedCount} 個{_dungeon.GripName}。";
+            ctx.StatusLine = $"已制作 {CraftedCount} 个{_dungeon.GripName}。";
             return true;
         }
         var npc = NpcInteractionGuard.FindByBaseId(_dungeon.NpcId);
         var player = Service.LocalPlayer;
-        if (npc == null || player == null) { ctx.StatusLine = $"等待{_dungeon.NpcName}載入。"; return false; }
+        if (npc == null || player == null) { ctx.StatusLine = $"等待{_dungeon.NpcName}加载。"; return false; }
         float distance = Vector3.Distance(player.Position, npc.Position);
-        ctx.StatusLine = $"{_dungeon.NpcName}：製作{_dungeon.GripName} {CraftedCount}/{_target}，距離 {distance:F1}m";
+        ctx.StatusLine = $"{_dungeon.NpcName}：制作{_dungeon.GripName} {CraftedCount}/{_target}，距离 {distance:F1}m";
         if (distance > NpcInteractionGuard.MaxInteractDistance)
         {
             if (_dungeon.DungeonId == 3)
@@ -170,9 +170,9 @@ internal sealed class AetherpoolGripExchangeFlow : IDisposable
             }
             else
             {
-                if (!Gameplay.Dalamud.World.VNav.NavmeshReady()) return Fail("本外前往 NPC 需要可用的 vnavmesh；請移到 NPC 附近後再啟動。");
+                if (!Gameplay.Dalamud.World.VNav.NavmeshReady()) return Fail("本外前往 NPC 需要可用的 vnavmesh；请移到 NPC 附近后再启动。");
                 var navigation = _navigation!.Navigate(npc.Position, player.Position, NpcInteractionGuard.InteractionRange);
-                if (navigation is NavigationState.Failed or NavigationState.StuckGiveUp) return Fail("前往兌換 NPC 的導航失敗。");
+                if (navigation is NavigationState.Failed or NavigationState.StuckGiveUp) return Fail("前往兑换 NPC 的导航失败。");
             }
             if (Vector3.DistanceSquared(_lastPosition, player.Position) > .25f)
             {
@@ -255,7 +255,7 @@ internal sealed class AetherpoolGripExchangeFlow : IDisposable
         if (_ctx != null)
         {
             _ctx.StatusIsError = true;
-            _ctx.StatusLine = "聚魔柄兌換停止：" + message;
+            _ctx.StatusLine = "聚魔柄兑换停止：" + message;
             _ctx.RecordDiagnostic?.Invoke("grip-exchange-stopped", new { message, CraftedCount });
         }
         return true;

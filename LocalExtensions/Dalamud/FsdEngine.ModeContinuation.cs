@@ -10,7 +10,7 @@ internal partial class FsdEngine
         out FarmingPlan? plan, out string error)
     {
         plan = null;
-        error = "請選擇與目前存檔相同的地宮。";
+        error = "请选择与目前存档相同的深层迷宫。";
         var settings = _configuration.Farming;
         if (settings.DungeonId != dungeon) return false;
         var mode = settings.RelicMaterial ? FarmingMode.Hoard : settings.GetMode(dungeon);
@@ -67,14 +67,14 @@ internal partial class FsdEngine
         };
         session.RestoreCheckpoint(source, 0, plan.ExternalSaveCharacter,
             () => ExternalSavePolicy.MatchesCharacter(plan, Service.PlayerState.ContentId,
-                Service.LocalPlayer?.ClassJob.RowId ?? 0) ? null : "角色或職業變更；保檔停止。",
+                Service.LocalPlayer?.ClassJob.RowId ?? 0) ? null : "角色或职业变更；保档停止。",
             reason => _farmingError = reason);
         string? key = DetailedMapUsagePolicy.ScenarioKey(plan);
         try { _configuration.Save(); }
         catch (Exception ex)
         {
             Service.Log.Error(ex, "[LocalExtensions.Continuation] Settings were not saved");
-            return new(false, "無法保存任務設定，尚未啟動。請檢查設定目錄權限。");
+            return new(false, "无法保存任务设定，尚未启动。请检查设定目录权限。");
         }
         bool started = TryStartOutsideDutyFsd(() => CreateLocalFarmingScenario(session),
             plan.TargetCycles, plan.Infinite, key, out var error);

@@ -45,7 +45,7 @@ internal sealed unsafe class DeepDungeonSpeedController : IDisposable
     private volatile bool _speedBlockedByStatus;
     private int _currentFloor;
     private uint _currentDungeonId;
-    private string _status = "等待移速簽章";
+    private string _status = "等待移速签章";
     private bool _speedHookEnabled;
     private bool _accelerationHookEnabled;
     private long _nextStatusRefreshTimestamp;
@@ -127,8 +127,8 @@ internal sealed unsafe class DeepDungeonSpeedController : IDisposable
             _currentDungeonId = 0;
             _currentFloor = 0;
             _isEligibleFloor = false;
-            _status = "樓層讀取失敗，移速調整維持關閉";
-            _log.Warning(ex, "讀取深宮層數失敗，移速調整維持關閉。");
+            _status = "楼层读取失败，移速调整维持关闭";
+            _log.Warning(ex, "读取深宫层数失败，移速调整维持关闭。");
         }
 
         if (!_isEligibleFloor)
@@ -138,7 +138,7 @@ internal sealed unsafe class DeepDungeonSpeedController : IDisposable
             _hasOriginalSpeed = false;
             _nextStatusRefreshTimestamp = 0;
             UpdateHookState();
-            if (_status != "樓層讀取失敗，移速調整維持關閉")
+            if (_status != "楼层读取失败，移速调整维持关闭")
                 _status = DescribeInactiveFloor();
             return;
         }
@@ -149,15 +149,15 @@ internal sealed unsafe class DeepDungeonSpeedController : IDisposable
         UpdateHookState();
 
         if (_speedHook is null)
-            _status = "移速簽章無法使用";
+            _status = "移速签章无法使用";
         else if (!_enabled(_currentDungeonId))
-            _status = $"{CurrentDungeonName()}移速調整未啟用";
+            _status = $"{CurrentDungeonName()}移速调整未启用";
         else if (!float.IsFinite(GetFloat(ref _speedAdditionBits)) || GetFloat(ref _speedAdditionBits) == 0f)
-            _status = $"{CurrentDungeonName()}移速增量為 0";
+            _status = $"{CurrentDungeonName()}移速增量为 0";
         else if (_speedBlockedByStatus)
-            _status = "目前受限制狀態影響";
+            _status = "目前受限制状态影响";
         else
-            _status = $"{CurrentDungeonName()} {_currentFloor} 層移速調整已啟用（+{GetFloat(ref _speedAdditionBits):F2}）";
+            _status = $"{CurrentDungeonName()} {_currentFloor} 层移速调整已启用（+{GetFloat(ref _speedAdditionBits):F2}）";
     }
 
     private unsafe void ReadCurrentFloor(out uint dungeonId, out int floor)
@@ -184,16 +184,16 @@ internal sealed unsafe class DeepDungeonSpeedController : IDisposable
         if (dungeonName.Length == 0)
             return string.Empty;
         if (_currentFloor < 1 || _currentFloor > PotdMovementSpeedPolicy.MaximumFloor(_currentDungeonId))
-            return $"等待讀取{dungeonName}層數";
-        return $"{dungeonName} {_currentFloor} 層不啟用移速調整";
+            return $"等待读取{dungeonName}层数";
+        return $"{dungeonName} {_currentFloor} 层不启用移速调整";
     }
 
     private string CurrentDungeonName() => _currentDungeonId switch
     {
-        PotdMovementSpeedPolicy.PalaceOfTheDeadDungeonId => "死者宮殿",
+        PotdMovementSpeedPolicy.PalaceOfTheDeadDungeonId => "死者宫殿",
         PotdMovementSpeedPolicy.HeavenOnHighDungeonId => "天之御柱",
-        PotdMovementSpeedPolicy.EurekaOrthosDungeonId => "正統優雷卡",
-        PotdMovementSpeedPolicy.PilgrimsTraverseDungeonId => "朝聖交錯路",
+        PotdMovementSpeedPolicy.EurekaOrthosDungeonId => "正统优雷卡",
+        PotdMovementSpeedPolicy.PilgrimsTraverseDungeonId => "朝圣交错路",
         _ => string.Empty
     };
 
@@ -203,7 +203,7 @@ internal sealed unsafe class DeepDungeonSpeedController : IDisposable
         {
             var speedAddress = _sigScanner.ScanText(SpeedSignature);
             if (speedAddress == nint.Zero)
-                throw new InvalidOperationException("移速簽章未比對到位址。");
+                throw new InvalidOperationException("移速签章未比对到位址。");
 
             _speedHook = _interop.HookFromAddress<SpeedDelegate>(speedAddress, OnSpeed);
 
@@ -215,13 +215,13 @@ internal sealed unsafe class DeepDungeonSpeedController : IDisposable
                     OnAcceleration);
             }
 
-            _status = "移速簽章已比對";
+            _status = "移速签章已比对";
         }
         catch (Exception ex)
         {
             DisposeHooks();
-            _status = "移速簽章無法使用，移速調整未啟用";
-            _log.Warning(ex, "NewFolderThree 深宮移速簽章未比對成功，移速調整已停用。");
+            _status = "移速签章无法使用，移速调整未启用";
+            _log.Warning(ex, "NewFolderThree 深宫移速签章未比对成功，移速调整已禁用。");
         }
     }
 

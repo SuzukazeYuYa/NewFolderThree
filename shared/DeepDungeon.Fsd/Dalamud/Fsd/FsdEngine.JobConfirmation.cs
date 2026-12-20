@@ -5,9 +5,9 @@ namespace DeepDungeon.Fsd.Dalamud;
 
 internal partial class FsdEngine
 {
-    private const string FarmingJobPopup = "職業建議###fsd_farming_job";
-    private const string ResumeJobPopup = "職業建議###fsd_resume_job";
-    private const string DebugJobPopup = "職業建議###fsd_debug_job";
+    private const string FarmingJobPopup = "职业建议###fsd_farming_job";
+    private const string ResumeJobPopup = "职业建议###fsd_resume_job";
+    private const string DebugJobPopup = "职业建议###fsd_debug_job";
     private JobConfirmation? _pendingFarmingJob, _pendingResumeJob, _pendingDebugJob;
 
     private sealed record JobConfirmation(uint DungeonId, ulong Character, uint Job, string Message, Action Continue);
@@ -50,12 +50,12 @@ internal partial class FsdEngine
             }
 
             ImGui.TextUnformatted(request.Message);
-            ImGui.TextUnformatted("目前職業不在推薦名單內，是否繼續？");
+            ImGui.TextUnformatted("目前职业不在推荐名单内，是否继续？");
             ImGui.Spacing();
             bool cancel = ImGui.Button("取消");
             ImGui.SameLine();
             ImGui.BeginDisabled(startDisabled || request.Job == 0 || request.Character == 0);
-            bool confirm = ImGui.Button("確定");
+            bool confirm = ImGui.Button("确定");
             ImGui.EndDisabled();
             if (cancel || confirm)
             {

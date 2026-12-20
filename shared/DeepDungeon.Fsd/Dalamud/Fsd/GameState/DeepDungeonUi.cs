@@ -361,7 +361,7 @@ namespace DeepDungeon.Fsd.Dalamud.GameState
         public static unsafe bool TryReadSaveSlots(out IReadOnlyList<SaveSlotSnapshot> slots, out string error)
         {
             slots = Array.Empty<SaveSlotSnapshot>();
-            error = "存檔列表尚未完整載入或結構無法識別。";
+            error = "存档列表尚未完整加载或结构无法识别。";
             try
             {
                 if (!TryGetAddon("DeepDungeonSaveData", out var save)) return false;
@@ -445,14 +445,14 @@ namespace DeepDungeon.Fsd.Dalamud.GameState
                 }
                 return true;
             }
-            catch (Exception ex) { error = $"存檔讀取失敗：{ex.Message}"; return false; }
+            catch (Exception ex) { error = $"存档读取失败：{ex.Message}"; return false; }
         }
 
         private static string _lastSaveReadSnapshot = string.Empty;
         private static DateTime _lastSaveReadDiagnosticAt;
         private static unsafe bool ReportSaveReadFailure(AtkUnitBase* save, string reason, out string error)
         {
-            error = "存檔列表讀取失敗：" + reason;
+            error = "存档列表读取失败：" + reason;
             if (DateTime.UtcNow - _lastSaveReadDiagnosticAt < TimeSpan.FromSeconds(3)) return false;
             _lastSaveReadDiagnosticAt = DateTime.UtcNow;
             try

@@ -38,10 +38,10 @@ public static class AetherpoolExchangePolicy
     // 4: PT (Ose Wyd 1054944, Illumed Aetherpool Grip 47098)
     public static GripExchangeDungeon? GetDungeon(uint id) => id switch
     {
-        1 => new(1, 51, 14, 1017338, 23165, "艾·烏納·科特羅", "聚魔柄"),
-        2 => new(2, 21, 14, 1025848, 23166, "海賊眾的資材負責人", "天之聚魔柄"),
-        3 => new(3, 21, 14, 1044503, 38943, "創造系統", "正統聚魔柄"),
-        4 => new(4, 21, 5, 1054944, 47098, "奧瑟·衛德", "光耀聚魔柄"),
+        1 => new(1, 51, 14, 1017338, 23165, "艾·乌纳·科特罗", "聚魔柄"),
+        2 => new(2, 21, 14, 1025848, 23166, "海贼众的资材负责人", "天之聚魔柄"),
+        3 => new(3, 21, 14, 1044503, 38943, "创造系统", "正统聚魔柄"),
+        4 => new(4, 21, 5, 1054944, 47098, "奥瑟·卫德", "光耀聚魔柄"),
         _ => null
     };
 
@@ -71,9 +71,9 @@ public static class AetherpoolExchangePolicy
         if (string.IsNullOrWhiteSpace(text)) return false;
         bool grip = text.Contains("聚魔柄", StringComparison.Ordinal) || text.Contains("魔器柄", StringComparison.Ordinal) ||
             text.Contains("aetherpool grip", StringComparison.OrdinalIgnoreCase);
-        bool craft = new[] { "制作", "製作", "作成", "打造", "兑换", "兌換", "交换", "交換", "forge", "create", "synthesize", "exchange" }
+        bool craft = new[] { "制作", "制作", "作成", "打造", "兑换", "兑换", "交换", "交换", "forge", "create", "synthesize", "exchange" }
             .Any(x => text.Contains(x, StringComparison.OrdinalIgnoreCase));
-        bool forbidden = new[] { "删除", "刪除", "放弃", "放棄", "带出", "帶出", "持ち出し", "abandon", "delete" }
+        bool forbidden = new[] { "删除", "删除", "放弃", "放弃", "带出", "带出", "持ち出し", "abandon", "delete" }
             .Any(x => text.Contains(x, StringComparison.OrdinalIgnoreCase));
         return grip && craft && !forbidden;
     }
@@ -115,7 +115,7 @@ public static class RelicFarmingPolicy
             RelicMaterial = true,
             EndFloor = dungeonId == 1 && startFloor == 1 ? 50 : null
         };
-        error = IsValid(plan) ? "" : "強化／聚魔柄支援死宮 1–50、51–60及天宮／正統優雷卡／朝聖 21–30，須使用自建檔並開啟銀箱。";
+        error = IsValid(plan) ? "" : "强化／聚魔柄支持死宫 1–50、51–60及天宫／正统优雷卡／朝圣 21–30，须使用自建档并开启银箱。";
         if (error.Length == 0) return true;
         plan = null;
         return false;
@@ -131,16 +131,16 @@ public static class RelicFarmingPolicy
     public static FarmingSessionDecision Decide(FarmingPlan p, in FarmingAttemptResult r)
     {
         if (!ContainsEntry(p, r.EntryFloor))
-            return new(false, r.EntryFloor, false, false, "聚魔柄任務來源或層段不符；保檔停止。");
+            return new(false, r.EntryFloor, false, false, "聚魔柄任务来源或层段不符；保档停止。");
         if (r.Aborted || p.HoldOnFailure && r.DutyFailed)
-            return new(false, p.StartFloor, false, false, "聚魔柄任務已中止；保檔停止。");
+            return new(false, p.StartFloor, false, false, "聚魔柄任务已中止；保档停止。");
         if (r.DutyFailed)
         {
             if (FarmingSessionPolicy.RetriesAfterFailure(p) && !TaskContinuationPolicy.PreserveSave(p))
                 return new(false, p.StartFloor, TaskContinuationPolicy.CanDeleteSave(p), true, "");
-            return new(false, r.EntryFloor, false, false, "本次攻略失敗，未計完成次數。");
+            return new(false, r.EntryFloor, false, false, "本次攻略失败，未计完成次数。");
         }
-        if (!r.DutyCompleted) return new(false, r.EntryFloor, false, false, "未確認通關；保檔停止。");
+        if (!r.DutyCompleted) return new(false, r.EntryFloor, false, false, "未确认通关；保档停止。");
         return ReachedEnd(p, r)
             ? new(true, p.StartFloor, TaskContinuationPolicy.CanDeleteSave(p), false, "")
             : new(false, r.EntryFloor + 10, false, false, "");

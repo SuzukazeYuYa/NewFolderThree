@@ -27,7 +27,7 @@ internal sealed unsafe class EntranceWindowCleanup
         _nextRead = now + 150;
         if (EntryUiReader.QueuePending(ContentsFinder.Instance()) || Visible("ContentsFinderConfirm") != null)
         {
-            context.StatusLine = "已有任務申請，等待入場。";
+            context.StatusLine = "已有任务申请，等待入场。";
             return false;
         }
 
@@ -41,7 +41,7 @@ internal sealed unsafe class EntranceWindowCleanup
                 return false;
             if (!IsEntranceWindow(name, addon))
             {
-                context.StatusLine = $"等待其他對話結束：{name}。";
+                context.StatusLine = $"等待其他对话结束：{name}。";
                 return false;
             }
 
@@ -57,7 +57,7 @@ internal sealed unsafe class EntranceWindowCleanup
             { _nextRead = now + InteractionTiming.GetTransitionRetryMilliseconds(); return false; }
             _closing = key;
             _closeSentAt = now;
-            context.StatusLine = $"等待入口視窗關閉：{name}。";
+            context.StatusLine = $"等待入口窗口关闭：{name}。";
             return false;
         }
         _complete = true;

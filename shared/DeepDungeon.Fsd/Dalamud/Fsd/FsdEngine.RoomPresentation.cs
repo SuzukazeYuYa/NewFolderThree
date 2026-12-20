@@ -102,11 +102,11 @@ namespace DeepDungeon.Fsd.Dalamud
 		private static string GetRoomPresentationStateName(DetailedMapRoomGraphPresentationState state) =>
 			state switch
 			{
-				DetailedMapRoomGraphPresentationState.NoPositions => "無位置",
-				DetailedMapRoomGraphPresentationState.Candidate => "候選",
+				DetailedMapRoomGraphPresentationState.NoPositions => "无位置",
+				DetailedMapRoomGraphPresentationState.Candidate => "候选",
 				DetailedMapRoomGraphPresentationState.Partial => "部分完成",
 				DetailedMapRoomGraphPresentationState.Complete => "完整",
-				DetailedMapRoomGraphPresentationState.Conflict => "衝突",
+				DetailedMapRoomGraphPresentationState.Conflict => "冲突",
 				_ => state.ToString()
 			};
 
@@ -397,8 +397,8 @@ namespace DeepDungeon.Fsd.Dalamud
 					    roomIndex,
 					    out detailedMapPresentation))
 				{
-					ImGui.Text($"房間 {roomIndex} · 無法顯示");
-					ImGui.TextDisabled("已載入的房間缺少快取的顯示資料。");
+					ImGui.Text($"房间 {roomIndex} · 无法显示");
+					ImGui.TextDisabled("已加载的房间缺少快取的显示数据。");
 					return;
 				}
 
@@ -414,7 +414,7 @@ namespace DeepDungeon.Fsd.Dalamud
 			{
 				palaceCandidates = _roomPresentationPalantirProvider
 					.GetCandidatePositionsForRoom(deepDungeon, roomIndex);
-				source = "Palantir 候選位置";
+				source = "Palantir 候选位置";
 			}
 
 			int candidateCount = detailedMapRoom?.Candidates.Length ?? palaceCandidates?.Count ?? 0;
@@ -422,9 +422,9 @@ namespace DeepDungeon.Fsd.Dalamud
 				(candidateCount > 0
 					? DetailedMapRoomGraphPresentationState.Candidate
 					: DetailedMapRoomGraphPresentationState.NoPositions);
-			ImGui.Text($"房間 {roomIndex} · {GetRoomPresentationStateName(state)}");
+			ImGui.Text($"房间 {roomIndex} · {GetRoomPresentationStateName(state)}");
 			ImGui.SameLine();
-			ImGui.TextDisabled("圖狀態:");
+			ImGui.TextDisabled("图状态:");
 			ImGui.SameLine();
 			float badgeSize = 24f * ImGuiHelpers.GlobalScale;
 			Vector2 badgeTopLeft = ImGui.GetCursorScreenPos();
@@ -444,14 +444,14 @@ namespace DeepDungeon.Fsd.Dalamud
 				out Vector3 roomCenter);
 			if (!hasRoomCenter)
 			{
-				ImGui.TextDisabled("此房間沒有綁定中心點。");
+				ImGui.TextDisabled("此房间没有绑定中心点。");
 				if (candidateCount == 0)
-					ImGui.TextDisabled("此房間沒有可用的候選位置。");
+					ImGui.TextDisabled("此房间没有可用的候选位置。");
 				return;
 			}
 			if (candidateCount == 0)
 			{
-				ImGui.TextDisabled("此房間沒有可用的候選位置。");
+				ImGui.TextDisabled("此房间没有可用的候选位置。");
 				return;
 			}
 

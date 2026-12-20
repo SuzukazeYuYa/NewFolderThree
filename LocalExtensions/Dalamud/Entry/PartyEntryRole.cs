@@ -30,7 +30,7 @@ internal static class PartyEntryRole
             }
             catch (Exception ex)
             {
-                Service.Log.Warning($"[PartyEntryRole] 判定失敗，按隊長處理：{ex.Message}");
+                Service.Log.Warning($"[PartyEntryRole] 判定失败，按队长处理：{ex.Message}");
                 return true;
             }
 
@@ -113,7 +113,7 @@ internal static class PartyEntryRole
             if (!_groupReadFailedLogged)
             {
                 _groupReadFailedLogged = true;
-                Service.Log.Warning($"[PartyEntryRole] 直讀 GroupManager 失敗：{ex.Message}");
+                Service.Log.Warning($"[PartyEntryRole] 直读 GroupManager 失败：{ex.Message}");
             }
         }
 
@@ -154,7 +154,7 @@ internal static class PartyEntryRole
             if (!_crossRealmProbeFailedLogged)
             {
                 _crossRealmProbeFailedLogged = true;
-                Service.Log.Warning($"[PartyEntryRole] 跨服隊伍代理讀取失敗：{ex.Message}");
+                Service.Log.Warning($"[PartyEntryRole] 跨服队伍代理读取失败：{ex.Message}");
             }
         }
 

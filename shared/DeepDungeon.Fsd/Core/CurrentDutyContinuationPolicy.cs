@@ -27,12 +27,12 @@ public static class CurrentDutyContinuationPolicy
         };
         if (maxFloor == 0)
         {
-            error = "目前只支援死者宮殿、天之御柱與正統優雷卡的現場接續。";
+            error = "目前只支持死者宫殿、天之御柱与正统优雷卡的现场接续。";
             return false;
         }
         if (currentFloor < 1 || currentFloor > maxFloor)
         {
-            error = $"目前層數 {currentFloor} 不在可接續範圍（1-{maxFloor}）。";
+            error = $"目前层数 {currentFloor} 不在可接续范围（1-{maxFloor}）。";
             return false;
         }
 

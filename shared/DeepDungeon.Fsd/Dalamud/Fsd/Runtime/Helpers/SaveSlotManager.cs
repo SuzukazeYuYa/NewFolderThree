@@ -18,7 +18,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Helpers
                 if (slot.Index == preferredSlotIndex && slot.Empty && slot.Enterable) { chosenSlotIndex = slot.Index; return true; }
             foreach (var slot in slots)
                 if (slot.Empty && slot.Enterable) { chosenSlotIndex = slot.Index; return true; }
-            error = "沒有可用的空存檔槽位。";
+            error = "没有可用的空存档槽位。";
             return false;
         }
 
@@ -30,7 +30,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Helpers
 			if (TryFindEmptySlot(preferredSlotIndex, out chosenSlotIndex, out error))
 			{
 				if (TrySelectSlot(chosenSlotIndex)) return true;
-                error = "空存檔槽位選取失敗；列表可能已變更。";
+                error = "空存档槽位选取失败；列表可能已变更。";
 			}
 			return false;
 		}

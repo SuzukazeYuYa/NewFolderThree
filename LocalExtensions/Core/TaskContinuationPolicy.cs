@@ -44,17 +44,17 @@ public static class TaskContinuationPolicy
     public static bool ValidateMode(FarmingPlan p, int entry, out string error)
     {
         error = p.DungeonId is not (1 or 2 or 3 or 4) || entry < 1 || entry > p.TerminalEntryFloor || entry % 10 != 1
-            ? "目前地宮或樓層無法續打。"
+            ? "目前深层迷宫或楼层无法续打。"
             : p.ContinuesExistingProgress || p.StopAfterFloor.HasValue || p.HoldOnFailure || p.HoldAfterClear
-                ? "此任務不能混用診斷或單組接管設定。"
+                ? "此任务不能混用诊断或单组接管设定。"
             : p.RelicMaterial && !RelicFarmingPolicy.ContainsEntry(p, entry)
-                ? $"強化／聚魔柄只能在所選的 {p.StartFloor}–{RelicFarmingPolicy.GetEndFloor(p)} 層繼續。"
+                ? $"强化／聚魔柄只能在所选的 {p.StartFloor}–{RelicFarmingPolicy.GetEndFloor(p)} 层继续。"
             : p.FreeExploration && (p.EndFloor is not { } end || end < entry + 9)
-                ? "自由探索的結束樓層不能低於目前十層組。"
+                ? "自由探索的结束楼层不能低于目前十层组。"
             : !p.RelicMaterial && !p.FreeExploration && p.Mode == FarmingMode.Hoard && entry != p.StartFloor
-                ? $"挖寶模式只能在所選的 {p.StartFloor}–{p.StartFloor + 9} 層繼續。"
+                ? $"挖宝模式只能在所选的 {p.StartFloor}–{p.StartFloor + 9} 层继续。"
             : p.ReusesSave && entry > 21
-                ? "此採集模式只能在 1–30 層繼續。"
+                ? "此采集模式只能在 1–30 层继续。"
             : string.Empty;
         return error.Length == 0;
     }
@@ -64,7 +64,7 @@ public static class TaskContinuationPolicy
     {
         if (!PreserveSave(p)) return decision;
         if (r.DutyFailed || r.Aborted)
-            return new(false, r.EntryFloor, false, false, "本輪未完成；保留存檔並停止。") { StopAfterAttempt = true };
+            return new(false, r.EntryFloor, false, false, "本轮未完成；保留存档并停止。") { StopAfterAttempt = true };
         return decision with
         {
             DeleteOwnedSave = false,

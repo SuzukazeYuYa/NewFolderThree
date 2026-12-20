@@ -376,7 +376,7 @@ internal sealed partial class DetailedMapCatalogManager : IDisposable
         string message;
         if (IsOfflineDetailedMap)
         {
-            message = $"離線詳細地圖 {_currentCatalog!.ReleaseId} 已就緒；資料隨本地插件包更新，不會連線同步。";
+            message = $"离线详细地图 {_currentCatalog!.ReleaseId} 已就绪；数据随本地插件包更新，不会连接同步。";
         }
         else if (_catalogBaseUri == null)
         {

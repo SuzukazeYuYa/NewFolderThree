@@ -58,7 +58,7 @@ internal static class DeepDungeonRunLogExporter
 
         string hostName = hostIdentity.Split('.', 2)[0];
         string archiveName =
-            $"{SanitizeFileSegment(hostName)}-運行日誌-{DateTime.Now:yyyyMMdd-HHmmssfff}.zip";
+            $"{SanitizeFileSegment(hostName)}-运行日志-{DateTime.Now:yyyyMMdd-HHmmssfff}.zip";
         string archivePath = Path.Combine(destinationDirectory, archiveName);
 
         try

@@ -6,7 +6,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Scenarios;
 
 internal sealed class StandalonePt99Scenario : IScenario
 {
-    internal const string Title = "妖宮單 99";
+    internal const string Title = "妖宫单 99";
     private RunContext? _context;
 
     public string Name => Title;
@@ -33,7 +33,7 @@ internal sealed class StandalonePt99Scenario : IScenario
         else if (Service.ClientState.TerritoryType != EncounterCatalog.StandalonePt99Territory)
         {
             context.EntryReadyForDuty = false;
-            context.StatusLine = "單 99 王戰在收到通關事件前已離開。";
+            context.StatusLine = "单 99 王战在收到通关事件前已离开。";
             context.StatusIsError = IsComplete = true;
         }
     }

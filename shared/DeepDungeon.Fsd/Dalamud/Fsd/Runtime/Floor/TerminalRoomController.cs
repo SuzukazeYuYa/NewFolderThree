@@ -95,7 +95,7 @@ internal sealed partial class TerminalRoomController
                 obj.EntityId == _resultChest.EntityId && obj.BaseId == _resultChest.BaseId);
             if (live == null)
             {
-                StopResultReview("獎勵箱在確認原生開啟狀態前消失；請驗收100層物件與獎勵。", now);
+                StopResultReview("奖励箱在确认原生开启状态前消失；请验收100层对象与奖励。", now);
                 return;
             }
             var treasure = (Treasure*)live.Address;
@@ -112,7 +112,7 @@ internal sealed partial class TerminalRoomController
             }
             else if ((now - (_resultInteractedAt == default ? _resultChestStarted : _resultInteractedAt)).TotalSeconds > 60)
             {
-                StopResultReview("獎勵箱導航／開啟逾時；已保留100層現場。", now);
+                StopResultReview("奖励箱导航／开启超时；已保留100层现场。", now);
                 return;
             }
         }
@@ -130,18 +130,18 @@ internal sealed partial class TerminalRoomController
             }
             if (_resultChest == null)
             {
-                Status = "100層：等待獎勵箱物件";
+                Status = "100层：等待奖励箱对象";
                 if ((now - _resultStarted).TotalSeconds >= 10)
-                    StopResultReview($"100層已確認開啟 {_resultOpened.Count} 個獎勵箱；請驗收獎勵與出口，FSD 已停止並保留現場。", now);
+                    StopResultReview($"100层已确认开启 {_resultOpened.Count} 个奖励箱；请验收奖励与出口，FSD 已停止并保留现场。", now);
                 return;
             }
             _resultChestStarted = now;
         }
         var navigation = _navHelper.Navigate(_resultChest.Position, player.Position, 2.5f);
-        Status = $"100層：前往獎勵箱 {_resultChest.BaseId}";
+        Status = $"100层：前往奖励箱 {_resultChest.BaseId}";
         if (navigation is NavigationState.Failed or NavigationState.StuckGiveUp)
         {
-            StopResultReview("獎勵房導航失敗；請驗收100層地圖。", now);
+            StopResultReview("奖励房导航失败；请验收100层地图。", now);
             return;
         }
         if (navigation != NavigationState.Arrived || now < _resultNextInteract) return;
@@ -177,27 +177,27 @@ internal sealed partial class TerminalRoomController
         }
         if ((now - _resultStarted).TotalSeconds > 60)
         {
-            StopResultReview("100層祭壇導航／完成確認逾時；已保留現場。", now);
+            StopResultReview("100层祭坛导航／完成确认超时；已保留现场。", now);
             return;
         }
         if (altar == null || !altar.IsTargetable)
         {
-            Status = "100層：等待祭壇物件／完成事件";
+            Status = "100层：等待祭坛对象／完成事件";
             return;
         }
         if (_resultAltarInteractedId != 0 && altar.GameObjectId != _resultAltarInteractedId)
         {
-            StopResultReview("100層祭壇身份在互動後改變；已保留現場。", now);
+            StopResultReview("100层祭坛身份在互动后改变；已保留现场。", now);
             return;
         }
         if (Service.Condition[ConditionFlag.OccupiedInEvent] ||
             Service.Condition[ConditionFlag.OccupiedInQuestEvent] ||
             Service.Condition[ConditionFlag.OccupiedInCutSceneEvent]) return;
         var navigation = _navHelper.Navigate(ResolvePassageWalkingPosition(altar.Position), player.Position, 2.5f);
-        context.StatusLine = Status = "100層：前往小型祭壇";
+        context.StatusLine = Status = "100层：前往小型祭坛";
         if (navigation is NavigationState.Failed or NavigationState.StuckGiveUp)
         {
-            StopResultReview("100層祭壇導航失敗；已保留現場。", now);
+            StopResultReview("100层祭坛导航失败；已保留现场。", now);
             return;
         }
         if (navigation != NavigationState.Arrived || now < _resultNextInteract) return;
@@ -231,8 +231,8 @@ internal sealed partial class TerminalRoomController
         if (!_ctx.DutyCompletionObserved) _ctx.MarkDutyCompleted();
         _ctx.TerminalStayRequested = _ctx.StayAfterTerminalReward;
         _ctx.StatusLine = Status = _ctx.TerminalStayRequested
-            ? $"{_ctx.Duty.Floor} 層獎勵已領取，FSD 結束。"
-            : $"{_ctx.Duty.Floor} 層獎勵已領取，準備退本。";
+            ? $"{_ctx.Duty.Floor} 层奖励已领取，FSD 结束。"
+            : $"{_ctx.Duty.Floor} 层奖励已领取，准备退本。";
     }
 
     private void StopResultReview(string message, DateTime now)

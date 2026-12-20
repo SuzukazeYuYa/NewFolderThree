@@ -45,7 +45,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         _verification.Dispose();
         _verification = null;
         if (_context is { } ctx)
-            ctx.StatusLine = "已取消暫停，將繼續原流程。";
+            ctx.StatusLine = "已取消暂停，将继续原流程。";
     }
 
     public string Name => $"{DungeonShortLabel(session.Plan.DungeonId)} {session.Plan.DisplayName} ({(session.Plan.SaveUse == SaveUse.Prepared ? session.Source.Description : $"{session.NextFloor} 層")})";
@@ -76,7 +76,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 ctx.Duty.CurrentFloorKind == DeepDungeonFloorKind.Result;
             bool sameGroup = !_entered || ctx.Duty.Floor >= _entryFloor && ctx.Duty.Floor < _entryFloor + 10;
             if (ctx.Duty.DungeonId != _dungeon.DutyDungeonId || !sameGroup && !resultRoom)
-                error = "重連後所在的副本或層組與中斷時不符，FSD 已停止。";
+                error = "重连后所在的副本或层组与中断时不符，FSD 已停止。";
             return false;
         }
         if (!_entered)
@@ -92,7 +92,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             return false;
         if (session.OwnedSlot >= 0 || session.Source.Pinned != null)
             return true;
-        error = "原副本已結束，無法確認可重新進入的存檔，FSD 已停止。";
+        error = "原副本已结束，无法确认可重新进入的存档，FSD 已停止。";
         return false;
     }
 
@@ -122,12 +122,12 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             _entered = true;
             context.EntryReadyForDuty = true;
             context.TerminalRewardsRequired = _entryFloor + 9 == session.Plan.MaxFloor;
-            context.PreparedSaveDescription = $"現場接續，{continuation.CurrentFloor} 層（{continuation.BlockStartFloor}-{continuation.BlockEndFloor}）";
+            context.PreparedSaveDescription = $"现场接续，{continuation.CurrentFloor} 层（{continuation.BlockStartFloor}-{continuation.BlockEndFloor}）";
             context.StatusLine = continuation.IsResultFloor
-                ? $"現場接續：第 {continuation.CurrentFloor} 層（終局獎勵流程）。"
+                ? $"现场接续：第 {continuation.CurrentFloor} 层（终局奖励流程）。"
                 : continuation.IsTenFloorBoundary
-                ? $"現場接續：第 {continuation.CurrentFloor} 層（十層首領區塊）。"
-                : $"現場接續：第 {continuation.CurrentFloor} 層（{continuation.BlockStartFloor}-{continuation.BlockEndFloor} 層區塊）。";
+                ? $"现场接续：第 {continuation.CurrentFloor} 层（十层首领区块）。"
+                : $"现场接续：第 {continuation.CurrentFloor} 层（{continuation.BlockStartFloor}-{continuation.BlockEndFloor} 层区块）。";
             Service.Log.Info($"[Farming] Attached to current duty: dungeon={continuation.DungeonId}, floor={continuation.CurrentFloor}, block={continuation.BlockStartFloor}-{continuation.BlockEndFloor}, boundary={continuation.IsTenFloorBoundary}");
         }
         else
@@ -161,7 +161,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         bool normalSummit = session.Plan.Mode == FarmingMode.NormalSummit;
         if (normalSummit && ctx.DutyFailureObserved && !session.Plan.RestartSummitAfterFailure)
         {
-            ctx.StatusLine = "攻略失敗；已停用失敗後重新開始。";
+            ctx.StatusLine = "攻略失败；已禁用失败后重新开始。";
             ctx.StatusIsError = true;
             _complete = true;
             return;
@@ -171,7 +171,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         {
             ctx.EntryReadyForDuty = false;
             ctx.Navigator.CancelAll();
-            ctx.StatusLine = "王戰已通關；保留副本現場，未退本、未清理存檔。";
+            ctx.StatusLine = "王战已通关；保留副本现场，未退本、未清理存档。";
             _aborted = true;
             _complete = true;
             Service.Log.Info("[Farming] HoldAfterClear: retaining duty and owned save for exit validation");
@@ -200,13 +200,13 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 }
                 else if (player is not { IsDead: false })
                 {
-                    ctx.StatusLine = "等待角色復活；持續倒下 30 秒後將退本。";
+                    ctx.StatusLine = "等待角色复活；持续倒下 30 秒后将退本。";
                     return;
                 }
             }
             if (ctx.DutyFailureObserved)
             {
-                if (ctx.TryHoldFailedAttempt("攻略失敗")) return;
+                if (ctx.TryHoldFailedAttempt("攻略失败")) return;
                 if (FarmingSessionPolicy.RetriesAfterFailure(session.Plan))
                     _recoverFailure = true;
                 RequestLeave();
@@ -218,7 +218,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 {
                     _aborted = true;
                     ctx.AttemptAborted = true;
-                    ctx.AttemptAbortReason = "已到存檔保護邊界；停止速刷，不計完成輪數。";
+                    ctx.AttemptAbortReason = "已到存档保护边界；停止速刷，不计完成轮数。";
                 }
                 else ctx.HarvestComplete = true;
                 RequestLeave();
@@ -229,8 +229,8 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         if (ctx.TerminalRewardsRequired && ctx.DutyCompletionObserved && !ctx.DutyFailureObserved)
         {
             ctx.StatusLine = ctx.TerminalRoomObserved
-                ? "最終獎勵房尚未完成驗收；FSD 已停止，請檢查終局獎勵紀錄。"
-                : "尚未觀測到最終獎勵房；FSD 已停止並保留現場，請檢查終局物件與獎勵。";
+                ? "最终奖励房尚未完成验收；FSD 已停止，请检查终局奖励记录。"
+                : "尚未观测到最终奖励房；FSD 已停止并保留现场，请检查终局对象与奖励。";
             ctx.StatusIsError = true;
             _complete = true;
             return;
@@ -249,7 +249,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             _retryMovementReady = _summitRetryTiming.ObserveMovementReady(CanMoveAfterExit(), Environment.TickCount64);
             if (!_retryMovementReady)
             {
-                ctx.StatusLine = "已退本，等待角色可移動滿 0.5 秒後重試。";
+                ctx.StatusLine = "已退本，等待角色可移动满 0.5 秒后重试。";
                 return;
             }
         }
@@ -260,7 +260,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         {
             _aborted = true; // Stop the host before it can construct the next entry attempt.
             _complete = true;
-            ctx.StatusLine = $"已通過 {session.Plan.StopAfterFloor} 層；停止並保留存檔，等待驗收。";
+            ctx.StatusLine = $"已通过 {session.Plan.StopAfterFloor} 层；停止并保留存档，等待验收。";
             Service.Log.Info($"[Farming] Progression stop boundary reached: cleared={_entryFloor + 9}, next={_entryFloor + 10}, ownedSlot={session.OwnedSlot}");
             return;
         }
@@ -270,7 +270,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         {
             if (!result.DutyCompleted || result.DutyFailed || result.Aborted || decision.Error.Length > 0)
             {
-                FinishPause(ctx, "本組未正常通關，沒有可續跑的存檔。", error: true);
+                FinishPause(ctx, "本组未正常通关，没有可续跑的存档。", error: true);
                 return;
             }
             if (!decision.CountCycle)
@@ -297,7 +297,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         {
             if (session.OwnedSlot < 0)
             {
-                ctx.StatusLine = "無法識別本任務建立的存檔；停止清理。";
+                ctx.StatusLine = "无法识别本任务建立的存档；停止清理。";
                 ctx.StatusIsError = true;
                 _complete = true;
                 return;
@@ -322,28 +322,28 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         {
             if (session.OwnedSlot is < 0 or > 1)
             {
-                FinishPause(ctx, "無法確認第一個存檔，已停止。", error: true);
+                FinishPause(ctx, "无法确认第一个存档，已停止。", error: true);
                 return;
             }
             session.QueueSecondSave(session.OwnedSlot);
         }
         if (session.PersistPause != null)
         {
-            FinishPause(ctx, "已完成最終層與收尾，任務已停止。");
+            FinishPause(ctx, "已完成最终层与收尾，任务已停止。");
             return;
         }
         if (session.Plan.ContinuesExistingProgress && decision.CountCycle)
-            ctx.StatusLine = "終局已完成；已保留原存檔。";
+            ctx.StatusLine = "终局已完成；已保留原存档。";
         else if (decision.Error.Length > 0)
         {
             ctx.StatusLine = ctx.AttemptAbortReason + decision.Error + " FSD 已停止。";
             ctx.StatusIsError = true;
         }
         else
-            ctx.StatusLine = decision.RecoverFailure && session.Plan.ReusesSave ? $"攻略失敗 {session.Failures} 次；已驗證原準備存檔，準備重入。"
-                : decision.RecoverFailure ? $"攻略失敗 {session.Failures} 次；從第 {session.NextFloor} 層{(decision.DeleteOwnedSave ? "重開" : "續打")}。"
-                : decision.CountCycle ? "本輪完成；存檔收尾已驗證。"
-                : $"本組通關；將接續 {session.NextFloor} 層。";
+            ctx.StatusLine = decision.RecoverFailure && session.Plan.ReusesSave ? $"攻略失败 {session.Failures} 次；已验证原准备存档，准备重入。"
+                : decision.RecoverFailure ? $"攻略失败 {session.Failures} 次；从第 {session.NextFloor} 层{(decision.DeleteOwnedSave ? "重開" : "續打")}。"
+                : decision.CountCycle ? "本轮完成；存档收尾已验证。"
+                : $"本组通关；将接续 {session.NextFloor} 层。";
         Service.Log.Info($"[Farming] mode={session.Plan.Mode}, entry={_entryFloor}, clear={ctx.DutyCompletionObserved}, failure={ctx.DutyFailureObserved}, harvest={ctx.HarvestComplete}, discoveries={ctx.HoardDiscoveries}, aborted={_aborted}, reason={ctx.AttemptAbortReason}, cycle={CountsAsCycle}, next={session.NextFloor}, deleteOwned={decision.DeleteOwnedSave}, source={session.Source.Description}");
         _complete = true;
     }
@@ -352,7 +352,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     {
         if (session.SourceSlot is not { } sourceSlot)
         {
-            FinishPause(ctx, "無法辨認本任務的存檔槽位。", error: true);
+            FinishPause(ctx, "无法辨认本任务的存档槽位。", error: true);
             return;
         }
         if (_verification == null)
@@ -369,7 +369,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             return;
         }
         var error = persist(slot);
-        FinishPause(ctx, error ?? $"已暫停。繼續時從第 {nextFloor} 層開始。", error != null);
+        FinishPause(ctx, error ?? $"已暂停。继续时从第 {nextFloor} 层开始。", error != null);
     }
 
     private void FinishPause(RunContext ctx, string status, bool error = false)
@@ -386,7 +386,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     {
         if (session.ResumeCharacter is { } character && Service.PlayerState.ContentId != character)
         {
-            ctx.StatusLine = "繼續期間角色已變更，請使用暫停時的角色重試。";
+            ctx.StatusLine = "继续期间角色已变更，请使用暂停时的角色重试。";
             ctx.StatusIsError = true;
             return false;
         }
@@ -395,7 +395,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         {
             if (Environment.TickCount64 - _freeSaveSlotStartedAt >= 45_000)
             {
-                ctx.StatusLine = "清理存檔逾時，未繼續入場。";
+                ctx.StatusLine = "清理存档超时，未继续入场。";
                 ctx.StatusIsError = true;
                 return false;
             }
@@ -460,20 +460,20 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             {
                 if (session.ConfirmResume != null)
                 {
-                    ctx.StatusLine = "繼續前須在副本外驗證原存檔。";
+                    ctx.StatusLine = "继续前须在副本外验证原存档。";
                     ctx.StatusIsError = true;
                     return false;
                 }
                 if (ctx.Duty.DungeonId == 3) ctx.AttachedOrthosFloor = ctx.Duty.Floor;
                 BeginDuty(ctx, session.NextFloor);
-                ctx.PreparedSaveDescription = $"原副本接續，存檔 {session.OwnedSlot + 1}，起點 {_entryFloor} 層";
-                ctx.StatusLine = $"原副本接續：第 {ctx.Duty.Floor} 層。";
+                ctx.PreparedSaveDescription = $"原副本接续，存档 {session.OwnedSlot + 1}，起点 {_entryFloor} 层";
+                ctx.StatusLine = $"原副本接续：第 {ctx.Duty.Floor} 层。";
                 Service.Log.Info($"[Farming] Resumed existing duty: floor={ctx.Duty.Floor}, entryFloor={_entryFloor}, ownedSlot={session.OwnedSlot}, holdOnFailure={session.Plan.HoldOnFailure}");
                 return true;
             }
             if (session.Plan.ContinuesExistingProgress && session.SourceSlot == null)
             {
-                ctx.StatusLine = "無法辨認原存檔槽位，請由遊戲介面確認存檔。";
+                ctx.StatusLine = "无法辨认原存档槽位，请由游戏界面确认存档。";
                 ctx.StatusIsError = true;
                 return false;
             }
@@ -498,7 +498,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         {
             if (session.IsPausedSlotProtected?.Invoke(candidate.Index) == true)
             {
-                ctx.StatusLine = $"第 {candidate.Index + 1} 槽是可繼續的暫停存檔，無法自動清理。";
+                ctx.StatusLine = $"第 {candidate.Index + 1} 槽是可继续的暂停存档，无法自动清理。";
                 ctx.StatusIsError = true;
                 return false;
             }
@@ -509,7 +509,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 session.IsPausedSlotProtected?.Invoke(candidate.Index) != true &&
                 SaveSlotReplacementPolicy.IsStillEligible(slots, candidate)
                     ? null
-                    : "存檔列表已變更，已停止自動清理。");
+                    : "存档列表已变更，已停止自动清理。");
             _freeSaveSlot.Prepare(ctx);
             return false;
         }
@@ -518,19 +518,19 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         if (entry.Outcome != EntryOutcome.Entered) return false;
         if (ctx.Duty.DungeonId != _dungeon.DutyDungeonId || ctx.Duty.Floor != entry.Floor)
         {
-            ctx.StatusLine = "入場地宮／樓層與來源不符；請手動退本並檢查存檔。";
+            ctx.StatusLine = "入场深层迷宫／楼层与来源不符；请手动退本并检查存档。";
             ctx.StatusIsError = true;
             return false;
         }
         if (_creatingSave && !session.BindCreatedSave(entry.Slot))
         {
-            ctx.StatusLine = "入場來源未由本任務建立；停止自動化，請手動退本。";
+            ctx.StatusLine = "入场来源未由本任务建立；停止自动化，请手动退本。";
             ctx.StatusIsError = true;
             return false;
         }
         if (session.Plan.ContinuesExistingProgress && session.OwnedSlot < 0 && !session.BindContinuationSave())
         {
-            ctx.StatusLine = "接續存檔未通過槽位驗證；停止自動化，請檢查存檔。";
+            ctx.StatusLine = "接续存档未通过槽位验证；停止自动化，请检查存档。";
             ctx.StatusIsError = true;
             return false;
         }
@@ -592,8 +592,8 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     internal FarmingSession Session => session;
     private static string DungeonShortLabel(uint dungeonId) => dungeonId switch
     {
-        1 => "死宮",
-        2 => "天宮",
+        1 => "死宫",
+        2 => "天宫",
         3 => "EO",
         _ => "PT"
     };

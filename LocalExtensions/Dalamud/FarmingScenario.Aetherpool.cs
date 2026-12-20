@@ -29,11 +29,11 @@ internal sealed partial class FarmingScenario
         if (status == GripCharacterStatus.Ready) return true;
         if (status == GripCharacterStatus.Waiting)
         {
-            ctx.StatusLine = "等待角色載入後繼續聚魔柄流程。";
+            ctx.StatusLine = "等待角色加载后继续聚魔柄流程。";
             return false;
         }
-        ctx.StatusLine = _gripCharacter == 0 ? "聚魔柄任務啟動角色未確認；請重新啟動任務。"
-            : "聚魔柄任務角色已變更；停止自動化。";
+        ctx.StatusLine = _gripCharacter == 0 ? "聚魔柄任务启动角色未确认；请重新启动任务。"
+            : "聚魔柄任务角色已变更；停止自动化。";
         ctx.StatusIsError = true;
         return false;
     }
@@ -54,7 +54,7 @@ internal sealed partial class FarmingScenario
             _gripTracker?.TryGet(dungeon.DungeonId, out var state) != true) return true;
         int reserve = session.Plan.RelicMaterial ? RelicFarmingPolicy.EntryReserve(session.Plan) : dungeon.Reserve;
         if (state.Weapon == null || state.Armor == null || state.Weapon >= reserve && state.Armor >= reserve) return true;
-        ctx.StatusLine = $"聚魔強化不足：武器 +{state.Weapon}／防具 +{state.Armor}；本任務保留值為 {reserve}。";
+        ctx.StatusLine = $"聚魔强化不足：武器 +{state.Weapon}／防具 +{state.Armor}；本任务保留值为 {reserve}。";
         ctx.StatusIsError = true;
         return false;
     }

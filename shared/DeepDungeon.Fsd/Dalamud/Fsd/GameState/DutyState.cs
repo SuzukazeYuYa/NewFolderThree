@@ -51,7 +51,7 @@ namespace DeepDungeon.Fsd.Dalamud.GameState
 
 				if (dd == null)
 				{
-					MarkStateReadFailure("暫未取得深宮副本控制器。");
+					MarkStateReadFailure("暂未取得深宫副本控制器。");
 					return false;
 				}
 
@@ -59,7 +59,7 @@ namespace DeepDungeon.Fsd.Dalamud.GameState
 				byte floor = dd->Floor;
 				if (!isTransporting && dungeonId == 0)
 				{
-					MarkStateReadFailure("深宮副本控制器尚未提供地宮編號。");
+					MarkStateReadFailure("深宫副本控制器尚未提供深层迷宫编号。");
 					return false;
 				}
 				if (!isTransporting &&
@@ -67,7 +67,7 @@ namespace DeepDungeon.Fsd.Dalamud.GameState
 				     DungeonCatalog.TryGetByTerritoryId(Service.ClientState.TerritoryType, out var dungeon) &&
 				     dungeon.DutyDungeonId != dungeonId))
 				{
-					MarkStateReadFailure($"副本控制器資料與目前區域不相容（區域 {Service.ClientState.TerritoryType}、地宮 {dungeonId}、樓層 {floor}）。",
+					MarkStateReadFailure($"副本控制器数据与目前区域不相容（区域 {Service.ClientState.TerritoryType}、深层迷宫 {dungeonId}、楼层 {floor}）。",
 						incompatible: true);
 					return false;
 				}

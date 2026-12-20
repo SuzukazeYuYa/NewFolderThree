@@ -51,7 +51,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 			{
 				if (!npc.IsTargetable || player.IsDead || player.IsCasting)
 				{
-					status = "等待角色與入口 NPC 可互動。";
+					status = "等待角色与入口 NPC 可互动。";
 					return false;
 				}
 
@@ -59,7 +59,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 				var action = EntranceFacingPolicy.Decide(player.Position, player.Rotation, point, out float desired);
 				if (action == EntranceFacingAction.Wait)
 				{
-					status = "等待確認入口 NPC 的方向。";
+					status = "等待确认入口 NPC 的方向。";
 					return false;
 				}
 				if (action == EntranceFacingAction.Turn)
@@ -83,7 +83,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Entry
 						_facingTurnAttempts++;
 						_lastFacingTurnAt = now;
 						// Re-read the live rotation and NPC on the next update before interacting.
-						status = "正在面向入口 NPC，等待確認方向。";
+						status = "正在面向入口 NPC，等待确认方向。";
 						return false;
 					}
 

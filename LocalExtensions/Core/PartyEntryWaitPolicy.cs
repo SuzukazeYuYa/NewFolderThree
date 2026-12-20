@@ -7,8 +7,8 @@ namespace DeepDungeon.Fsd.Core;
 /// </summary>
 public static class PartyEntryWaitPolicy
 {
-    public const string MemberWaitingStatus = "等待隊長參加任務。";
-    public const string LeaderWaitingStatus = "等待隊員準備完畢。";
+    public const string MemberWaitingStatus = "等待队长参加任务。";
+    public const string LeaderWaitingStatus = "等待队员准备完毕。";
 
     /// <summary>多人且不是隊長：不送出入場申請。</summary>
     public static bool WaitsForLeader(int partyMembers, bool selfIsLeader) => partyMembers > 1 && !selfIsLeader;
@@ -34,5 +34,5 @@ public static class PartyEntryWaitPolicy
 
     /// <summary>等待隊友準備時的倒數文案。</summary>
     public static string PartyReadyCountdown(int remainingSeconds) =>
-        $"等待其他玩家準備：{(remainingSeconds < 0 ? 0 : remainingSeconds)}";
+        $"等待其他玩家准备：{(remainingSeconds < 0 ? 0 : remainingSeconds)}";
 }

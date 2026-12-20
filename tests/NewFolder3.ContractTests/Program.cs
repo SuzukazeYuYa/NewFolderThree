@@ -796,8 +796,8 @@ internal static class Program
             "A selected slot is available for first-block pause verification before it is bound by entry.");
         session.CompleteAttempt(new(false, 51, false, false, ""), 0);
         var source = session.PrepareSource();
-        var original = new SaveSlotSnapshot(0, false, 41, "第 41 層", "original") { Enterable = false };
-        var unrelated = new SaveSlotSnapshot(1, false, 51, "第 51 層", "unrelated");
+        var original = new SaveSlotSnapshot(0, false, 41, "第 41 层", "original") { Enterable = false };
+        var unrelated = new SaveSlotSnapshot(1, false, 51, "第 51 层", "unrelated");
         Assert(!source.Observe([original, unrelated], out _, out _),
             "Matching the next floor in the other slot must not take over an unrelated save.");
         var advanced = original with { StartFloor = 51, Enterable = true };
@@ -1350,7 +1350,7 @@ internal static class Program
 
         Assert(AetherpoolExchangePolicy.IsCraftConfirmation("制作正统聚魔柄") &&
                AetherpoolExchangePolicy.IsCraftConfirmation("Synthesize an Orthos aetherpool grip.") &&
-               AetherpoolExchangePolicy.IsCraftConfirmation("「オルト魔器柄」の作成") &&
+               AetherpoolExchangePolicy.IsCraftConfirmation("“オルト魔器柄”の作成") &&
                !AetherpoolExchangePolicy.IsCraftConfirmation("将聚魔柄带出迷宫"),
             "Grip craft prompt matching must accept CHS/TC/EN/JA (including EO Synthesize) and reject forbidden prompts.");
 
@@ -1502,11 +1502,11 @@ internal static class Program
 
         Assert(RecommendedJobPolicy.IsRecommended(3, RecommendedJobPolicy.BlackMageJobId) &&
                !RecommendedJobPolicy.IsRecommended(3, PotdMachinistActionPolicy.MachinistJobId) &&
-               RecommendedJobPolicy.TryGetWarning(3, 31, out var eoWarn) && eoWarn.Contains("黑魔法師"),
+               RecommendedJobPolicy.TryGetWarning(3, 31, out var eoWarn) && eoWarn.Contains("黑魔法师"),
             "Eureka Orthos must recommend Black Mage only.");
         Assert(RecommendedJobPolicy.IsRecommended(4, RecommendedJobPolicy.BlackMageJobId) &&
                RecommendedJobPolicy.IsRecommended(4, PotdMachinistActionPolicy.MachinistJobId) &&
-               RecommendedJobPolicy.TryGetWarning(4, 39, out var ptWarn) && ptWarn.Contains("黑魔法師或機工士"),
+               RecommendedJobPolicy.TryGetWarning(4, 39, out var ptWarn) && ptWarn.Contains("黑魔法师或机工士"),
             "Pilgrim's Traverse must continue recommending Black Mage or Machinist.");
         Assert(RecommendedJobPolicy.IsRecommended(1, 31) && RecommendedJobPolicy.IsRecommended(2, 31),
             "PotD and HoH must not emit soft recommendation popups.");

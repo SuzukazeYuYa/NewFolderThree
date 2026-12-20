@@ -217,9 +217,9 @@ internal sealed class ObjectiveSiteDriver : IDisposable
         if (centers == null)
         {
             _dist = null;
-            return "等待本層可達房間中心齊備。";
+            return "等待本层可达房间中心齐备。";
         }
-        const string missingPath = "等待本層可達房間之間的連接資料。";
+        const string missingPath = "等待本层可达房间之间的连接数据。";
         if (Environment.TickCount64 < _retryRoomPathsAtMs) return missingPath;
         _anchors.Clear();
         _rooms.Clear();
@@ -1043,16 +1043,16 @@ internal sealed class ObjectiveSiteDriver : IDisposable
             !policy.SearchHoard && fact == HoardFact.Revealed && _failedWorkKeys.ContainsKey("banded-hoard");
         // Losing the final legal action is not evidence of an empty floor.
         if (!hoardResolved && fk.HoardProjection.SearchStatus == HoardSearchStatus.Blocked)
-            requiredFailure ??= incompleteBlindSearch ? "部分寶藏候選點探查失敗，無法完成本層搜尋。"
-                : "尚有寶藏工作，但沒有可繼續探查的位置。";
+            requiredFailure ??= incompleteBlindSearch ? "部分宝藏候选点探查失败，无法完成本层搜索。"
+                : "尚有宝藏工作，但没有可继续探查的位置。";
         if (policy.DiscoveryOnly && fk.HoardProjection is { Fact: HoardFact.Unknown, SearchStatus: HoardSearchStatus.Exhausted })
-            requiredFailure ??= "寶藏檢查沒有取得可靠結果。";
+            requiredFailure ??= "宝藏检查没有取得可靠结果。";
 
         // Keep admitted chests on the route while combat runs alongside travel.
         // Only chase actively when there is no useful room work left.
         var useful = requiredSites.Count + selectedCandidates.Count + admittedChests;
         if (!passageOpen && _failedWorkKeys.TryGetValue("quota", out var quotaFailure))
-            requiredFailure ??= $"無法取得清怪房間資料（{quotaFailure.Failure}）。";
+            requiredFailure ??= $"无法取得清怪房间数据（{quotaFailure.Failure}）。";
         if (useful == 0 && (inCombatNow || !passageOpen && deferredChests == 0 && requiredFailure == null))
             produced.Add(new ObjectiveSite(
                 -1, ObjectiveSiteKind.Quota, -1,
@@ -1069,22 +1069,22 @@ internal sealed class ObjectiveSiteDriver : IDisposable
         if (readyForPassage && useful == 0 && passage == null)
         {
             if (searchExhausted)
-                requiredFailure = "已完成地圖標記的出口探查，找不到尚可嘗試的燈籠。";
+                requiredFailure = "已完成地图标记的出口探查，找不到尚可尝试的灯笼。";
             else waiting = WaitFor.Passage;
         }
         else if (waiting == WaitFor.None && fk.HoardProjection.SearchStatus == HoardSearchStatus.Waiting)
             waiting = fk.IntuitionUsePendingThisFloor ? WaitFor.Intuition : WaitFor.Hoard;
 
         if (flatWork.Count == 0 && useful != 0)
-            requiredFailure = "仍有必要工作，但房間路線沒有可執行的目標。";
+            requiredFailure = "仍有必要工作，但房间路线没有可执行的目标。";
         var blockedReason = flatWork.Count != 0 || inCombatNow ? null : requiredFailure ?? (waiting switch
         {
-            WaitFor.SilverHealth => "等待生命值恢復到 85% 以開啟必要銀箱。",
-            WaitFor.Inventory => "等待必要寶箱的庫存空位或可用道具。",
-            WaitFor.Chest => "等待必要寶箱可交互。",
+            WaitFor.SilverHealth => "等待生命值恢复到 85% 以开启必要银箱。",
+            WaitFor.Inventory => "等待必要宝箱的库存空位或可用道具。",
+            WaitFor.Chest => "等待必要宝箱可交互。",
             WaitFor.Passage => DescribePassageBlock(evidence),
-            WaitFor.Intuition => "等待感知道具結果。",
-            WaitFor.Hoard => "等待本層寶藏觀測。",
+            WaitFor.Intuition => "等待感知道具结果。",
+            WaitFor.Hoard => "等待本层宝藏观测。",
             _ => null
         });
         if (blockedReason != _lastBlock)
@@ -1337,13 +1337,13 @@ internal sealed class ObjectiveSiteDriver : IDisposable
 
     private string DescribePassageBlock(FloorObjectEvidenceSnapshot evidence)
     {
-        if (!evidence.Available) return "等待出口物件觀測。";
+        if (!evidence.Available) return "等待出口对象观测。";
         foreach (var (key, failure) in _failedWorkKeys)
             if (failure.Kind is ObjectiveSiteKind.Passage or ObjectiveSiteKind.PassageSearch)
-                return $"出口工作 {key} 未完成（{failure.Failure}），等待燈籠或地形更新。";
+                return $"出口工作 {key} 未完成（{failure.Failure}），等待灯笼或地形更新。";
         return _observedPassageWork.Count > 0
-            ? "已觀測指定出口區域，等待可用燈籠出現。"
-            : "尚未觀測到可用燈籠或出口探查位置。";
+            ? "已观测指定出口区域，等待可用灯笼出现。"
+            : "尚未观测到可用灯笼或出口探查位置。";
     }
 
     private void RejectWorkKey(string key, WorkFailure failure)

@@ -30,7 +30,7 @@ internal sealed partial class FarmingScenario
             if (now >= _nextFailureObservationError)
             {
                 _nextFailureObservationError = now + 5000;
-                Service.Log.Warning($"[LocalExtensions.Failure] 結算觀測暫未完成，等待重試：{error.Message}");
+                Service.Log.Warning($"[LocalExtensions.Failure] 结算观测暂未完成，等待重试：{error.Message}");
             }
             return false;
         }
@@ -64,11 +64,11 @@ internal sealed partial class FarmingScenario
             ctx.Navigator.CancelAll();
             ctx.RecordDiagnostic?.Invoke("local-failure-result-observed", new
             { floor = _lastFailureScopeFloor, territory, entry = _entryFloor, source = "dead-player-and-native-final-results", facts });
-            Service.Log.Info("[LocalExtensions.Failure] 已確認死亡結算；退本後讀取原存檔決定續打或重開。");
+            Service.Log.Info("[LocalExtensions.Failure] 已确认死亡结算；退本后读取原存档决定续打或重开。");
         }
-        if (ctx.TryHoldFailedAttempt("攻略失敗")) return false;
+        if (ctx.TryHoldFailedAttempt("攻略失败")) return false;
         RequestLeave();
-        ctx.StatusLine = "攻略已結算；退出後檢查原存檔，能續打則續打，不能續打才重開。";
+        ctx.StatusLine = "攻略已结算；退出后检查原存档，能续打则续打，不能续打才重开。";
         long now = Environment.TickCount64;
         if (now >= _nextFailureResultClick)
         {

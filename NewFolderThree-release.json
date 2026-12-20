@@ -2,10 +2,10 @@
   {
     "Author": "John Smith",
     "Name": "NewFolderThree",
-    "Punchline": "可以挖寶.",
-    "Description": "Angelways對NewFolder3的魔改版本，請支持原版：https://github.com/transparent-duck/NewFolder3。",
+    "Punchline": "可以挖宝。",
+    "Description": "Angelways 对 NewFolder3 的魔改版本，请支持原版：https://github.com/transparent-duck/NewFolder3。",
     "InternalName": "NewFolderThree",
-    "Changelog": "修復了一系列問題，優化了一系列流程。現已正式支援正統優雷卡。",
+    "Changelog": "界面文案全面简体化；修复了一系列问题，优化了一系列流程。现已正式支持正统优雷卡。",
     "AssemblyVersion": "1.5.4.0",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,

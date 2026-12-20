@@ -111,7 +111,7 @@ public sealed class GripCraftReceipt
             // A +1 gain while our craft request is pending still belongs to this craft.
             if (delta != 1)
             {
-                error = $"背包數量出現無法歸屬本次製作的變動（變化 {delta:+#;-#;0}）。";
+                error = $"背包数量出现无法归属本次制作的变动（变化 {delta:+#;-#;0}）。";
                 return false;
             }
             Pending = false;
@@ -121,7 +121,7 @@ public sealed class GripCraftReceipt
         }
         if (now - _started > TimeSpan.FromSeconds(12))
         {
-            error = "製作結果超時；不重複提交，請確認強化值與背包空間。";
+            error = "制作结果超时；不重复提交，请确认强化值与背包空间。";
             return false;
         }
         return true;

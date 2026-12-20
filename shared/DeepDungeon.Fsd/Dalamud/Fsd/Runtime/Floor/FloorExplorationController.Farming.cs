@@ -35,7 +35,7 @@ internal sealed partial class FloorExplorationController
         CancelActiveMovement();
         Objectives.ClearObjectiveDecision();
         _ctx.RunOptions.Update(o => o.LeaveMode = LeaveMode.Immediate);
-        _status = "本次採集完成；退本並驗證準備存檔。";
+        _status = "本次采集完成；退本并验证准备存档。";
         RecordReplayEvent?.Invoke("floor-work-completed", new { floor = Floor, _ctx.HoardDiscoveries });
     }
 }

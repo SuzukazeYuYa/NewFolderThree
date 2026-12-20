@@ -157,20 +157,20 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
 
     public void DrawSettings()
     {
-        ImGui.TextDisabled("座標 Y 軸偏移");
+        ImGui.TextDisabled("座标 Y 轴偏移");
         float offset = _configuration.MovementYSubtract;
         ImGui.SetNextItemWidth(220);
         if (ImGui.SliderFloat("米##YAxis", ref offset, -15f, 15f, "%.1f"))
             SetOffset(offset);
-        if (ImGui.Button("設定為0")) SetOffset(0f);
+        if (ImGui.Button("设定为0")) SetOffset(0f);
         ImGui.SameLine();
-        if (ImGui.Button("設定為-7")) SetOffset(-7f);
+        if (ImGui.Button("设定为-7")) SetOffset(-7f);
         ImGui.SameLine();
-        if (ImGui.Button("設定為+11")) SetOffset(11f);
+        if (ImGui.Button("设定为+11")) SetOffset(11f);
         ImGui.Spacing();
 
         bool automatic = _configuration.AutoYAxisAdjustment;
-        if (ImGui.Checkbox("於深宮自動設定偏移", ref automatic))
+        if (ImGui.Checkbox("于深宫自动设定偏移", ref automatic))
         {
             _configuration.AutoYAxisAdjustment = automatic;
             _lastPolicyRevision = -1;
@@ -178,7 +178,7 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
         }
         ImGui.BeginDisabled(!automatic);
         bool disableInParty = _configuration.MovementYDisableInParty;
-        if (ImGui.Checkbox("在隊伍內不自動偏移", ref disableInParty))
+        if (ImGui.Checkbox("在队伍内不自动偏移", ref disableInParty))
         {
             _configuration.MovementYDisableInParty = disableInParty;
             _lastPolicyRevision = -1;

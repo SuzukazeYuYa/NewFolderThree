@@ -324,10 +324,10 @@ bool primaryOwnsOperation = true)
         }
         if (_needsPullProtection)
             _status = _ctx.OrthosPull.PotionsBanned
-                ? "禁止使用恢復藥，等待解除或尋找其他怪物"
-                : "尚無低傷害目標，等待強防、白魔、樓層效果解除或其他怪物出現";
+                ? "禁止使用恢复药，等待解除或寻找其他怪物"
+                : "尚无低伤害目标，等待强防、白魔、楼层效果解除或其他怪物出现";
         else if (target == null && reason != EnemyChaseAcquisitionFailure.None)
-            _status = $"等待清怪目標：{reason}";
+            _status = $"等待清怪目标：{reason}";
         return target;
     }
 

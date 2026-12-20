@@ -15,19 +15,19 @@ public sealed partial class FsdApplication
         var farming = _settings.Farming;
 
         bool enabled = farming.AutoAttackBlacklistEnabled;
-        if (ImGui.Checkbox("啟用怪物黑名單##blacklistEnabled", ref enabled))
+        if (ImGui.Checkbox("启用怪物黑名单##blacklistEnabled", ref enabled))
         {
             farming.AutoAttackBlacklistEnabled = enabled;
             _settings.Save();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("名單內的怪沒有仇恨時不選中、不攻擊、也不挑釁拉怪；\n被牠或隊友的戰鬥帶進仇恨後照常還手。首領樓層不受影響。");
+            ImGui.SetTooltip("名单内的怪没有仇恨时不选中、不攻击、也不挑衅拉怪；\n被它或队友的战斗带进仇恨后照常还手。首领楼层不受影响。");
 
         var names = farming.AutoAttackBlacklist ??= new List<string>();
 
         ImGui.Spacing();
         ImGui.SetNextItemWidth(240);
-        ImGui.InputTextWithHint("##blacklistDraft", "輸入怪物名稱後按新增", ref _blacklistDraft, 200);
+        ImGui.InputTextWithHint("##blacklistDraft", "输入怪物名称后按新增", ref _blacklistDraft, 200);
         bool deactivated = ImGui.IsItemDeactivatedAfterEdit();
         bool enterPressed = ImGui.IsKeyPressed(ImGuiKey.Enter) && deactivated;
         ImGui.SameLine();
@@ -53,9 +53,9 @@ public sealed partial class FsdApplication
         ImGui.EndDisabled();
 
         ImGui.Spacing();
-        ImGui.TextDisabled($"名單（{names.Count}）");
+        ImGui.TextDisabled($"名单（{names.Count}）");
         if (names.Count == 0)
-            FsdSection.Hint("名單為空；沒有條目時不會過濾任何怪。");
+            FsdSection.Hint("名单为空；没有条目时不会过滤任何怪。");
 
         int removeAt = -1;
         for (int i = 0; i < names.Count; i++)
@@ -69,7 +69,7 @@ public sealed partial class FsdApplication
             if (ImGui.IsItemDeactivatedAfterEdit()) _settings.Save();
 
             ImGui.SameLine();
-            if (ImGui.Button($"刪除##blacklistRemove{i}")) removeAt = i;
+            if (ImGui.Button($"删除##blacklistRemove{i}")) removeAt = i;
 
             ImGui.PopID();
         }
@@ -86,16 +86,16 @@ public sealed partial class FsdApplication
         bool allResolved = total > 0 && resolved >= total;
         if (total == 0)
         {
-            ImGui.TextColored(BlacklistOkColor, "尚未新增任何名稱");
+            ImGui.TextColored(BlacklistOkColor, "尚未新增任何名称");
         }
         else
         {
             ImGui.TextColored(allResolved ? BlacklistOkColor : BlacklistWarnColor,
                 allResolved
-                    ? $"已匹配全部 {total} 條名稱"
-                    : $"已匹配 {resolved} / {total} 條，其餘名稱在本機資料表找不到（需與遊戲內名稱完全一致）");
+                    ? $"已匹配全部 {total} 条名称"
+                    : $"已匹配 {resolved} / {total} 条，其余名称在本机数据表找不到（需与游戏内名称完全一致）");
         }
 
-        FsdSection.Hint("判定方式：把名稱解析成怪物資料表 ID 後比對，不是即時比字串。若填的名稱對不上，該條不會生效。");
+        FsdSection.Hint("判定方式：把名称解析成怪物数据表 ID 后比对，不是即时比字符串。若填的名称对不上，该条不会生效。");
     }
 }

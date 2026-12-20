@@ -403,7 +403,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 			if (now < _nextTransientWarningAt)
 				return;
 			_nextTransientWarningAt = now + 30_000;
-			Service.Log.Warning($"[RunHost] 忽略本次檔案存取錯誤（已連續 {_transientFailureCount} 次），掛機繼續：{ex.Message}");
+			Service.Log.Warning($"[RunHost] 忽略本次文件存取错误（已连续 {_transientFailureCount} 次），挂机继续：{ex.Message}");
 			_transientFailureCount = 0;
 		}
 
@@ -471,7 +471,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 	private void SetDutyObservationBlock(string error)
 	{
 		string reason = string.IsNullOrWhiteSpace(error) ? "unknown error" : error;
-		string status = $"等待有效的副本觀測：{reason}";
+		string status = $"等待有效的副本观测：{reason}";
         if (_dutyObservationBlock == status) return;
         _dutyObservationBlock = status;
         _context?.RecordDiagnostic?.Invoke("duty-observation-unavailable", new { reason });
@@ -568,7 +568,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 		public int CompletedLoops => _multiLoopDriver?.CompletedLoops ?? 0;
 		public int TargetLoops => _multiLoopDriver?.TargetLoops ?? 0;
 		public bool Infinite => _multiLoopDriver?.InfiniteLoop ?? false;
-        public string CycleUnit => _context?.FarmingPlan?.CycleUnit ?? "採集輪數";
+        public string CycleUnit => _context?.FarmingPlan?.CycleUnit ?? "采集轮数";
         public int FarmingFailures => (_attachedScenario as Scenarios.FarmingScenario)?.Session.Failures ?? 0;
         public int HoardDiscoveries => (_attachedScenario as Scenarios.FarmingScenario)?.Session.Discoveries ?? 0;
         public string PreparedSaveDescription => _context?.PreparedSaveDescription ?? string.Empty;
@@ -803,7 +803,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 				return;
 
             context.MarkDutyFailed();
-            if (context.TryHoldFailedAttempt("攻略失敗"))
+            if (context.TryHoldFailedAttempt("攻略失败"))
             {
                 _floorController.CancelActiveMovement();
                 return;
@@ -817,8 +817,8 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
             {
                 context.RunOptions.Update(o => o.LeaveMode = LeaveMode.Immediate);
                 context.StatusLine = plan.IsProgression && FarmingSessionPolicy.RetriesAfterFailure(plan)
-                    ? $"攻略失敗；退本後從第 {plan.StartFloor} 層重開。"
-                    : "攻略失敗；返回入口。";
+                    ? $"攻略失败；退本后从第 {plan.StartFloor} 层重开。"
+                    : "攻略失败；返回入口。";
                 _floorController.CancelActiveMovement();
                 return;
             }

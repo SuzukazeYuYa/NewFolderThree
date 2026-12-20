@@ -101,7 +101,7 @@ namespace DeepDungeon.Fsd.Dalamud
         {
             if (ProgressionPauseLocked)
             {
-                error = "地宮登頂任務正在等待本組出本後暫停。";
+                error = "深层迷宫登顶任务正在等待本组出本后暂停。";
                 return false;
             }
             var decision = GetOutsideDutyOperationDecision(requestedOperation);

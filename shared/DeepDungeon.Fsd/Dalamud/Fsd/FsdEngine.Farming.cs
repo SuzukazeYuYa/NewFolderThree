@@ -12,23 +12,23 @@ internal partial class FsdEngine
     private string? _farmingError;
     private static readonly Vector4 StatusErrorColor = new(1f, 0.55f, 0.55f, 1f);
     private static readonly Vector4 StatusInfoColor = new(0.45f, 0.9f, 0.55f, 1f);
-    private const string SaveConfirmationTitle = "確認啟動 FSD";
+    private const string SaveConfirmationTitle = "确认启动 FSD";
     private const string SaveConfirmationPopup = SaveConfirmationTitle + "###fsd_save_confirmation";
     private const string ResumableSaveNotice =
-        "當前地宮存在可以自動繼續的存檔，\n請移步「目前可以自動繼續的存檔」標籤頁查看。";
+        "当前深层迷宫存在可以自动继续的存档，\n可先用“继续探索”接着打，或长按下方按钮另开新档。";
     private const string NewSaveWarning =
-        "如果您確定要開啟新的存檔，請長按下方的確認按鈕，\n此操作可能導致你的存檔消失。";
-    private const string ConfirmNewSaveLabel = "確認（長按 5 秒）";
+        "如果您确定要开启新的存档，请长按下方的确认按钮，\n此操作可能导致你的存档消失。";
+    private const string ConfirmNewSaveLabel = "确认（长按 5 秒）";
     private const long SaveConfirmationHoldMs = 5000;
     private (ulong Character, FsdFarmingRequest Request)? _pendingFarmingStart;
     private long? _saveConfirmationHoldStartedAt;
     private int _saveConfirmationHoldFrame;
     private static readonly string[] FarmingModeLabels =
-        ["挖寶藏", "強化／聚魔柄", "寶藏發現成就", "死靈術士（成就）", "普通登頂", "自由探索"];
-    private static readonly string[] ProgressionModeLabels = ["死靈術士（成就）", "普通登頂", "強化／聚魔柄", "自由探索"];
-    private static readonly string[] OrthosModeLabels = [.. ProgressionModeLabels, "挖寶藏"];
-    private static readonly string[] HoardFloorsetLabels = ["21–30 層", "31–40 層"];
-    private static readonly string[] FarmingDungeonLabels = ["朝聖交錯路", "死者宮殿", "天之御柱", "正統優雷卡"];
+        ["挖宝藏", "强化／聚魔柄", "宝藏发现成就", "死灵术士（成就）", "普通登顶", "自由探索"];
+    private static readonly string[] ProgressionModeLabels = ["死灵术士（成就）", "普通登顶", "强化／聚魔柄", "自由探索"];
+    private static readonly string[] OrthosModeLabels = [.. ProgressionModeLabels, "挖宝藏"];
+    private static readonly string[] HoardFloorsetLabels = ["21–30 层", "31–40 层"];
+    private static readonly string[] FarmingDungeonLabels = ["朝圣交错路", "死者宫殿", "天之御柱", "正统优雷卡"];
     private static readonly string[] FullSaveDeletionSlotLabels = ["第 1 槽", "第 2 槽"];
 
     private bool IsOrthosHoard => _configuration.Farming is
@@ -58,7 +58,7 @@ internal partial class FsdEngine
         };
         ImGui.BeginDisabled(running);
         ImGui.SetNextItemWidth(260);
-        if (ImGui.Combo("地宮##fsdDungeon", ref dungeon, FarmingDungeonLabels, FarmingDungeonLabels.Length))
+        if (ImGui.Combo("深层迷宫##fsdDungeon", ref dungeon, FarmingDungeonLabels, FarmingDungeonLabels.Length))
         {
             settings.DungeonId = dungeon switch
             {
@@ -137,15 +137,15 @@ internal partial class FsdEngine
             DrawRelicPresetSelection();
         else if (IsOrthosHoard)
         {
-            ImGui.TextUnformatted("固定層段 21–30 層");
+            ImGui.TextUnformatted("固定层段 21–30 层");
             if (_detailedMapCatalogManager.CurrentCatalog?.ScenarioKey != DetailedMapScenarioCatalog.EurekaOrthos21To30.Key)
-                ImGui.TextDisabled("尚無正統優雷卡詳細地圖，將使用一般探索。");
+                ImGui.TextDisabled("尚无正统优雷卡详细地图，将使用一般探索。");
         }
         else if (effectiveMode == FarmingMode.Hoard)
         {
             int floor = _fsfScenarioIndex;
             ImGui.SetNextItemWidth(180);
-            if (ImGui.Combo("起始層段##fsdFloorset", ref floor, HoardFloorsetLabels, 2))
+            if (ImGui.Combo("起始层段##fsdFloorset", ref floor, HoardFloorsetLabels, 2))
             {
                 _fsfScenarioIndex = floor;
                 _configuration.NecromancerFsdScenarioIndex = floor;
@@ -153,11 +153,11 @@ internal partial class FsdEngine
             }
         }
         else if (preparedStrength)
-            ImGui.TextWrapped("準備1份較多跳層松杜香的 1、11 或 21 層起點存檔");
+            ImGui.TextWrapped("准备1份较多跳层松杜香的 1、11 或 21 层起点存档");
         else if (effectiveMode == FarmingMode.HoardDiscovery)
-            ImGui.TextWrapped("準備1份有至少1個感知寶藏的任意起點層存檔");
+            ImGui.TextWrapped("准备1份有至少1个感知宝藏的任意起点层存档");
         else if (effectiveMode == FarmingMode.NormalSummit)
-            ImGui.TextUnformatted($"第 {FarmingPlan.SummitStartFloor(settings.DungeonId)} 層開始，直到登頂");
+            ImGui.TextUnformatted($"第 {FarmingPlan.SummitStartFloor(settings.DungeonId)} 层开始，直到登顶");
         ImGui.EndDisabled();
         DrawGripExchangeSettings(running, effectiveMode);
         if (FarmingPlan.IsProgressionMode(effectiveMode))
@@ -178,7 +178,7 @@ internal partial class FsdEngine
     private void DrawFarmingOptions()
     {
         ImGui.Separator();
-        ImGui.Text("FSD 選項");
+        ImGui.Text("FSD 选项");
         ImGui.Indent();
         bool running = _ddHost?.FsdActive == true;
         var activePlan = running ? _ddHost?.Context?.FarmingPlan : null;
@@ -198,13 +198,13 @@ internal partial class FsdEngine
         ImGui.BeginDisabled(ProgressionPauseLocked);
         ImGui.BeginDisabled(running);
         bool autoDeleteSave = settings.AutoDeleteSaveWhenFull;
-        if (ImGui.Checkbox("存檔已滿時自動清理", ref autoDeleteSave))
+        if (ImGui.Checkbox("存档已满时自动清理", ref autoDeleteSave))
         {
             settings.AutoDeleteSaveWhenFull = autoDeleteSave;
             _configuration.Save();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("新建存檔時，若兩槽皆有存檔，清理所選槽位後繼續。");
+            ImGui.SetTooltip("新建存档时，若两槽皆有存档，清理所选槽位后继续。");
         ImGui.SameLine();
         ImGui.BeginDisabled(!autoDeleteSave);
         int deletionSlot = settings.FullSaveDeletionSlot is 0 ? 0 : 1;
@@ -222,7 +222,7 @@ internal partial class FsdEngine
         {
             int leaderWait = settings.LeaderPartyWaitSeconds;
             ImGui.SetNextItemWidth(90);
-            if (ImGui.InputInt("出發前等待隊友時間（秒）##leaderPartyWait", ref leaderWait))
+            if (ImGui.InputInt("出发前等待队友时间（秒）##leaderPartyWait", ref leaderWait))
             {
                 if (leaderWait < 0) leaderWait = 0;
                 else if (leaderWait > 120) leaderWait = 120;
@@ -230,38 +230,38 @@ internal partial class FsdEngine
                 _configuration.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("多人組隊時，隊長在啟動後第一次入場前原地等待隊友的時間。0 為關閉；單人模式不生效。");
+                ImGui.SetTooltip("多人组队时，队长在启动后第一次入场前原地等待队友的时间。0 为关闭；单人模式不生效。");
         }
 
         if (mode == FarmingMode.NormalSummit && !free)
         {
             bool restart = activePlan?.RestartSummitAfterFailure ?? settings.RestartSummitAfterFailure;
-            if (ImGui.Checkbox("失敗後重新開始", ref restart))
+            if (ImGui.Checkbox("失败后重新开始", ref restart))
             {
                 settings.RestartSummitAfterFailure = restart;
                 _configuration.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("角色持續倒下 30 秒後退本，退本後可移動滿 0.5 秒才開始重試。");
+                ImGui.SetTooltip("角色持续倒下 30 秒后退本，退本后可移动满 0.5 秒才开始重试。");
         }
         ImGui.EndDisabled();
         ImGui.BeginDisabled(!free && FarmingTargetPolicy.LocksHoard(mode));
-        changed = ImGui.Checkbox("探索埋藏的寶藏", ref hoard);
+        changed = ImGui.Checkbox("探索埋藏的宝藏", ref hoard);
         ImGui.EndDisabled();
         DrawFreeBlindSearchOptions(running, free, hoard);
         ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksGold(mode));
-        changed |= ImGui.Checkbox("開啟金寶箱", ref gold);
+        changed |= ImGui.Checkbox("开启金宝箱", ref gold);
         ImGui.EndDisabled();
         ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksSilverBronze(mode) ||
             relic || mode == FarmingMode.Aetherpool && silver && !bronze);
-        changed |= ImGui.Checkbox("開啟銀寶箱", ref silver);
+        changed |= ImGui.Checkbox("开启银宝箱", ref silver);
         ImGui.EndDisabled();
         ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksSilverBronze(mode) ||
             mode == FarmingMode.Aetherpool && bronze && !silver);
-        changed |= ImGui.Checkbox("開啟銅寶箱", ref bronze);
+        changed |= ImGui.Checkbox("开启铜宝箱", ref bronze);
         ImGui.EndDisabled();
         if (settings.DungeonId == 4 && (relic || mode == FarmingMode.Aetherpool) && ImGui.IsItemHovered())
-            ImGui.SetTooltip("要刷陶片，請勾選銅寶箱。");
+            ImGui.SetTooltip("要刷陶片，请勾选铜宝箱。");
         if (changed)
         {
             if (!continuing)
@@ -277,7 +277,7 @@ internal partial class FsdEngine
         bool aggressiveChestInteraction = free
             ? settings.GetFreeExplorationPreferences().AggressiveChestInteraction
             : _configuration.AggressiveChestInteraction;
-        if (ImGui.Checkbox("我開箱會卡住很久##aggressiveChestInteraction", ref aggressiveChestInteraction))
+        if (ImGui.Checkbox("我开箱会卡住很久##aggressiveChestInteraction", ref aggressiveChestInteraction))
         {
             if (free)
             {
@@ -293,7 +293,7 @@ internal partial class FsdEngine
         {
             ImGui.BeginTooltip();
             ImGui.PushTextWrapPos(ImGui.GetFontSize() * 32f);
-            ImGui.TextUnformatted("啟用該項目會增加開箱的力度, 如幀數較低或戰鬥時很難成功開箱, 請啟用以增加對輸出或其他外掛搶佔成功率. 若沒有遇到這個問題, 請不要啟用");
+            ImGui.TextUnformatted("启用该项目会增加开箱的力度, 如帧数较低或战斗时很难成功开箱, 请启用以增加对输出或其他插件抢占成功率. 若没有遇到这个问题, 请不要启用");
             ImGui.PopTextWrapPos();
             ImGui.EndTooltip();
         }
@@ -301,18 +301,18 @@ internal partial class FsdEngine
         if (settings.DungeonId == 3)
         {
             bool skipStrong = settings.OrthosSkipStrongMonsters;
-            if (ImGui.Checkbox("不主動攻擊強力怪物##orthosSkipStrongMonsters", ref skipStrong))
+            if (ImGui.Checkbox("不主动攻击强力怪物##orthosSkipStrongMonsters", ref skipStrong))
             {
                 settings.OrthosSkipStrongMonsters = skipStrong;
                 _configuration.Save();
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("正統優雷卡非首領樓層：血量超過門檻的怪物沒有仇恨時不選中、不攻擊、也不挑釁拉怪；被牠或隊友的戰鬥帶進仇恨後照常處理。");
+                ImGui.SetTooltip("正统优雷卡非首领楼层：血量超过门槛的怪物没有仇恨时不选中、不攻击、也不挑衅拉怪；被它或队友的战斗带进仇恨后照常处理。");
             ImGui.SameLine();
             ImGui.BeginDisabled(!skipStrong);
             int strongHp = (int)OrthosStrongMobPolicy.NormalizeMaxHp(settings.OrthosStrongMobMaxHp);
             ImGui.SetNextItemWidth(130);
-            if (ImGui.InputInt("血量門檻##orthosStrongMobMaxHp", ref strongHp, 10000, 100000))
+            if (ImGui.InputInt("血量门槛##orthosStrongMobMaxHp", ref strongHp, 10000, 100000))
             {
                 settings.OrthosStrongMobMaxHp = (uint)Math.Clamp(strongHp,
                     (int)OrthosStrongMobPolicy.MinStrongMobMaxHpThreshold,
@@ -321,34 +321,34 @@ internal partial class FsdEngine
             }
             ImGui.EndDisabled();
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("血量超過這個數字才算強力怪，預設 300000。後續樓層若出現血更高的普通小怪，把門檻往上調。");
+                ImGui.SetTooltip("血量超过这个数字才算强力怪，默认 300000。后续楼层若出现血更高的普通小怪，把门槛往上调。");
         }
         bool preferEngaged = settings.PreferEngagedTargets;
-        if (ImGui.Checkbox("優先選中有仇恨的目標##preferEngagedTargets", ref preferEngaged))
+        if (ImGui.Checkbox("优先选中有仇恨的目标##preferEngagedTargets", ref preferEngaged))
         {
             settings.PreferEngagedTargets = preferEngaged;
             _configuration.Save();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("多人組隊：優先選中隊友已經開怪的目標並進攻，而不是另外拉一隻新的；沒有人開怪時照原本邏輯選怪。單人不受影響。");
+            ImGui.SetTooltip("多人组队：优先选中队友已经开怪的目标并进攻，而不是另外拉一只新的；没有人开怪时照原本逻辑选怪。单人不受影响。");
 
         ImGui.Spacing();
         ImGui.BeginDisabled(continuing);
         DrawCycleOptions(preferences, mode);
         if (FarmingPlan.IsProgressionMode(mode) && !free)
-            ImGui.TextWrapped("單輪攻略領取最終層獎勵後會留在副本內。多輪或無限循環會在領獎後退本。");
+            ImGui.TextWrapped("单轮攻略领取最终层奖励后会留在副本内。多轮或无限循环会在领奖后退本。");
         ImGui.EndDisabled();
         ImGui.EndDisabled();
         if (running)
         {
             if (ProgressionPauseLocked && _ddHost is { } active && !string.IsNullOrEmpty(active.CurrentStatus))
                 ImGui.TextWrapped(active.CurrentStatus);
-            ImGui.TextDisabled($"完成循環：{_ddHost!.CompletedLoops}/{(_ddHost.Infinite ? "∞" : _ddHost.TargetLoops)}");
+            ImGui.TextDisabled($"完成循环：{_ddHost!.CompletedLoops}/{(_ddHost.Infinite ? "∞" : _ddHost.TargetLoops)}");
             if ((_ddHost.ActiveFarming?.Session.Plan is { } retryPlan && FarmingSessionPolicy.RetriesAfterFailure(retryPlan)) ||
                 _ddHost.FarmingFailures > 0)
-                ImGui.TextDisabled($"失敗重試：{_ddHost.FarmingFailures}");
+                ImGui.TextDisabled($"失败重试：{_ddHost.FarmingFailures}");
             if (mode == FarmingMode.HoardDiscovery)
-                ImGui.TextDisabled($"寶藏發現：{_ddHost.HoardDiscoveries}");
+                ImGui.TextDisabled($"宝藏发现：{_ddHost.HoardDiscoveries}");
             if (_ddHost.Context?.FarmingPlan?.SaveUse == SaveUse.Prepared)
                 ImGui.TextDisabled(_ddHost.PreparedSaveDescription);
         }
@@ -374,9 +374,9 @@ internal partial class FsdEngine
     {
         bool running = _ddHost?.FsdActive == true;
         bool keep = running ? _ddHost?.Context?.FarmingPlan?.KeepSave == true : preferences.KeepSave;
-        ImGui.Text("結束 FSD...");
+        ImGui.Text("结束 FSD...");
         ImGui.BeginDisabled(running);
-        if (ImGui.Checkbox("保留存檔##fsf_keep", ref keep))
+        if (ImGui.Checkbox("保留存档##fsf_keep", ref keep))
         {
             preferences.KeepSave = keep;
             if (keep)
@@ -388,7 +388,7 @@ internal partial class FsdEngine
         }
         ImGui.EndDisabled();
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("到達目標後保留存檔；設定 2 次時將依序完成兩個存檔槽（雙存檔輪刷）。");
+            ImGui.SetTooltip("到达目标后保留存档；设定 2 次时将依序完成两个存档槽（双存档轮刷）。");
         ImGui.SameLine();
         bool preparedOnly = !_configuration.Farming.RelicMaterial && !_configuration.Farming.FreeExploration &&
             _configuration.Farming.DungeonId == 4 &&
@@ -401,18 +401,18 @@ internal partial class FsdEngine
             infinite = false;
             cycles = preparedOnly ? 1 : TaskContinuationPolicy.RetainedCycles(cycles);
         }
-        bool changed = ImGui.Checkbox("無限循環##fsf_inf", ref infinite);
+        bool changed = ImGui.Checkbox("无限循环##fsf_inf", ref infinite);
         ImGui.SameLine();
         ImGui.EndDisabled();
         ImGui.BeginDisabled(infinite || keep && (running || preparedOnly));
         ImGui.SetNextItemWidth(90);
-        changed |= ImGui.InputInt("循環次數##fsf_loops", ref cycles);
+        changed |= ImGui.InputInt("循环次数##fsf_loops", ref cycles);
         ImGui.EndDisabled();
         if (mode != FarmingMode.NormalSummit && !keep)
         {
             ImGui.SameLine();
             bool retry = _ddHost?.ActiveFarming?.Session.Plan.ContinueOnFailure ?? preferences.ContinueOnFailure;
-            if (ImGui.Checkbox("失敗後繼續##fsf_retry_fail", ref retry))
+            if (ImGui.Checkbox("失败后继续##fsf_retry_fail", ref retry))
             {
                 preferences.ContinueOnFailure = retry;
                 if (_ddHost?.ActiveFarming is { } active)
@@ -432,7 +432,7 @@ internal partial class FsdEngine
             _ddHost?.SetCycleTargets(cycles, infinite);
         }
         if (keep && !preparedOnly)
-            ImGui.TextWrapped("1 次保留目前存檔；2 次依序完成兩個存檔。另一檔已達標就結束，團滅且無法進入才刪除該檔重建。");
+            ImGui.TextWrapped("1 次保留目前存档；2 次依序完成两个存档。另一档已达标就结束，团灭且无法进入才删除该档重建。");
     }
 
     public FsdControlResult StartSelectedFarming(FsdStartRequest request)
@@ -441,16 +441,16 @@ internal partial class FsdEngine
         {
             if (request.StopAfterFloor.HasValue || request.DiagnosticStartFloor.HasValue || request.ResumeSlot.HasValue ||
                 request.Scenario == FsdStartScenario.ControlledSurvey)
-                return new(false, "單 99 王戰沒有十層組起點或存檔槽位。");
+                return new(false, "单 99 王战没有十层组起点或存档槽位。");
             if (_dutyState is not { IsInDuty: true, IsTransitioning: false, DungeonId: 4, Floor: 99, PassageOpen: false } ||
                 Service.LocalPlayer is not { IsDead: false })
-                return new(false, "等待已載入且尚未結束的單 99 王戰。");
+                return new(false, "等待已加载且尚未结束的单 99 王战。");
             if (!TryStartOutsideDutyFsd(() => new StandalonePt99Scenario(), 1, false, null, out var standaloneError))
                 return new(false, standaloneError);
             return new(true, Scenario: StandalonePt99Scenario.Title);
         }
         if (request.Scenario == FsdStartScenario.ControlledSurvey)
-            return new FsdControlResult(false, "妖宮受控採集已移除。");
+            return new FsdControlResult(false, "妖宫受控采集已移除。");
         var settings = _configuration.Farming;
         uint dungeonId = settings.DungeonId is 1 or 2 or 3 ? settings.DungeonId : 4u;
         if (settings.RelicMaterial) return StartRelicFarming(request, dungeonId);
@@ -689,7 +689,7 @@ internal partial class FsdEngine
         }
         catch (Exception ex)
         {
-            _farmingError = "啟動 FSD 時發生錯誤，請檢查日誌。";
+            _farmingError = "启动 FSD 时发生错误，请检查日志。";
             Service.Log.Error($"[Necromancer] FSD start failed: {ex}");
         }
     }
@@ -700,7 +700,7 @@ internal partial class FsdEngine
         if (mode == FarmingMode.DeepProgression && dungeonId is 1 or 2 &&
             Service.LocalPlayer?.ClassJob.RowId is not (23 or 31 or 38))
         {
-            error = "死宮／天宮死靈術士（成就）模式僅支援機工士、吟遊詩人、舞者。請切換職業後再啟動。";
+            error = "死宫／天宫死灵术士（成就）模式仅支持机工士、吟游诗人、舞者。请切换职业后再启动。";
             return false;
         }
         var (hoard, gold, silver, bronze) = targets;
@@ -713,7 +713,7 @@ internal partial class FsdEngine
         if (stopAfterFloor.HasValue && (!FarmingPlan.IsProgressionMode(mode) ||
             stopAfterFloor.Value < startFloor + 9 || stopAfterFloor.Value > maxFloor || stopAfterFloor.Value % 10 != 0))
         {
-            error = $"停止層數只支援深層攻略模式，且必須為 10 至 {maxFloor} 的十層邊界。";
+            error = $"停止层数只支持深层攻略模式，且必须为 10 至 {maxFloor} 的十层边界。";
             return false;
         }
         if (!FarmingPlan.TryCreate(mode, saveUse, startFloor, cycles, infinite, hoard, gold, silver, bronze,
@@ -722,7 +722,7 @@ internal partial class FsdEngine
             (!stopAfterFloor.HasValue && (!diagnosticStartFloor.HasValue || resumeSlot.HasValue && !holdOnFailure)) ||
             (resumeSlot.HasValue && (resumeSlot.Value < 0 || !diagnosticStartFloor.HasValue))))
         {
-            error = "保留現場須指定深層測試起點或停止層；續用槽位須指定起點，並設定停止層或保留失敗現場。";
+            error = "保留现场须指定深层测试起点或停止层；续用槽位须指定起点，并设定停止层或保留失败现场。";
             return false;
         }
         bool validDiagnosticStart = dungeonId switch
@@ -736,7 +736,7 @@ internal partial class FsdEngine
                 : !validDiagnosticStart) ||
             stopAfterFloor is { } endFloor && endFloor < checkpoint + 9))
         {
-            error = "新建測試起點與地宮設定不符；指定續用槽位須為十層組起點，且停止層數如有指定須為組末或之後。";
+            error = "新建测试起点与深层迷宫设定不符；指定续用槽位须为十层组起点，且停止层数如有指定须为组末或之后。";
             return false;
         }
         plan = plan! with { StopAfterFloor = stopAfterFloor, StartFloor = diagnosticStartFloor ?? plan.StartFloor,
@@ -748,7 +748,7 @@ internal partial class FsdEngine
             duty.IsTransitioning || duty.DungeonId != dungeonId ||
             duty.Floor < plan.StartFloor || duty.Floor >= plan.StartFloor + 10))
         {
-            error = "原副本接續只支援保留現場的測試，須指定來源槽位與目前所在層段起點。";
+            error = "原副本接续只支持保留现场的测试，须指定来源槽位与目前所在层段起点。";
             return false;
         }
         plan = TaskContinuationPolicy.WithRetention(ConfigureGripExchange(plan), request.KeepSave);

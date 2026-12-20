@@ -486,7 +486,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
             {
                 CancelActiveMovement();
                 _ctx!.StatusIsError = true;
-                _ctx.StatusLine = _status = "無法取得樓層物件觀測，已停止並保留副本。";
+                _ctx.StatusLine = _status = "无法取得楼层对象观测，已停止并保留副本。";
                 return false;
             }
             runtime.Objectives.ClearObjectiveDecision();

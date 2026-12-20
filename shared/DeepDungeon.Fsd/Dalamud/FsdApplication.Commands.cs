@@ -56,7 +56,7 @@ public sealed partial class FsdApplication
                 case "start":
                     if (args.Length > 1)
                     {
-                        const string error = "如果需要繼續存檔功能，請移步『目前可以自動繼續的存檔』標籤頁。";
+                        const string error = "如果需要继续存档功能，请移步‘目前可以自动继续的存档’标签页。";
                         Service.Chat.PrintError(error);
                         result = new { ok = false, error };
                     }
@@ -73,13 +73,13 @@ public sealed partial class FsdApplication
                     result = Stop();
                     break;
                 case "terrain-capture":
-                    result = (Map.FloorMapSource.Live ?? throw new InvalidOperationException("此構建僅使用內建底圖。"))
+                    result = (Map.FloorMapSource.Live ?? throw new InvalidOperationException("此构建仅使用内建底图。"))
                         .Configure(ReadCommandOptions(args, null, "compiler", "sqpack", "output", "enabled"));
                     break;
                 case "terrain-export":
                 {
                     ReadCommandOptions(args, null);
-                    var live = Map.FloorMapSource.Live ?? throw new InvalidOperationException("此構建僅使用內建底圖。");
+                    var live = Map.FloorMapSource.Live ?? throw new InvalidOperationException("此构建仅使用内建底图。");
                     live.UpdateExportStatus();
                     if (!live.Exporting) live.Export();
                     result = new { ok = true, status = live.ExportStatus };

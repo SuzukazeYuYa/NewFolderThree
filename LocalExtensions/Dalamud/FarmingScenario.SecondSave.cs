@@ -28,27 +28,27 @@ internal sealed partial class FarmingScenario
         }
         if (_secondCharacter != Service.PlayerState.ContentId || _secondJob != Service.LocalPlayer?.ClassJob.RowId)
         {
-            FinishPause(ctx, "角色或職業變更，停止切換存檔。", error: true);
+            FinishPause(ctx, "角色或职业变更，停止切换存档。", error: true);
             return false;
         }
         var result = _secondReader.Update();
         if (result.Outcome == EntryOutcome.Pending) return false;
         if (result.Outcome != EntryOutcome.SourceVerified || _secondSource?.Pinned is not { } slot)
         {
-            FinishPause(ctx, "無法核對另一存檔，已停止。", error: true);
+            FinishPause(ctx, "无法核对另一存档，已停止。", error: true);
             return false;
         }
         var action = SecondSavePolicy.Decide(session.Plan, slot, out int start);
         if (action == SecondSaveAction.Stop)
         {
-            FinishPause(ctx, "另一存檔狀態無法確認，已保檔停止。", error: true);
+            FinishPause(ctx, "另一存档状态无法确认，已保档停止。", error: true);
             return false;
         }
         if (action == SecondSaveAction.Complete)
         {
             _secondAlreadyComplete = CountsAsCycle = _complete = true;
             _stopAfterAttempt = true;
-            ctx.StatusLine = $"存檔 {index + 1} 已達目標，兩檔完成。";
+            ctx.StatusLine = $"存档 {index + 1} 已达目标，两档完成。";
             return false;
         }
         if (action == SecondSaveAction.Rebuild)
@@ -57,7 +57,7 @@ internal sealed partial class FarmingScenario
             {
                 _secondDelete = new(_dungeon, index, rows =>
                     SecondSavePolicy.CanRebuild(session.Plan, slot, rows)
-                        ? null : "團滅存檔內容已變更，停止刪除。");
+                        ? null : "团灭存档内容已变更，停止删除。");
                 _secondDelete.Prepare(ctx);
             }
             if (!_secondDelete.Update(framework) || ctx.StatusIsError) return false;

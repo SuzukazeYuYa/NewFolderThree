@@ -37,7 +37,7 @@ internal partial class FsdEngine
         {
             ImGui.TableSetupColumn("##Name", ImGuiTableColumnFlags.WidthStretch, 1);
             ImGui.TableSetupColumn("##Provider", ImGuiTableColumnFlags.WidthStretch, 1.4f);
-            ImGui.TableSetupColumn("##Status", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("未安裝").X);
+            ImGui.TableSetupColumn("##Status", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("未安装").X);
             DrawCompanionRow("Palantir", "", _palantirInstalled);
             ImGui.EndTable();
         }
@@ -45,7 +45,7 @@ internal partial class FsdEngine
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
-        ImGui.Text("恢復藥");
+        ImGui.Text("恢复药");
         if (ImGui.BeginTable("##FsdRecoveryPotions", 2, ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp))
         {
             ImGui.TableSetupColumn("##Potion", ImGuiTableColumnFlags.WidthStretch);
@@ -82,7 +82,7 @@ internal partial class FsdEngine
         ImGui.TextUnformatted(provider);
         ImGui.TableSetColumnIndex(2);
         if (installed.HasValue)
-            ImGui.TextColored(installed.Value ? new Vector4(0.45f, 0.85f, 0.6f, 1) : new Vector4(0.95f, 0.45f, 0.45f, 1), installed.Value ? "已安裝" : "未安裝");
+            ImGui.TextColored(installed.Value ? new Vector4(0.45f, 0.85f, 0.6f, 1) : new Vector4(0.95f, 0.45f, 0.45f, 1), installed.Value ? "已安装" : "未安装");
         else
             ImGui.TextUnformatted("-");
     }

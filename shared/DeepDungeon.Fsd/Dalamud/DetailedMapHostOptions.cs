@@ -7,7 +7,7 @@ namespace DeepDungeon.Fsd.Dalamud;
 public sealed class DetailedMapHostOptions
 {
     public const string NoOnlineCatalogServiceMessage =
-        "此構建未配置詳細地圖服務。";
+        "此构建未配置详细地图服务。";
 
     public DetailedMapHostOptions(
         Uri? catalogBaseUri,

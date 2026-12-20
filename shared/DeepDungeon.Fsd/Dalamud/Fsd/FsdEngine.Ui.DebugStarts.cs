@@ -11,14 +11,14 @@ internal partial class FsdEngine
 
     private void DrawPilgrimsDebugStarts()
     {
-        ImGui.Text("朝聖交錯路測試起點");
-        ImGui.TextWrapped("從指定樓層建立新存檔並挑戰至 100 層。請在入口 NPC 附近使用，並準備空的存檔槽位。");
+        ImGui.Text("朝圣交错路测试起点");
+        ImGui.TextWrapped("从指定楼层建立新存档并挑战至 100 层。请在入口 NPC 附近使用，并准备空的存档槽位。");
         bool startDisabled = _ddHost?.FsdActive == true || DeepDungeonHelper.IsInDeepDungeon();
         ImGui.BeginDisabled(startDisabled);
         foreach (var floor in PilgrimsDebugStartFloors)
         {
             if (floor != 1) ImGui.SameLine();
-            if (ImGui.Button($"從第 {floor} 層開始##pt_debug_start_{floor}"))
+            if (ImGui.Button($"从第 {floor} 层开始##pt_debug_start_{floor}"))
             {
                 // Keep normal challenge runs starting at one; these buttons use
                 // the existing run-only diagnostic checkpoint route.
@@ -29,8 +29,8 @@ internal partial class FsdEngine
                 ConfirmPilgrimsJob(request.DungeonId, () =>
                 {
                     _debugStartNotice = TryStartFarming(request, out var error)
-                        ? $"已啟動死靈術士模式，從第 {floor} 層挑戰至 100 層。"
-                        : $"啟動失敗：{error}";
+                        ? $"已启动死灵术士模式，从第 {floor} 层挑战至 100 层。"
+                        : $"启动失败：{error}";
                 }, DebugJobPopup, ref _pendingDebugJob);
             }
         }

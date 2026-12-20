@@ -82,7 +82,7 @@ internal static unsafe class EntryUiReader
                         string target = text.FloorLabel(floor);
                         choice = EntryMenuChoice.FindUnique(labels, target);
                         if (choice >= 0) kind = EntryUiKind.FloorChoice;
-                        else detail = "指定起始層選項不存在或不唯一。";
+                        else detail = "指定起始层选项不存在或不唯一。";
                     }
                     break;
                 case "Talk":

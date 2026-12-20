@@ -55,12 +55,12 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         {
             Suspend();
             _startedAt = now;
-            context.StatusLine = "其他副本或排隊中，等待可前往地宮入口。";
+            context.StatusLine = "其他副本或排队中，等待可前往深层迷宫入口。";
             ReportDutyBindWait(now);
             return false;
         }
         if (now - _startedAt >= TravelTimeoutMs)
-            return Fail("前往入口逾時。");
+            return Fail("前往入口超时。");
 
         if (Service.LocalPlayer is not { } player || DutyState.IsClientTransitioning)
         {
@@ -89,7 +89,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             Service.Log.Info($"[DungeonTravel] Arrived in entrance zone after relay teleport: dungeon={dungeon.DungeonId}, territory={Service.ClientState.TerritoryType}, position={player.Position}");
             ResetRelayState();
             Suspend();
-            context.StatusLine = "已傳送至入口區域，等待角色可移動滿 0.5 秒。";
+            context.StatusLine = "已传送至入口区域，等待角色可移动满 0.5 秒。";
             return false;
         }
 
@@ -114,7 +114,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         if (!CanTravel() || (atEntrance || !mounted) && condition[ConditionFlag.Jumping])
         {
             Suspend();
-            context.StatusLine = "等待角色可移動。";
+            context.StatusLine = "等待角色可移动。";
             return false;
         }
 
@@ -126,7 +126,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         {
             _navigation.Cancel();
             ReleaseDirectWalk();
-            context.StatusLine = "已到達入口，正在下坐騎。";
+            context.StatusLine = "已到达入口，正在下坐骑。";
             if (now >= _nextActionAt)
             {
                 _nextActionAt = now + ActionRetryMs;
@@ -141,7 +141,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             if (mounted)
             {
                 ReleaseDirectWalk();
-                context.StatusLine = "正在下坐騎以前往入口 NPC。";
+                context.StatusLine = "正在下坐骑以前往入口 NPC。";
                 if (now >= _nextActionAt)
                 {
                     _nextActionAt = now + ActionRetryMs;
@@ -160,16 +160,16 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             if (entranceNpc is not { IsTargetable: true } && EntranceApproachRange.HasArrived(player.Position, walkTarget))
             {
                 ReleaseDirectWalk();
-                context.StatusLine = "已到達入口座標，等待可互動的 NPC。";
+                context.StatusLine = "已到达入口座标，等待可互动的 NPC。";
                 return false;
             }
-            DriveDirectWalk(walkTarget, "前往地宮入口 NPC（小於 1m）");
+            DriveDirectWalk(walkTarget, "前往深层迷宫入口 NPC（小于 1m）");
             return false;
         }
 
         if (!VNav.NavmeshReady())
         {
-            context.StatusLine = "等待地宮入口導航網格。";
+            context.StatusLine = "等待深层迷宫入口导航网格。";
             return false;
         }
 
@@ -181,7 +181,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         {
             _navigation.Cancel();
             ReleaseDirectWalk();
-            context.StatusLine = "正在使用隨機坐騎。";
+            context.StatusLine = "正在使用随机坐骑。";
             if (now >= _nextActionAt)
             {
                 _nextActionAt = now + ActionRetryMs;
@@ -198,11 +198,11 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         var navTarget = entranceNpc is { IsTargetable: true } ? entranceNpc.Position : dungeon.EntrancePosition;
         var navRange = entranceNpc is { IsTargetable: true } ? NpcInteractionGuard.InteractionRange : EntranceApproachRange;
         var state = _navigation.Navigate(navTarget, player.Position, navRange);
-        context.StatusLine = $"前往地宮入口：{state}";
+        context.StatusLine = $"前往深层迷宫入口：{state}";
         if (state == NavigationState.StuckGiveUp)
-            return Fail($"無法抵達入口座標 {navTarget}。");
+            return Fail($"无法抵达入口座标 {navTarget}。");
         if (state == NavigationState.Arrived)
-            context.StatusLine = "已到達入口座標，等待可互動的 NPC。";
+            context.StatusLine = "已到达入口座标，等待可互动的 NPC。";
         return false;
     }
 
@@ -222,14 +222,14 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         if (!CanTravel() || (atRelay || !mounted) && condition[ConditionFlag.Jumping])
         {
             Suspend();
-            context.StatusLine = "等待角色可移動。";
+            context.StatusLine = "等待角色可移动。";
             return false;
         }
 
         _movableSince ??= now;
         if (now - _movableSince.Value < MovementReadyDelayMs)
         {
-            context.StatusLine = "等待角色可移動滿 0.5 秒後前往傳送 NPC。";
+            context.StatusLine = "等待角色可移动满 0.5 秒后前往传送 NPC。";
             return false;
         }
 
@@ -239,7 +239,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             ReleaseDirectWalk();
             if (mounted || condition.IsCasting || condition[ConditionFlag.Mounting])
             {
-                context.StatusLine = "已到達傳送 NPC 座標，正在下坐騎。";
+                context.StatusLine = "已到达传送 NPC 座标，正在下坐骑。";
                 if (now >= _nextActionAt)
                 {
                     _nextActionAt = now + ActionRetryMs;
@@ -249,7 +249,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             }
             if (now < _nextActionAt)
                 return false;
-            if (NpcInteractionGuard.TryInteract(dungeon.RelayNpcDataId, "前往八劍士前庭", out string interactStatus))
+            if (NpcInteractionGuard.TryInteract(dungeon.RelayNpcDataId, "前往八剑士前庭", out string interactStatus))
             {
                 _relayDialogActive = true;
                 _relayInteractedAt = now;
@@ -272,7 +272,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             if (mounted)
             {
                 ReleaseDirectWalk();
-                context.StatusLine = "接近傳送 NPC，正在下坐騎。";
+                context.StatusLine = "接近传送 NPC，正在下坐骑。";
                 if (now >= _nextActionAt)
                 {
                     _nextActionAt = now + ActionRetryMs;
@@ -286,16 +286,16 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             if (relayNpc is not { IsTargetable: true } && EntranceApproachRange.HasArrived(playerPos, walkTarget))
             {
                 ReleaseDirectWalk();
-                context.StatusLine = "已到達傳送 NPC 座標，等待可互動的 NPC。";
+                context.StatusLine = "已到达传送 NPC 座标，等待可互动的 NPC。";
                 return false;
             }
-            DriveDirectWalk(walkTarget, "精準前往傳送 NPC（小於 1m）");
+            DriveDirectWalk(walkTarget, "精准前往传送 NPC（小于 1m）");
             return false;
         }
 
         if (!VNav.NavmeshReady())
         {
-            context.StatusLine = "等待摩杜納導航網格。";
+            context.StatusLine = "等待摩杜纳导航网格。";
             return false;
         }
 
@@ -306,7 +306,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         {
             _navigation.Cancel();
             ReleaseDirectWalk();
-            context.StatusLine = "正在使用隨機坐騎。";
+            context.StatusLine = "正在使用随机坐骑。";
             if (now >= _nextActionAt)
             {
                 _nextActionAt = now + ActionRetryMs;
@@ -321,7 +321,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             Service.Log.Info($"[DungeonTravel] Relay route: dungeon={dungeon.DungeonId}, territory={dungeon.TerritoryIdOutside}, relay={dungeon.RelayPosition}, npc={dungeon.RelayNpcDataId}");
         }
         var state = _navigation.Navigate(dungeon.RelayPosition, playerPos, 1.5f);
-        context.StatusLine = $"前往傳送 NPC：{state}";
+        context.StatusLine = $"前往传送 NPC：{state}";
         if (state is NavigationState.Arrived or NavigationState.Failed or NavigationState.StuckGiveUp)
         {
             _navigation.Cancel();
@@ -350,7 +350,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
                 {
                     _relayConfirmedAt = now;
                     _nextActionAt = now + 500;
-                    context.StatusLine = "已透過事件確認前往八劍士前庭，等待傳送。";
+                    context.StatusLine = "已通过事件确认前往八剑士前庭，等待传送。";
                     Service.Log.Info("[DungeonTravel] Confirmed relay SelectYesno via native ButtonClick event.");
                 }
                 return false;
@@ -361,7 +361,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
                 if (DispatchTalkClickEvent(talk))
                 {
                     _nextActionAt = now + RelayDialogStepDelayMs;
-                    context.StatusLine = "正在透過事件推進傳送 NPC 對話。";
+                    context.StatusLine = "正在通过事件推进传送 NPC 对话。";
                 }
                 return false;
             }
@@ -370,8 +370,8 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         if (_relayConfirmedAt is { } confirmedAt)
         {
             if (now - confirmedAt >= TeleportTimeoutMs)
-                return Fail("傳送至八劍士前庭逾時。");
-            context.StatusLine = "等待傳送至八劍士前庭。";
+                return Fail("传送至八剑士前庭超时。");
+            context.StatusLine = "等待传送至八剑士前庭。";
             return false;
         }
 
@@ -460,10 +460,10 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
 
     private unsafe bool UpdateTeleport(long now)
     {
-        context.StatusLine = "等待傳送至地宮入口地圖。";
+        context.StatusLine = "等待传送至深层迷宫入口地图。";
         if (_teleportRequestedAt is { } requestedAt)
             return now - requestedAt >= TeleportTimeoutMs
-                ? Fail($"傳送後未到達地圖 {dungeon.TerritoryIdOutside}。")
+                ? Fail($"传送后未到达地图 {dungeon.TerritoryIdOutside}。")
                 : false;
 
         if (now < _nextActionAt || !CanTravel())
@@ -485,7 +485,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             }
             return false;
         }
-        return Fail($"尚未解鎖入口以太之光 {dungeon.AetheryteId}。");
+        return Fail($"尚未解锁入口以太之光 {dungeon.AetheryteId}。");
     }
 
     private static bool CanTravel()
@@ -514,7 +514,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
         if (now < _nextDutyBindWarnAt)
             return;
         _nextDutyBindWarnAt = now + 30_000;
-        Service.Log.Warning("[DungeonTravel] 其他副本或排隊中，等待可前往地宮入口（不停止 FSD）。");
+        Service.Log.Warning("[DungeonTravel] 其他副本或排队中，等待可前往深层迷宫入口（不停止 FSD）。");
     }
 
     private bool Fail(string status)

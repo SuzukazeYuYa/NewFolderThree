@@ -57,7 +57,7 @@ internal sealed class FloorMap
         // The client can expose the floor before its room bank is initialized.
         if (key.Layout < 0)
         {
-            Error = "等待客戶端提供樓層版型…";
+            Error = "等待客户端提供楼层版型…";
             return null;
         }
         if (key == cachedKey)
@@ -136,7 +136,7 @@ internal sealed class FloorMap
 
     private static void ReportError(FloorMapKey key, string detail)
     {
-        var status = $"地宮 {key.Dungeon}、第 {key.Set} 組、區域 {key.Territory}、版型 {key.Layout}：{detail}";
+        var status = $"深层迷宫 {key.Dungeon}、第 {key.Set} 组、区域 {key.Territory}、版型 {key.Layout}：{detail}";
         if (key != failedKey || status != failedReadError) Service.Log.Error(status);
         Error = status;
     }
@@ -166,25 +166,25 @@ internal sealed class FloorMap
         var count = reader.ReadInt32();
         if (Width <= 0 || Height <= 0 || !float.IsFinite(Origin.X) || !float.IsFinite(Origin.Z) ||
             !float.IsFinite(PixelSize) || PixelSize <= 0 || count < 0 || count > Centers.Length)
-            throw new InvalidDataException("底圖的尺寸或房間資料無效。");
+            throw new InvalidDataException("底图的尺寸或房间数据无效。");
         for (int i = 0; i < count; i++)
         {
             int cell = reader.ReadInt32();
             if ((uint)cell >= Centers.Length || Centers[cell].HasValue)
-                throw new InvalidDataException("底圖的房間索引無效。");
+                throw new InvalidDataException("底图的房间索引无效。");
             var center = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
             if (!float.IsFinite(center.X) || !float.IsFinite(center.Y) || !float.IsFinite(center.Z))
-                throw new InvalidDataException("底圖的房間座標無效。");
+                throw new InvalidDataException("底图的房间座标无效。");
             Centers[cell] = center;
         }
         int doorCount = reader.ReadInt32();
-        if (doorCount < 0) throw new InvalidDataException("底圖的門數量無效。");
+        if (doorCount < 0) throw new InvalidDataException("底图的门数量无效。");
         var doors = new List<Door>(Math.Min(doorCount, Centers.Length * 4));
         for (int i = 0; i < doorCount; i++)
         {
             int cell = reader.ReadInt32(), connection = reader.ReadInt32();
             if ((uint)cell >= Centers.Length || connection is not (1 or 2 or 4 or 8))
-                throw new InvalidDataException("底圖的門索引或方向無效。");
+                throw new InvalidDataException("底图的门索引或方向无效。");
             var m = Matrix4x4.Identity;
             m.M11 = reader.ReadSingle(); m.M13 = reader.ReadSingle();
             m.M21 = reader.ReadSingle(); m.M23 = reader.ReadSingle();
@@ -195,10 +195,10 @@ internal sealed class FloorMap
         Doors = doors.ToArray();
         RowBytes = (int)(((Width + 31L) / 32) * 4);
         long byteCount = (long)RowBytes * Height;
-        if (byteCount > Array.MaxLength) throw new InvalidDataException("底圖點陣尺寸超出可讀範圍。");
+        if (byteCount > Array.MaxLength) throw new InvalidDataException("底图点阵尺寸超出可读范围。");
         var centers = new byte[(int)byteCount];
         reader.BaseStream.ReadExactly(centers);
-        if (reader.BaseStream.ReadByte() != -1) throw new InvalidDataException("底圖含有未預期的資料。");
+        if (reader.BaseStream.ReadByte() != -1) throw new InvalidDataException("底图含有未预期的数据。");
         Bits = centers;
         Source = source;
         SourcePixelSize = PixelSize;

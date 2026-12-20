@@ -66,8 +66,8 @@ internal sealed partial class FloorExplorationController
             float health = wait == WaitFor.SilverHealth ? player.CurrentHp / (float)Math.Max(1u, player.MaxHp) : 0;
             if (_wait.Reason != wait || health > _wait.BestHealth) _wait = (wait, 0, health);
             if (wait != WaitFor.None && _wait.Seconds < 30) return false;
-            reason = wait == WaitFor.None ? $"沒有可執行的工作或可等待的條件。{driver.Status}"
-                : $"{driver.Status} 此條件已 30 秒沒有進展。";
+            reason = wait == WaitFor.None ? $"没有可执行的工作或可等待的条件。{driver.Status}"
+                : $"{driver.Status} 此条件已 30 秒没有进展。";
         }
 
         RecordReplayEvent?.Invoke("floor-work-stopped", new { floor = Floor, reason, wait = _wait.Reason.ToString(), seconds = _wait.Seconds });
@@ -77,7 +77,7 @@ internal sealed partial class FloorExplorationController
         {
             _ctx.AttemptAborted = true;
             _ctx.AttemptAbortReason = reason;
-            _status = _ctx.StatusLine = $"{reason} 本次採集未完成，保留準備存檔。";
+            _status = _ctx.StatusLine = $"{reason} 本次采集未完成，保留准备存档。";
             // FarmingScenario owns hold-on-failure vs. leave-and-verify.
         }
         else
@@ -140,7 +140,7 @@ internal sealed partial class FloorExplorationController
         _groundPull.Interrupt();
         _coordRecoveryController?.Suspend();
         nav.GoTo(exit, NavigationRange.MovementTolerance);
-        _status = $"預留退路 · 撤離餘裕 {field.Slack(player, now):0.0}s";
+        _status = $"预留退路 · 撤离余裕 {field.Slack(player, now):0.0}s";
         return true;
     }
 
@@ -172,14 +172,14 @@ internal sealed partial class FloorExplorationController
         {
             _probe.Reset();
             MaintainSafety(player);
-            _status = "優先避開危險區域";
+            _status = "优先避开危险区域";
             return null;
         }
         WorkResult result;
         if (defend)
         {
             result = WorkQuota(player, dt, combat);
-            _status = $"優先處理高危仇恨 · {_status}";
+            _status = $"优先处理高危仇恨 · {_status}";
         }
         else if (head is not { } site)
         {
@@ -225,7 +225,7 @@ internal sealed partial class FloorExplorationController
         }
 
         if (nav.Escape is { } field && float.IsNegativeInfinity(field.Slack(player, now)))
-            _status = "目前沒有通往圈外的退路，等待範圍變化或實際讀條";
+            _status = "目前没有通往圈外的退路，等待范围变化或实际读条";
         else if (nav.UnsafeStep is { } step)
         {
             _siteDriver!.ObserveUnsafeApproach(token, step);
@@ -276,7 +276,7 @@ internal sealed partial class FloorExplorationController
             if (combat.Productive && combat.Attack is { } activeEnemy)
                 _coordRecoveryController?.ObserveOutput(_navigation, activeEnemy.GameObjectId);
             MaintainSafety(player);
-            _status = "優先避開危險區域";
+            _status = "优先避开危险区域";
             return WorkResult.Wait("hazard-avoidance");
         }
         if (combat.Productive && combat.Attack is { } enemy)
@@ -285,14 +285,14 @@ internal sealed partial class FloorExplorationController
             _groundPull.Interrupt();
             _coordRecoveryController?.ObserveOutput(_navigation!, enemy.GameObjectId);
             MaintainSafety(player);
-            _status = "持續輸出，等待下一次傷害或戰況改變";
+            _status = "持续输出，等待下一次伤害或战况改变";
             return WorkResult.Wait("sustaining-damage");
         }
         if (SelectClearingTarget(player, combat) is { } target)
         {
             _quota.Reset();
             _idleAnchor = null;
-            _status = "取得攻擊站位";
+            _status = "取得攻击站位";
             var id = NavigateToAttack(target);
             return WorkResult.Wait(_groundPull.TargetId != 0 ? "ground-pull" :
                 _coordRecoveryController?.WaitingFor ?? "attack-or-target-change", _coordRecoveryController?.StalledSeconds ?? 0)

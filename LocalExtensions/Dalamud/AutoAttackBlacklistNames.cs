@@ -54,7 +54,7 @@ internal static class AutoAttackBlacklistNames
         }
         catch (Exception ex)
         {
-            try { Service.Log.Warning($"[Blacklist] 名稱解析失敗：{ex.Message}"); } catch { }
+            try { Service.Log.Warning($"[Blacklist] 名称解析失败：{ex.Message}"); } catch { }
         }
 
         return _nameIds;

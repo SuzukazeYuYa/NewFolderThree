@@ -14,7 +14,7 @@ public static class FailedAttemptRecoveryPolicy
         SaveSlotSnapshot? pinned, out SaveSlotSnapshot source, out string error)
     {
         source = default;
-        error = "無法確認結算後的本任務存檔；保留全部存檔並停止。";
+        error = "无法确认结算后的本任务存档；保留全部存档并停止。";
         if (slots.Count != 2 || slots.Select(s => s.Index).Distinct().Count() != 2 ||
             slots.Any(s => s.Index is < 0 or > 1) || ownedSlot is < 0 or > 1 ||
             entryFloor < 1 || entryFloor % 10 != 1) return false;

@@ -93,8 +93,8 @@ internal sealed class LosDebugOverlay
 
     private static string Describe(CombatSight sight) => sight switch
     {
-        CombatSight.Clear => "通過",
-        CombatSight.Blocked => "阻擋",
+        CombatSight.Clear => "通过",
+        CombatSight.Blocked => "阻挡",
         _ => "未知"
     };
     private static object Point(Vector3 p) => new { x = p.X, y = p.Y, z = p.Z };

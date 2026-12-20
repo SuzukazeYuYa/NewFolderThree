@@ -14,7 +14,7 @@ internal partial class FsdEngine
         bool changed = false;
         ImGui.SameLine();
         ImGui.BeginDisabled(running);
-        if (ImGui.Checkbox("指定找寶層數##freeBlindRange", ref enabled))
+        if (ImGui.Checkbox("指定找宝层数##freeBlindRange", ref enabled))
         {
             preferences.BlindSearchRangeEnabled = enabled;
             changed = true;
@@ -23,7 +23,7 @@ internal partial class FsdEngine
         {
             ImGui.BeginTooltip();
             ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28f);
-            ImGui.TextUnformatted("指定層數內優先用感知；其他層只有感知溢出時才用。");
+            ImGui.TextUnformatted("指定层数内优先用感知；其他层只有感知溢出时才用。");
             ImGui.PopTextWrapPos();
             ImGui.EndTooltip();
         }
@@ -33,7 +33,7 @@ internal partial class FsdEngine
             int end = preferences.BlindSearchEndFloor == 0
                 ? Math.Clamp(preferences.EndFloor, start, max) : Math.Clamp(preferences.BlindSearchEndFloor, start, max);
             ImGui.SetNextItemWidth(80);
-            if (ImGui.InputInt("起始層##freeBlindStart", ref start))
+            if (ImGui.InputInt("起始层##freeBlindStart", ref start))
             {
                 start = Math.Clamp(start, 1, max);
                 end = Math.Max(start, end);
@@ -41,7 +41,7 @@ internal partial class FsdEngine
             }
             ImGui.SameLine();
             ImGui.SetNextItemWidth(80);
-            if (ImGui.InputInt("最終層##freeBlindEnd", ref end))
+            if (ImGui.InputInt("最终层##freeBlindEnd", ref end))
             {
                 end = Math.Clamp(end, start, max);
                 changed = true;
@@ -54,7 +54,7 @@ internal partial class FsdEngine
                 changed = true;
             }
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("指定層數內主動用感知，只踩確認點。其他層仍只在感知溢出時使用。");
+                ImGui.SetTooltip("指定层数内主动用感知，只踩确认点。其他层仍只在感知溢出时使用。");
             if (changed)
             {
                 preferences.BlindSearchStartFloor = start;

@@ -21,7 +21,7 @@ internal partial class FsdEngine
         if (_currentInDeepDungeon || _dutyState?.IsInDuty == true) return;
         ImGui.BeginDisabled(running);
         bool existing = _useExternalSave;
-        if (ImGui.Checkbox("使用已有存檔續打", ref existing))
+        if (ImGui.Checkbox("使用已有存档续打", ref existing))
         {
             _useExternalSave = existing;
             _externalSelected = null;
@@ -32,13 +32,13 @@ internal partial class FsdEngine
         {
             string dungeonName = _configuration.Farming.DungeonId switch
             {
-                1 => "死者宮殿",
+                1 => "死者宫殿",
                 2 => "天之御柱",
-                3 => "正統優雷卡",
-                _ => "朝聖交錯路"
+                3 => "正统优雷卡",
+                _ => "朝圣交错路"
             };
-            ImGui.TextWrapped($"請先打開挑戰「{dungeonName}」的存檔面板，再點擊「讀取原生存檔列表」讀取資料並選擇槽位。按所選模式續打；保檔與重開規則由下方選項決定。");
-            if (ImGui.Button("讀取原生存檔列表"))
+            ImGui.TextWrapped($"请先打开挑战“{dungeonName}”的存档面板，再点击“读取原生存档列表”读取数据并选择槽位。按所选模式续打；保档与重开规则由下方选项决定。");
+            if (ImGui.Button("读取原生存档列表"))
             {
                 _externalSelected = null;
                 _externalSlots = [];
@@ -58,11 +58,11 @@ internal partial class FsdEngine
                 bool usable = !slot.Empty && slot.Enterable && slot.Index is 0 or 1;
                 ImGui.BeginDisabled(!usable);
                 bool selected = _externalSelected == slot;
-                if (ImGui.RadioButton($"存檔 {slot.Index + 1}：{(slot.Empty ? "空檔" : slot.Progress)} — {(slot.Enterable ? "原生允許入場" : "原生禁止入場／已完成或失敗")}##existing{slot.Index}", selected))
+                if (ImGui.RadioButton($"存档 {slot.Index + 1}：{(slot.Empty ? "空檔" : slot.Progress)} — {(slot.Enterable ? "原生允許入場" : "原生禁止入場／已完成或失敗")}##existing{slot.Index}", selected))
                     _externalSelected = slot;
                 ImGui.EndDisabled();
             }
-            ImGui.TextWrapped("出現原生風險提示時，請閱讀並手動決定；插件不自動確認未知對話。");
+            ImGui.TextWrapped("出现原生风险提示时，请阅读并手动决定；插件不自动确认未知对话。");
         }
         ImGui.EndDisabled();
     }
@@ -70,7 +70,7 @@ internal partial class FsdEngine
     private bool TryReadExternalSaveList(uint dungeon, out IReadOnlyList<SaveSlotSnapshot> slots, out string error)
     {
         slots = [];
-        error = "請在副本外、載入完成後，打開對應地宮的原生讀檔列表。";
+        error = "请在副本外、加载完成后，打开对应深层迷宫的原生读档列表。";
         if (_currentInDeepDungeon || _dutyState?.IsInDuty == true || DutyState.IsClientTransitioning ||
             Service.LocalPlayer is not { IsDead: false } || Service.PlayerState.ContentId == 0) return false;
         try
@@ -84,7 +84,7 @@ internal partial class FsdEngine
         }
         catch (Exception failure)
         {
-            error = "無法可靠讀取原生存檔列表；未進行入場操作：" + failure.Message;
+            error = "无法可靠读取原生存档列表；未进行入场操作：" + failure.Message;
             Service.Log.Warning(failure, "[FSD.ExternalSave] Read failed");
             return false;
         }
@@ -94,13 +94,13 @@ internal partial class FsdEngine
     {
         if (request.StopAfterFloor.HasValue || request.DiagnosticStartFloor.HasValue || request.ResumeSlot.HasValue ||
             request.HoldOnFailure || request.HoldAfterClear)
-            return new(false, "正式已有檔續打不能混用診斷或副本內接管參數。");
+            return new(false, "正式已有档续打不能混用诊断或副本内接管参数。");
         if (_externalSelected is not { } selected || _externalDungeon != dungeon ||
             _externalCharacter != Service.PlayerState.ContentId ||
             _externalJob == 0 || _externalJob != Service.LocalPlayer?.ClassJob.RowId)
-            return new(false, "地宮、角色、職業或選檔已變更；請重新讀取並選擇存檔。");
+            return new(false, "深层迷宫、角色、职业或选档已变更；请重新读取并选择存档。");
         if (dungeon is 1 or 2 && _externalJob is not (23 or 31 or 38))
-            return new(false, "死宮／天宮須使用機工士、吟遊詩人或舞者。");
+            return new(false, "死宫／天宫须使用机工士、吟游诗人或舞者。");
         if (!TryReadExternalSaveList(dungeon, out var fresh, out var error) ||
             !ExternalSavePolicy.TryValidate(selected, fresh, dungeon, out error)) return new(false, error);
         if (!TryCreateContinuationPlan(dungeon, selected.StartFloor, _externalCharacter, _externalJob,
@@ -115,7 +115,7 @@ internal partial class FsdEngine
         if (!ExternalSavePolicy.MatchesCharacter(plan, Service.PlayerState.ContentId,
                 Service.LocalPlayer.ClassJob.RowId))
         {
-            _farmingError = "已有檔續打的角色或職業已變更；停止並保留存檔。";
+            _farmingError = "已有档续打的角色或职业已变更；停止并保留存档。";
             _ddHost.StopFsd("external-save-identity-changed");
         }
     }

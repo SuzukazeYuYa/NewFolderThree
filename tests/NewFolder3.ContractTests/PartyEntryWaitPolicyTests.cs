@@ -19,7 +19,7 @@ internal static class PartyEntryWaitPolicyTests
 
         // 多人隊員：只做存檔操作，等隊長參加任務。
         Assert(!PartyEntryWaitPolicy.StartsDuty(4, false), "A party member never starts the duty.");
-        Assert(PartyEntryWaitPolicy.WaitingStatus(4, false) == "等待隊長參加任務。",
+        Assert(PartyEntryWaitPolicy.WaitingStatus(4, false) == "等待队长参加任务。",
             "A party member reports waiting for the leader.");
 
         // 隊長被否決時重試，隊員與單人不重試，入場後也不重試。

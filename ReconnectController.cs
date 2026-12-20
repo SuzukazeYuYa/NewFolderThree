@@ -91,7 +91,7 @@ internal sealed class ReconnectController : IDisposable
         {
             if (_character == 0)
             {
-                Cancel("斷線前未能確認角色，已停止 FSD。");
+                Cancel("掉线前未能确认角色，已停止 FSD。");
                 return false;
             }
             _application.SuspendForReconnect();
@@ -101,7 +101,7 @@ internal sealed class ReconnectController : IDisposable
             _readySince = 0;
             _sawLobby = false;
             _disconnected = logout && Volatile.Read(ref _logoutCode) >= 1000;
-            Status = "角色已離線，正在確認連接狀態。";
+            Status = "角色已离线，正在确认连接状态。";
         }
 
         if (!loggedIn)
@@ -118,13 +118,13 @@ internal sealed class ReconnectController : IDisposable
         {
             if (_playerState.IsLoaded && _playerState.ContentId != 0 && _playerState.ContentId != _character)
             {
-                Cancel("登入角色已變更，已停止 FSD。");
+                Cancel("登入角色已变更，已停止 FSD。");
                 return true;
             }
             if (_disconnected && IsReady(now))
             {
                 IsPending = false;
-                Status = "角色已重連，正在恢復中斷的流程。";
+                Status = "角色已重连，正在恢复中断的流程。";
                 _application.ResumeAfterReconnect();
                 _log.Info("[FSD.Reconnect] Same character logged in and loaded; restoring FSD");
                 return true;
@@ -132,9 +132,9 @@ internal sealed class ReconnectController : IDisposable
         }
 
         if (!_disconnected && now - _started >= DetectionMilliseconds)
-            Cancel("角色已退出遊戲，已停止 FSD。");
+            Cancel("角色已退出游戏，已停止 FSD。");
         else if (now - _started >= TimeoutMilliseconds)
-            Cancel("自動重連逾時，已停止 FSD。");
+            Cancel("自动重连超时，已停止 FSD。");
         return false;
     }
 
@@ -171,7 +171,7 @@ internal sealed class ReconnectController : IDisposable
                 {
                     _disconnected = true;
                     _nextAttempt = Environment.TickCount64 + RetryMilliseconds;
-                    Status = "檢測到遊戲連接中斷，正在嘗試重連。";
+                    Status = "检测到游戏连接中断，正在尝试重连。";
                     _log.Info("[FSD.Reconnect] Acknowledging lobby error");
                     dialog->Callback(0);
                 }
@@ -184,7 +184,7 @@ internal sealed class ReconnectController : IDisposable
             if (ReadyAddon("_TitleMenu") != null)
             {
                 AgentLobbyEvent.OpenCharacterSelect();
-                Status = "正在連接角色選擇畫面。";
+                Status = "正在连接角色选择画面。";
                 return;
             }
             if (ReadyAddon("_CharaSelectListMenu") == null || lobby->TemporaryLocked)
@@ -193,7 +193,7 @@ internal sealed class ReconnectController : IDisposable
             ulong character = _character;
             if (AgentLobbyEvent.SelectCharacter(entry => entry.ContentId == character))
             {
-                Status = "正在重新登入斷線前的角色。";
+                Status = "正在重新登入掉线前的角色。";
                 _log.Info("[FSD.Reconnect] Requested login for the interrupted character");
             }
             else if (_world != 0 && lobby->WorldId != _world && ReadyAddon("_CharaSelectWorldServer") != null)
@@ -225,7 +225,7 @@ internal sealed class ReconnectController : IDisposable
 
     private static string StripWhitespace(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
 
-    public void Cancel(string reason = "已取消自動重連並停止 FSD。")
+    public void Cancel(string reason = "已取消自动重连并停止 FSD。")
     {
         IsPending = false;
         Status = reason;

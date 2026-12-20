@@ -39,34 +39,34 @@ public static class FarmingSessionPolicy
         if (plan.FreeExploration) return FreeExplorationPolicy.Decide(plan, result);
         bool ownsSave = TaskContinuationPolicy.CanDeleteSave(plan);
         if (plan.HoldOnFailure && (result.DutyFailed || result.Aborted))
-            return new(false, result.EntryFloor, false, false, "診斷已停止；保留副本與存檔，等待人工處理。");
+            return new(false, result.EntryFloor, false, false, "诊断已停止；保留副本与存档，等待人工处理。");
         if (result.Aborted && plan.ContinuesExistingProgress)
-            return new(false, result.EntryFloor, false, false, "接續攻略已中止；保留原存檔，未自動刪除或重開。");
+            return new(false, result.EntryFloor, false, false, "接续攻略已中止；保留原存档，未自动删除或重开。");
         if (result.DutyFailed)
         {
             if (plan.ContinuesExistingProgress)
-                return new(false, result.EntryFloor, false, false, "接續攻略失敗；已停止並保留原存檔。");
+                return new(false, result.EntryFloor, false, false, "接续攻略失败；已停止并保留原存档。");
             if (TaskContinuationPolicy.PreserveSave(plan))
-                return new(false, result.EntryFloor, false, false, "已有存檔攻略未正常完成；保留原檔並停止，不刪檔、不換檔、不自動重開。");
+                return new(false, result.EntryFloor, false, false, "已有存档攻略未正常完成；保留原档并停止，不删档、不换档、不自动重开。");
             if (RetriesAfterFailure(plan))
                 return new(false, ownsSave ? plan.StartFloor : 0, ownsSave, true, string.Empty);
             return plan.Mode == FarmingMode.NormalSummit
-                ? new(false, result.EntryFloor, false, false, "攻略失敗；已停用失敗後重新開始。")
-                : new(false, result.EntryFloor, false, false, "本次攻略失敗，未計完成次數。");
+                ? new(false, result.EntryFloor, false, false, "攻略失败；已禁用失败后重新开始。")
+                : new(false, result.EntryFloor, false, false, "本次攻略失败，未计完成次数。");
         }
         if (result.Aborted)
-            return new(false, plan.StartFloor, ownsSave, false, "本次入本已中止，未計完成次數。");
+            return new(false, plan.StartFloor, ownsSave, false, "本次入本已中止，未计完成次数。");
         if (plan.ReusesSave)
             return new(result.HarvestCompleted, 0, false, false,
-                result.HarvestCompleted ? string.Empty : "採集未正常收尾，未計完成次數。");
+                result.HarvestCompleted ? string.Empty : "采集未正常收尾，未计完成次数。");
         if (!result.DutyCompleted)
-            return new(false, result.EntryFloor, false, false, "未觀測到通關或敗北；保留存檔，停止接續。");
+            return new(false, result.EntryFloor, false, false, "未观测到通关或败北；保留存档，停止接续。");
         if (plan.IsProgression)
         {
             int terminalEntry = plan.TerminalEntryFloor;
             int minFloor = TaskContinuationPolicy.MinimumFloor(plan);
             if (result.EntryFloor < minFloor || result.EntryFloor > terminalEntry || result.EntryFloor % 10 != 1)
-                return new(false, result.EntryFloor, false, false, "攻略起點無效，停止接續。");
+                return new(false, result.EntryFloor, false, false, "攻略起点无效，停止接续。");
             return result.EntryFloor >= terminalEntry
                 ? new(true, ownsSave ? plan.StartFloor : result.EntryFloor, ownsSave, false, string.Empty)
                 : new(false, result.EntryFloor + 10, false, false, string.Empty);

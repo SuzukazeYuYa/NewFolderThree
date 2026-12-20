@@ -45,7 +45,7 @@ internal sealed class DungeonEntryController : IDisposable
         bool strictSlot = false)
     {
         if ((prepared?.InspectSlot != null || prepared?.FailedAttemptFloor != null) && !verifyOnly)
-            throw new ArgumentException("只讀驗證綁定只能用於驗證模式。", nameof(prepared));
+            throw new ArgumentException("只读验证绑定只能用于验证模式。", nameof(prepared));
         _dungeon = dungeon;
         _requestedFloor = floor;
         _preferredSlot = preferredSlot;
@@ -67,9 +67,9 @@ internal sealed class DungeonEntryController : IDisposable
             _cleanup = new();
             _dispatch = new(InteractionTiming.GetTransitionRetryMilliseconds());
             _panelsAbsentSince = 0;
-            SetStatus("等待可識別的入口 UI。");
+            SetStatus("等待可识别的入口 UI。");
         }
-        catch (Exception ex) { Fail($"無法初始化入場控制器：{ex.Message}"); }
+        catch (Exception ex) { Fail($"无法初始化入场控制器：{ex.Message}"); }
     }
 
     public unsafe EntryResult Update()
@@ -77,7 +77,7 @@ internal sealed class DungeonEntryController : IDisposable
         var ctx = _context;
         if (ctx == null || _text == null || Result.Outcome != EntryOutcome.Pending) return Result;
         if (DutyState.IsClientTransitioning || ctx.Duty.IsTransitioning)
-        { _navigation?.Cancel(); SetStatus("等待過圖與角色載入。"); return Result; }
+        { _navigation?.Cancel(); SetStatus("等待过图与角色加载。"); return Result; }
         long now = Environment.TickCount64;
         if (now < _nextReadAt) return Result;
         _nextReadAt = now + 100;
@@ -112,7 +112,7 @@ internal sealed class DungeonEntryController : IDisposable
         bool waitingForEntry = _dispatch.Pending is { Action: nameof(EntryAction.Commence) };
         if (waitingForEntry && ui.Kind == EntryUiKind.None && !ui.QueuePending)
         {
-            SetStatus(PartyWaitingText("已送出入場確認，等待可識別的任務狀態或過圖。", partyMembers, selfIsLeader));
+            SetStatus(PartyWaitingText("已送出入场确认，等待可识别的任务状态或过图。", partyMembers, selfIsLeader));
             return Result;
         }
         // Loading and unrelated modals do not acknowledge a sent operation.
@@ -125,13 +125,13 @@ internal sealed class DungeonEntryController : IDisposable
             DeepDungeonUi.CloseSaveAndMenuIfNoModal();
         if (_verifyOnly)
         {
-            if (ctx.Duty.IsInDuty) return Fail("存檔驗證期間不應入場。");
+            if (ctx.Duty.IsInDuty) return Fail("存档验证期间不应入场。");
             if (_verifiedSource)
             {
                 if (ui.Kind is EntryUiKind.ReadSaves or EntryUiKind.EntranceMenu)
                 { DeepDungeonUi.TryCloseAddon(ui.Addon); return Result; }
                 if (ui.Kind == EntryUiKind.None)
-                { Result = new(EntryOutcome.SourceVerified, SourceSlot, SourceFloor, "已驗證來源存檔。"); return Result; }
+                { Result = new(EntryOutcome.SourceVerified, SourceSlot, SourceFloor, "已验证来源存档。"); return Result; }
             }
         }
 
@@ -147,10 +147,10 @@ internal sealed class DungeonEntryController : IDisposable
                     floor = slot.StartFloor, enterable = slot.Enterable, progress = slot.Progress }).ToArray();
                 Service.Log.Information("[FSD.Command] operation=saves data={Result:l}",
                     System.Text.Json.JsonSerializer.Serialize(new { ok = true, dungeon = _dungeon.DutyDungeonId, slots }));
-                return Result = new(EntryOutcome.SourceVerified, -1, 0, "已讀取存檔。");
+                return Result = new(EntryOutcome.SourceVerified, -1, 0, "已读取存档。");
             }
             if (decision.Action is not (EntryAction.InteractNpc or EntryAction.OpenSaves or EntryAction.Wait))
-                return Fail("查詢存檔時遇到其他入場操作，已停止。");
+                return Fail("查询存档时遇到其他入场操作，已停止。");
         }
         if (decision.Action == EntryAction.Conflict)
         {
@@ -166,7 +166,7 @@ internal sealed class DungeonEntryController : IDisposable
         {
             if (!DeepDungeonUi.WaitAndCloseSaveAndMenuAfterEntry(ref _panelsAbsentSince))
             {
-                SetStatus("已入場，正在關閉殘留入口視窗。");
+                SetStatus("已入场，正在关闭残留入口窗口。");
                 return Result;
             }
             Result = new(EntryOutcome.Entered, SourceSlot, SourceFloor, decision.Reason);
@@ -184,7 +184,7 @@ internal sealed class DungeonEntryController : IDisposable
         }
         if (waitingForEntry && decision.Action != EntryAction.Commence)
         {
-            SetStatus(PartyWaitingText("已送出入場確認，等待原任務的結果。", partyMembers, selfIsLeader));
+            SetStatus(PartyWaitingText("已送出入场确认，等待原任务的结果。", partyMembers, selfIsLeader));
             return Result;
         }
 
@@ -215,11 +215,11 @@ internal sealed class DungeonEntryController : IDisposable
                 var candidates = ui.Slots.Where(slot => slot.Empty && slot.Enterable && (!_strictSlot || slot.Index == _preferredSlot)).ToArray();
                 if (candidates.Length == 0)
                 {
-                    const string full = "存檔列表沒有可用空槽，無法新建。";
+                    const string full = "存档列表没有可用空槽，无法新建。";
                     if (_replacementSlot is not { } slot || SaveSlotReplacementPolicy.FindCandidate(ui.Slots, slot) is not { } candidate)
                         return Fail(full);
                     ReplacementCandidate = candidate;
-                    SetStatus("兩個存檔槽皆已使用。");
+                    SetStatus("两个存档槽皆已使用。");
                     Result = new(EntryOutcome.SaveSlotsFull, -1, SourceFloor, full);
                     return Result;
                 }
@@ -228,7 +228,7 @@ internal sealed class DungeonEntryController : IDisposable
             if (!ui.Slots.Any(slot => SameSource(_bound!.Value, slot) && slot.Enterable &&
                 (_prepared?.RequireCheckpointMatch != true || slot == _bound.Value)))
             {
-                const string changed = "綁定的來源存檔已變更，無法確認入場來源。";
+                const string changed = "绑定的来源存档已变更，无法确认入场来源。";
                 if (retriesSourceConflict || (PartyEntryRole.Members > 1 && PartyEntryRole.SelfIsLeader))
                 {
                     RetrySourceConflict(changed, partyMembers, selfIsLeader);
@@ -254,7 +254,7 @@ internal sealed class DungeonEntryController : IDisposable
         if (!_dispatch.CanDispatch(now, canRetry))
         {
             if (_dispatch.Pending is { } pending)
-                SetStatus(PartyWaitingText(_dispatch.ResultStillUnconfirmed(now) ? $"已送出 {pending.Action}，尚未觀測到{pending.Expected}，目前畫面未提供可重送的證據。"
+                SetStatus(PartyWaitingText(_dispatch.ResultStillUnconfirmed(now) ? $"已送出 {pending.Action}，尚未观测到{pending.Expected}，目前画面未提供可重送的证据。"
                     : $"已送出 {pending.Action}，等待{pending.Expected}。", partyMembers, selfIsLeader));
             return Result;
         }
@@ -278,10 +278,10 @@ internal sealed class DungeonEntryController : IDisposable
         };
         string confirmation = decision.Action switch
         {
-            EntryAction.OpenSaves => "讀取存檔列表",
-            EntryAction.SelectSave => "入場對話或任務申請",
-            EntryAction.Commence => "任務入場結果",
-            _ => "下一個入場畫面或任務申請"
+            EntryAction.OpenSaves => "读取存档列表",
+            EntryAction.SelectSave => "入场对话或任务申请",
+            EntryAction.Commence => "任务入场结果",
+            _ => "下一个入场画面或任务申请"
         };
         // Opening the read-only list is safe on a still-matching entrance menu.
         _dispatch.RecordDispatch(now, sent && decision.Action != EntryAction.OpenSaves
@@ -297,7 +297,7 @@ internal sealed class DungeonEntryController : IDisposable
                 ctx.EntrySaveSlot = SourceSlot;
             }
         }
-        SetStatus(sent ? decision.Reason : "原生操作未送出；等待重試。");
+        SetStatus(sent ? decision.Reason : "原生操作未送出；等待重试。");
         ctx.RecordDiagnostic?.Invoke("entry-action", new { action = decision.Action.ToString(), ui.Kind,
             ui.Addon, ui.AddonId, sourceSlot = SourceSlot, floor = SourceFloor, sent });
         Service.Log.Info($"[DungeonEntry] action={decision.Action}, ui={ui.Kind}, slot={SourceSlot}, floor={SourceFloor}, sent={sent}");
@@ -322,11 +322,11 @@ internal sealed class DungeonEntryController : IDisposable
         var player = Service.LocalPlayer;
         if (InspectOnly && (npc == null || player == null ||
             !NpcInteractionGuard.InteractionRange.HasArrived(player.Position, npc.Position)))
-        { Fail("已離開入口 NPC 的互動範圍。"); return; }
-        if (npc == null || player == null) { SetStatus("等待入口 NPC 與角色。"); return; }
+        { Fail("已离开入口 NPC 的互动范围。"); return; }
+        if (npc == null || player == null) { SetStatus("等待入口 NPC 与角色。"); return; }
         if (!NpcInteractionGuard.InteractionRange.HasArrived(player.Position, npc.Position))
         {
-            if (!Gameplay.Dalamud.World.VNav.NavmeshReady()) { SetStatus("等待入口導航網格。"); return; }
+            if (!Gameplay.Dalamud.World.VNav.NavmeshReady()) { SetStatus("等待入口导航网格。"); return; }
             var state = _navigation!.Navigate(npc.Position, player.Position, NpcInteractionGuard.InteractionRange);
             SetStatus($"前往入口 NPC：{state}");
             return;
@@ -334,7 +334,7 @@ internal sealed class DungeonEntryController : IDisposable
         _navigation?.Cancel();
         if (!_dispatch.CanDispatch(now))
         {
-            if (_dispatch.Pending is { } pending) SetStatus($"已與入口 NPC 互動，等待{pending.Expected}。");
+            if (_dispatch.Pending is { } pending) SetStatus($"已与入口 NPC 互动，等待{pending.Expected}。");
             return;
         }
         if (NpcInteractionGuard.TryInteract(_dungeon.NpcDataId, _dungeon.Name, out var status, requireFacing: true))
@@ -353,7 +353,7 @@ internal sealed class DungeonEntryController : IDisposable
         _bound = null;
         _dispatch.ClearReceipt();
         _lastNativeRequestAt = long.MinValue;
-        SetStatus(PartyWaitingText("存檔來源已變更；重試入場。", partyMembers, selfIsLeader));
+        SetStatus(PartyWaitingText("存档来源已变更；重试入场。", partyMembers, selfIsLeader));
         Service.Log.Info($"[DungeonEntry] party source retry: {note}");
     }
 
