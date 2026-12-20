@@ -809,27 +809,7 @@ namespace DeepDungeon.Fsd.Dalamud
             var colChestSilver = ImGui.GetColorU32(new Vector4(0.75f, 0.75f, 0.80f, 1.0f));
             var colChestGold = ImGui.GetColorU32(new Vector4(1.00f, 0.84f, 0.00f, 1.0f));
 			var colHiddenHatch = ImGui.GetColorU32(new Vector4(1.0f, 1.0f, 1.0f, 0.13f));
-			var colNeutralBorder = ImGui.GetColorU32(new Vector4(0.64f, 0.66f, 0.70f, 1f));
 			var colRoomBorder = ImGui.GetColorU32(new Vector4(1f, 0.85f, 0.3f, 1f));
-			var colAssistCompleted = ImGui.GetColorU32(new Vector4(131f / 255f, 192f / 255f, 154f / 255f, 1f));
-			var colAssistPending = ImGui.GetColorU32(new Vector4(145f / 255f, 178f / 255f, 197f / 255f, 1f));
-
-			bool assistModeActive = _ddHost?.AssistModeActive == true;
-			HashSet<int>? assistCompletedRooms = null;
-			IReadOnlyList<int>? assistPlannedRooms = null;
-			if (assistModeActive)
-			{
-				try
-				{
-					var assistSnapshot = _ddHost?.FloorController.GetDebugSnapshot();
-					if (assistSnapshot != null)
-					{
-						assistCompletedRooms = assistSnapshot.CompletedRooms;
-						assistPlannedRooms = assistSnapshot.RoomPath;
-					}
-				}
-				catch { }
-			}
 
             var map = deepDungeon->MapData;
 			var structuralCenterAvailability = new bool[25];
@@ -950,26 +930,13 @@ namespace DeepDungeon.Fsd.Dalamud
 					DrawHatch(drawList, tileTopLeft, tileBottomRight, colHiddenHatch, 6f, 1.2f);
 				}
 
-				uint borderColor = colNeutralBorder;
-				float borderThickness = 1.5f;
-				// 當前層的房間方塊統一用黃色描邊，探明與否都靠同一圈亮邊定位方塊。
+				// 只有本層真的有房間的方塊才描黃邊（探明／未探明一律同一個黃），
+				// 空地與結構棕格不描邊，這樣一眼就能看出哪幾格是本層地圖。
 				if (actualRoom)
 				{
-					borderColor = colRoomBorder;
-					borderThickness = 2f * ImGuiHelpers.GlobalScale;
+					drawList.AddRect(tileTopLeft, tileBottomRight, colRoomBorder, 4f,
+						ImDrawFlags.RoundCornersAll, 2f * ImGuiHelpers.GlobalScale);
 				}
-				if (assistModeActive)
-				{
-					bool assistFinished = assistCompletedRooms?.Contains(i) == true;
-					bool assistTracked = assistFinished || (assistPlannedRooms?.Contains(i) == true);
-					if (assistTracked)
-					{
-						borderColor = assistFinished ? colAssistCompleted : colAssistPending;
-						borderThickness = 2.25f;
-					}
-				}
-
-                drawList.AddRect(tileTopLeft, tileBottomRight, borderColor, 4f, ImDrawFlags.RoundCornersAll, borderThickness);
 				if (home)
 					DrawDeepDungeonLandmark(
 						drawList,
