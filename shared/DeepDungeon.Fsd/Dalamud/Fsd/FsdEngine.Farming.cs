@@ -31,6 +31,22 @@ internal partial class FsdEngine
     private static readonly string[] FarmingDungeonLabels = ["朝圣交错路", "死者宫殿", "天之御柱", "正统优雷卡"];
     private static readonly string[] FullSaveDeletionSlotLabels = ["第 1 槽", "第 2 槽"];
 
+    /// <summary>
+    /// 「深層迷宮」「掛機模式」兩個下拉共用一個寬度：依所有可能出現的選項文字實際字寬算出，
+    /// 避免像「死靈術士（成就）」這種長文案被截掉，同時又比原本的 260 窄，
+    /// 讓標籤文字可以留在控件左邊。
+    /// </summary>
+    private static float SelectionComboWidth()
+    {
+        string[][] labelSets = [FarmingDungeonLabels, FarmingModeLabels, ProgressionModeLabels, OrthosModeLabels];
+        float width = 0f;
+        foreach (string[] labels in labelSets)
+            foreach (string label in labels)
+                width = MathF.Max(width, ImGui.CalcTextSize(label).X);
+        // 下拉箭頭與左右內距約佔 30 餘像素，再限制在合理區間內。
+        return Math.Clamp(width + 34f, 140f, 210f);
+    }
+
     private bool IsOrthosHoard => _configuration.Farming is
         { DungeonId: 3, OrthosHoard: true, FreeExploration: false, RelicMaterial: false };
 
@@ -57,9 +73,10 @@ internal partial class FsdEngine
             _ => 0
         };
         ImGui.BeginDisabled(running);
+        float comboWidth = SelectionComboWidth();
         ImGui.TextUnformatted("深层迷宫");
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(130);
+        ImGui.SetNextItemWidth(comboWidth);
         if (ImGui.Combo("##fsdDungeon", ref dungeon, FarmingDungeonLabels, FarmingDungeonLabels.Length))
         {
             settings.DungeonId = dungeon switch
@@ -100,7 +117,7 @@ internal partial class FsdEngine
         ImGui.BeginDisabled(running);
         ImGui.TextUnformatted("挂机模式");
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(130);
+        ImGui.SetNextItemWidth(comboWidth);
         if (ImGui.Combo("##fsdMode", ref mode, modeLabels, modeLabels.Length))
         {
             if (pt)
