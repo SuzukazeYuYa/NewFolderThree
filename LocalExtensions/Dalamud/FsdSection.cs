@@ -30,6 +30,13 @@ public static class FsdSection
         ImGui.Spacing();
     }
 
+    /// <summary>區塊內的次級分組標題：不畫分隔線，只留一個空行與主色小標，用來把同類控件綁在一起。</summary>
+    public static void SubHeader(string title)
+    {
+        ImGui.Spacing();
+        ImGui.TextColored(TitleColor, title);
+    }
+
     /// <summary>次要說明：灰色、自動換行，避免長句把版面撐開。</summary>
     public static void Hint(string text)
     {

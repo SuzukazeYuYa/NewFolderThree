@@ -265,6 +265,9 @@ internal partial class FsdEngine
                 ImGui.SetTooltip("角色持续倒下 30 秒后退本，退本后可移动满 0.5 秒才开始重试。");
         }
         ImGui.EndDisabled();
+
+        // 寶箱與挖寶相關選項自成一組，不再和上方的存檔／重試設定混在一起。
+        FsdSection.SubHeader("宝箱／挖宝");
         ImGui.BeginDisabled(!free && FarmingTargetPolicy.LocksHoard(mode));
         changed = ImGui.Checkbox("探索埋藏的宝藏", ref hoard);
         ImGui.EndDisabled();
@@ -318,6 +321,7 @@ internal partial class FsdEngine
             ImGui.EndTooltip();
         }
         ImGui.EndDisabled();
+        ImGui.Spacing();
         if (settings.DungeonId == 3)
         {
             bool skipStrong = settings.OrthosSkipStrongMonsters;
