@@ -202,16 +202,6 @@ internal partial class FsdEngine
     {
         FsdSection.Header("挂机选项");
         ImGui.Indent();
-        // 地圖／道具面板的懸浮窗開關放在最上面，方便隨時開關。
-        bool showOverlayWindow = _configuration.NecromancerShowDungeonOverlayWindow;
-        if (ImGui.Checkbox("开启悬浮窗##fsdDungeonOverlayWindow", ref showOverlayWindow))
-        {
-            _configuration.NecromancerShowDungeonOverlayWindow = showOverlayWindow;
-            _configuration.Save();
-        }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("把地图与道具／魔石面板单独显示为悬浮窗；四个深层迷宫以外自动隐藏，窗口大小跟随内容，可拖动位置。");
-        ImGui.Spacing();
         bool running = _ddHost?.FsdActive == true;
         var activePlan = running ? _ddHost?.Context?.FarmingPlan : null;
         var settings = _configuration.Farming;
@@ -227,6 +217,35 @@ internal partial class FsdEngine
         bool bronze = options?.OpenBronze ?? preferences.OpenBronze;
         bool editableChests = free || activePlan is { ManagedContinuation: true, IsProgression: true };
         bool changed;
+
+        // 地圖／道具面板的懸浮窗開關放在最上面，方便隨時開關。
+        bool showOverlayWindow = _configuration.NecromancerShowDungeonOverlayWindow;
+        if (ImGui.Checkbox("开启悬浮窗##fsdDungeonOverlayWindow", ref showOverlayWindow))
+        {
+            _configuration.NecromancerShowDungeonOverlayWindow = showOverlayWindow;
+            _configuration.Save();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("把地图与道具／魔石面板单独显示为悬浮窗；四个深层迷宫以外自动隐藏，窗口大小跟随内容，可拖动位置。");
+
+        // 失敗後繼續緊跟懸浮窗開關一行之後。
+        bool cycleKeepSave = running ? _ddHost?.Context?.FarmingPlan?.KeepSave == true : preferences.KeepSave;
+        if (mode != FarmingMode.NormalSummit && !cycleKeepSave)
+        {
+            bool retry = _ddHost?.ActiveFarming?.Session.Plan.ContinueOnFailure ?? preferences.ContinueOnFailure;
+            if (ImGui.Checkbox("失败后继续##fsf_retry_fail", ref retry))
+            {
+                preferences.ContinueOnFailure = retry;
+                if (_ddHost?.ActiveFarming is { } active)
+                {
+                    active.Session.SetContinueOnFailure(retry);
+                    if (_ddHost.Context is { } ctx) ctx.FarmingPlan = active.Session.Plan;
+                }
+                _configuration.Save();
+            }
+        }
+        ImGui.Spacing();
+
         ImGui.BeginDisabled(ProgressionPauseLocked);
         ImGui.BeginDisabled(running);
         bool autoDeleteSave = settings.AutoDeleteSaveWhenFull;
@@ -416,7 +435,7 @@ internal partial class FsdEngine
         bool keep = running ? _ddHost?.Context?.FarmingPlan?.KeepSave == true : preferences.KeepSave;
         ImGui.Text("结束挂机后:");
         ImGui.BeginDisabled(running);
-        if (ImGui.Checkbox("保留存档##fsf_keep", ref keep))
+        if (ImGui.Checkbox("达到目标后保留存档##fsf_keep", ref keep))
         {
             preferences.KeepSave = keep;
             if (keep)
@@ -444,9 +463,10 @@ internal partial class FsdEngine
         bool changed = ImGui.Checkbox("无限循环##fsf_inf", ref infinite);
         ImGui.EndDisabled();
 
-        // 勾選無限循環時整行隱藏；未勾選才顯示「循环［ ］次」。
+        // 循環次數與無限循環同一行；勾選無限循環時隱藏「循环［ ］次」。
         if (!infinite)
         {
+            ImGui.SameLine();
             ImGui.BeginDisabled(keep && (running || preparedOnly));
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted("循环");
@@ -457,20 +477,6 @@ internal partial class FsdEngine
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted("次");
             ImGui.EndDisabled();
-        }
-        if (mode != FarmingMode.NormalSummit && !keep)
-        {
-            bool retry = _ddHost?.ActiveFarming?.Session.Plan.ContinueOnFailure ?? preferences.ContinueOnFailure;
-            if (ImGui.Checkbox("失败后继续##fsf_retry_fail", ref retry))
-            {
-                preferences.ContinueOnFailure = retry;
-                if (_ddHost?.ActiveFarming is { } active)
-                {
-                    active.Session.SetContinueOnFailure(retry);
-                    if (_ddHost.Context is { } ctx) ctx.FarmingPlan = active.Session.Plan;
-                }
-                _configuration.Save();
-            }
         }
         if (changed)
         {
