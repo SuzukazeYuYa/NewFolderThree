@@ -309,6 +309,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
     private void Draw()
     {
         _windows.Draw();
+        _application.DrawDungeonOverlayWindow();
         _yAxis.DrawOverlay();
     }
 

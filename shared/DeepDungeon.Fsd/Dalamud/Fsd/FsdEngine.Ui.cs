@@ -259,6 +259,45 @@ namespace DeepDungeon.Fsd.Dalamud
 
         private static readonly string[] FloorMapSources = ["即时构建", "内建地图"];
 
+		private const string DungeonOverlayTitle = "深层迷宫地图###fsdDungeonOverlayWindow";
+
+		/// <summary>
+		/// 地圖＋道具／魔石面板的獨立懸浮窗：僅在四個深層迷宮內、且「掛機選項」勾選時顯示，
+		/// 大小固定（NoResize / NoCollapse），位置可拖動。
+		/// </summary>
+		public unsafe void DrawDungeonOverlayWindow()
+		{
+			try
+			{
+				if (!_configuration.NecromancerShowDungeonOverlayWindow)
+					return;
+				if (!DeepDungeonHelper.IsInDeepDungeon())
+					return;
+				var eventFramework = EventFramework.Instance();
+				var deepDungeon = eventFramework == null ? null : eventFramework->GetInstanceContentDeepDungeon();
+				if (deepDungeon == null)
+					return;
+
+				float scale = ImGuiHelpers.GlobalScale;
+				ImGui.SetNextWindowSize(new Vector2(456f, 256f) * scale, ImGuiCond.Always);
+				ImGui.SetNextWindowPos(new Vector2(240f, 160f) * scale, ImGuiCond.FirstUseEver);
+				const ImGuiWindowFlags flags = ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse;
+				if (!ImGui.Begin(DungeonOverlayTitle, flags))
+				{
+					ImGui.End();
+					return;
+				}
+
+				DrawDeepDungeonMiniMap(deepDungeon, false);
+				DrawSelectedRoomPresentation(deepDungeon);
+				ImGui.End();
+			}
+			catch (Exception ex)
+			{
+				Service.Log.Error($"[Necromancer] Dungeon overlay window failed: {ex}");
+			}
+		}
+
 		// Formal panel (top): map with Banded controls/status
 		public unsafe void DrawDeepDungeonFormalPanel()
 		{
@@ -285,12 +324,7 @@ namespace DeepDungeon.Fsd.Dalamud
 					ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), "未检测到深宫导演 (DeepDungeon director)");
 				}
 
-				// Draw only the minimap, without debug actions/warnings, if available
-                if (deepDungeon != null)
-                {
-                    DrawDeepDungeonMiniMap(deepDungeon, false);
-                    DrawSelectedRoomPresentation(deepDungeon);
-                }
+				// 地圖與道具面板已移到獨立懸浮窗（DrawDungeonOverlayWindow）。
 
 				// ===== Full Self Farming (scenario selection + control) =====
 				ImGui.Separator();

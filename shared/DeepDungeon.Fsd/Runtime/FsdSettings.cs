@@ -28,6 +28,8 @@ public sealed class FsdSettings
     public bool NecromancerShowRoomPathOverlay { get; set; } = true;
     public bool NecromancerShowWaypointOverlay { get; set; } = true;
     public bool NecromancerShowBgCollisionOverlay { get; set; } = true;
+    /// <summary>深層迷宮地圖（含道具／魔石面板）是否以獨立懸浮窗顯示。</summary>
+    public bool NecromancerShowDungeonOverlayWindow { get; set; } = true;
     public bool NecromancerAutoBandedFarmEnabled { get; set; } = true;
     public float NecromancerBandedScanRadius { get; set; } = 30f;
     public float NecromancerBandedStandSeconds { get; set; } = 2.5f;

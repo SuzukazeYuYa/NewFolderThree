@@ -239,6 +239,7 @@ public sealed partial class FsdApplication : IFsdApplication
 
     public void DrawProgressionSaves() { ThrowIfDisposed(); _module.DrawProgressionSaves(); }
     public void DrawDeepDungeonFormalPanel() { ThrowIfDisposed(); _module.DrawDeepDungeonFormalPanel(); }
+    public void DrawDungeonOverlayWindow() { ThrowIfDisposed(); _module.DrawDungeonOverlayWindow(); }
     public void DrawGeneralAssistantSettings() { ThrowIfDisposed(); _module.DrawGeneralAssistantSettings(); }
     public void DrawCompanionSettings() { ThrowIfDisposed(); _module.DrawCompanionSettings(); }
     public void DrawRecoveryPotionCounts() { ThrowIfDisposed(); _module.DrawRecoveryPotionCounts(); }
