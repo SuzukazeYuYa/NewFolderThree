@@ -12,7 +12,7 @@ public sealed partial class FsdApplication
 
     public void DrawAutoStopSettings()
     {
-        ImGui.TextWrapped("每條規則是一組「技能 → buff」：偵測到敵方讀條該技能就立刻停手，等這一條規則的 buff 消失後再繼續輸出。名稱需與遊戲內技能／狀態名稱一致。");
+        FsdSection.Hint("每條規則是一組「技能 → buff」：偵測到敵方讀條該技能就立刻停手，等這一條規則的 buff 消失後再繼續輸出。名稱需與遊戲內技能／狀態名稱一致。");
 
         var farming = _settings.Farming;
         bool enabled = farming.AutoStopEnabled;
@@ -24,6 +24,7 @@ public sealed partial class FsdApplication
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("停手期間仍然移動、閃避與處理機制，只是不打敵人；關閉後立即恢復原本輸出。");
 
+        ImGui.BeginDisabled(!enabled);
         int mode = farming.AutoStopTargetMode is (int)AutoStopTargetMode.SelectSelf ? 1 : 0;
         ImGui.SetNextItemWidth(160);
         if (ImGui.Combo("停手方式##autoStopMode", ref mode, "取消目標\0選中自己\0", 2))
@@ -43,15 +44,14 @@ public sealed partial class FsdApplication
         }
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip($"單條規則的 buff 一直不消失時最多等多久就恢復輸出，避免名稱填錯造成永久停手。可設 {AutoStopRuleTracker.MinHoldSeconds}–{AutoStopRuleTracker.MaxHoldSeconds} 秒。");
+        ImGui.EndDisabled();
 
-        ImGui.Spacing();
-        ImGui.Separator();
         ImGui.Spacing();
 
         var rules = farming.AutoStopRules ??= new List<AutoStopRule>();
-        ImGui.TextUnformatted("停手規則");
+        ImGui.TextDisabled($"規則列表（{rules.Count}）");
         if (rules.Count == 0)
-            ImGui.TextDisabled("尚未新增規則；沒有規則時不會停手。");
+            FsdSection.Hint("尚未新增規則；沒有規則時不會停手。");
 
         int removeAt = -1;
         for (int i = 0; i < rules.Count; i++)
@@ -61,7 +61,7 @@ public sealed partial class FsdApplication
 
             string skill = rule.Skill ?? string.Empty;
             ImGui.SetNextItemWidth(190);
-            if (ImGui.InputText("##autoStopRuleSkill", ref skill, 200))
+            if (ImGui.InputTextWithHint("##autoStopRuleSkill", "敵方技能名稱", ref skill, 200))
                 rule.Skill = skill;
             if (ImGui.IsItemDeactivatedAfterEdit()) _settings.Save();
             if (ImGui.IsItemHovered())
@@ -70,14 +70,14 @@ public sealed partial class FsdApplication
             ImGui.SameLine();
             string buff = rule.Buff ?? string.Empty;
             ImGui.SetNextItemWidth(190);
-            if (ImGui.InputText("##autoStopRuleBuff", ref buff, 200))
+            if (ImGui.InputTextWithHint("##autoStopRuleBuff", "要等待消失的 buff", ref buff, 200))
                 rule.Buff = buff;
             if (ImGui.IsItemDeactivatedAfterEdit()) _settings.Save();
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("這條技能要等它消失的 buff 名稱，多個用逗號或頓號分隔。\n留空時讀條結束就直接恢復。");
 
             ImGui.SameLine();
-            if (ImGui.Button("刪除")) removeAt = i;
+            if (ImGui.Button($"刪除##autoStopRuleRemove{i}")) removeAt = i;
 
             ImGui.PopID();
         }
@@ -100,8 +100,6 @@ public sealed partial class FsdApplication
             _settings.Save();
         }
 
-        ImGui.Spacing();
-        ImGui.Separator();
         ImGui.Spacing();
 
         bool holding = AutoStopGuard.Holding;

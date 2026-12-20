@@ -47,28 +47,27 @@ internal sealed class FsdWindow : Window
 
         if (ImGui.BeginTabItem("說明"))
         {
+            FsdSection.Header("新手教程");
             DrawTutorialButton();
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
+
+            FsdSection.Header("伙伴設置");
             _application.DrawCompanionSettings();
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
-            ImGui.TextWrapped("它也許可以幫助你挖到一些寶藏並成為死靈術士.");
-            ImGui.TextWrapped("請啟用輸出外掛的非戰鬥時對選中目標主動攻擊.");
-            ImGui.TextWrapped("非妖宮建議關閉輸出插件的 AoE 避免引到輕鬆置你於死地的怪.");
-            ImGui.TextWrapped("請關閉任意其他外掛的");
+
+            FsdSection.Header("使用須知");
+            FsdSection.Hint("它也許可以幫助你挖到一些寶藏並成為死靈術士.");
+            FsdSection.Hint("請啟用輸出外掛的非戰鬥時對選中目標主動攻擊.");
+            FsdSection.Hint("非妖宮建議關閉輸出插件的 AoE 避免引到輕鬆置你於死地的怪.");
+            ImGui.TextDisabled("請關閉任意其他外掛的：");
             ImGui.BulletText("目標選擇.");
             ImGui.BulletText("攻擊未選中的目標.");
             ImGui.BulletText("移動速度修正.");
             ImGui.BulletText("自動躲避, 如 Bossmod Reborn.");
             ImGui.Spacing();
-            ImGui.TextWrapped("死靈術士需要強強 PC, 請勿制限低幀.");
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
+            FsdSection.Hint("死靈術士需要強強 PC, 請勿制限低幀.");
+
+            FsdSection.Header("社群共創詳細地圖服務");
             DrawTelemetryDisclosure();
+
             ImGui.Spacing();
             ImGui.Separator();
             ImGui.Spacing();
@@ -85,9 +84,9 @@ internal sealed class FsdWindow : Window
             bool reconnecting = _reconnect.IsPending;
             ImGui.BeginDisabled(reconnecting);
             _application.DrawDeepDungeonFormalPanel();
-            ImGui.Separator();
-            ImGui.Text("通用輔助");
+            FsdSection.Header("通用輔助");
             _application.DrawGeneralAssistantSettings();
+            FsdSection.Header("視角與高度");
             _yAxis.DrawSettings();
             ImGui.EndDisabled();
             ImGui.EndTabItem();
@@ -95,14 +94,13 @@ internal sealed class FsdWindow : Window
 
         if (ImGui.BeginTabItem("通用設置"))
         {
+            FsdSection.Header("移速調整", "四個深宮各自獨立配置");
             DrawPotdSpeedSettings();
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
+            FsdSection.Header("移動行為");
+            DrawMovementSettings();
+            FsdSection.Header("GCD 遲滯保護");
             _application.DrawGcdProtectionSettings();
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
+            FsdSection.Header("防止無操作踢出");
             _antiKick.DrawSettings();
             ImGui.EndTabItem();
         }
@@ -120,10 +118,9 @@ internal sealed class FsdWindow : Window
 
         if (ImGui.BeginTabItem("黑名單"))
         {
+            FsdSection.Header("自動停手", "技能 → buff 逐條規則");
             _application.DrawAutoStopSettings();
-            ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Spacing();
+            FsdSection.Header("怪物黑名單", "沒有仇恨時不主動攻擊");
             _application.DrawAutoAttackBlacklistSettings();
             ImGui.EndTabItem();
         }
@@ -159,11 +156,14 @@ internal sealed class FsdWindow : Window
                 bool enabled = profile.Enabled;
                 bool changed = ImGui.Checkbox($"啟用移速調整##speedEn_{dungeonId}", ref enabled);
 
+                ImGui.BeginDisabled(!enabled);
                 float addition = profile.SpeedAddition;
+                ImGui.SetNextItemWidth(220);
                 changed |= ImGui.SliderFloat($"移速倍率增量##speedAdd_{dungeonId}", ref addition, 0f, 5f, "%.2f");
 
                 bool maxAcceleration = profile.MaxAcceleration;
                 changed |= ImGui.Checkbox($"最大加速度##speedAcc_{dungeonId}", ref maxAcceleration);
+                ImGui.EndDisabled();
 
                 if (changed)
                 {
@@ -175,6 +175,8 @@ internal sealed class FsdWindow : Window
                     _configuration.SavePluginConfig();
                 }
 
+                ImGui.Spacing();
+                FsdSection.Hint("死者宮殿與天之御柱於非首領層（整十層除外）生效；正統優雷卡與朝聖交錯路於所有樓層（含首領層）均生效。");
                 ImGui.EndTabItem();
             }
             ImGui.EndTabBar();
@@ -185,27 +187,26 @@ internal sealed class FsdWindow : Window
             var p = _configuration.GetSpeedProfile(d.DungeonId);
             return $"{d.ShortLabel}：{(p.Enabled ? $"+{p.SpeedAddition:F2}{(p.MaxAcceleration ? "/急加速" : "")}" : "關")}";
         }));
-        ImGui.TextDisabled($"各深宮獨立配置：{summary}");
+        ImGui.TextDisabled($"目前設定：{summary}");
 
-        ImGui.Separator();
-        ImGui.TextWrapped("本移速調整適用於全部四個深層迷宮且各自獨立儲存配置：死者宮殿與天之御柱於非首領層（整十層除外）生效；正統優雷卡與朝聖交錯路於所有樓層（含首領層）均生效。");
-        ImGui.Separator();
-        ImGui.TextWrapped("同時，本插件會在特定的層數阻止某些危險技能的釋放。");
+        FsdSection.Hint("同時，本插件會在特定的層數阻止某些危險技能的釋放。");
         if (_potdSpeed.Status is { Length: > 0 } status)
         {
-            ImGui.Separator();
-            ImGui.TextWrapped(status);
+            ImGui.Spacing();
+            FsdSection.Hint(status);
         }
+    }
 
-        ImGui.Separator();
+    private void DrawMovementSettings()
+    {
         bool preventKnockback = _configuration.PtKnockbackPreventionEnabled;
         bool forceMove = _configuration.DeepDungeonForceMoveEnabled;
         bool movementChanged = ImGui.Checkbox("防擊退（妖宮 71–99 層）", ref preventKnockback);
         if (!_movement.KnockbackAvailable)
-            ImGui.TextUnformatted("防擊退目前無法使用。");
+            FsdSection.Hint("防擊退目前無法使用。");
         movementChanged |= ImGui.Checkbox("強制移動（正統優雷卡除外）", ref forceMove);
         if (!_movement.ForceMoveAvailable)
-            ImGui.TextUnformatted("強制移動目前無法使用。");
+            FsdSection.Hint("強制移動目前無法使用。");
         if (movementChanged)
         {
             _configuration.PtKnockbackPreventionEnabled = preventKnockback;
@@ -239,7 +240,6 @@ internal sealed class FsdWindow : Window
 
     private void DrawTelemetryDisclosure()
     {
-        ImGui.Text("社群共創詳細地圖服務");
         bool telemetryEnabled = _configuration.CommunityTelemetryEnabled;
         if (ImGui.Checkbox("啟用社群共創詳細地圖服務", ref telemetryEnabled))
         {
@@ -274,7 +274,7 @@ internal sealed class FsdWindow : Window
             ImGui.PopTextWrapPos();
             ImGui.EndTooltip();
         }
-        ImGui.TextWrapped("深宮地圖與寶藏存在某種規律，加入社群共創開啟完善詳細地圖服務。");
+        FsdSection.Hint("深宮地圖與寶藏存在某種規律，加入社群共創開啟完善詳細地圖服務。");
 
         var capabilities = NewFolder3BuildProfile.Capabilities;
         bool hasEndpoint = capabilities.HasOnlineCatalogService ||
@@ -286,7 +286,7 @@ internal sealed class FsdWindow : Window
         else
             _communityConnected = false;
 
-        ImGui.TextUnformatted("狀態：");
+        ImGui.TextDisabled("連線狀態：");
         ImGui.SameLine(0f, 0f);
         if (_communityConnected)
             ImGui.TextColored(new Vector4(0.35f, 0.85f, 0.55f, 1f), "已連接");

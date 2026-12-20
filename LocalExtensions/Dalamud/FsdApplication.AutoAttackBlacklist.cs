@@ -23,13 +23,10 @@ public sealed partial class FsdApplication
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("名單內的怪沒有仇恨時不選中、不攻擊、也不挑釁拉怪；\n被牠或隊友的戰鬥帶進仇恨後照常還手。首領樓層不受影響。");
 
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
         var names = farming.AutoAttackBlacklist ??= new List<string>();
 
-        ImGui.SetNextItemWidth(280);
+        ImGui.Spacing();
+        ImGui.SetNextItemWidth(240);
         ImGui.InputTextWithHint("##blacklistDraft", "輸入怪物名稱後按新增", ref _blacklistDraft, 200);
         bool deactivated = ImGui.IsItemDeactivatedAfterEdit();
         bool enterPressed = ImGui.IsKeyPressed(ImGuiKey.Enter) && deactivated;
@@ -56,8 +53,9 @@ public sealed partial class FsdApplication
         ImGui.EndDisabled();
 
         ImGui.Spacing();
+        ImGui.TextDisabled($"名單（{names.Count}）");
         if (names.Count == 0)
-            ImGui.TextDisabled("名單為空；沒有條目時不會過濾任何怪。");
+            FsdSection.Hint("名單為空；沒有條目時不會過濾任何怪。");
 
         int removeAt = -1;
         for (int i = 0; i < names.Count; i++)
@@ -65,13 +63,13 @@ public sealed partial class FsdApplication
             ImGui.PushID(i);
 
             string name = names[i] ?? string.Empty;
-            ImGui.SetNextItemWidth(280);
+            ImGui.SetNextItemWidth(240);
             if (ImGui.InputText("##blacklistName", ref name, 200))
                 names[i] = name;
             if (ImGui.IsItemDeactivatedAfterEdit()) _settings.Save();
 
             ImGui.SameLine();
-            if (ImGui.Button("刪除")) removeAt = i;
+            if (ImGui.Button($"刪除##blacklistRemove{i}")) removeAt = i;
 
             ImGui.PopID();
         }
@@ -82,8 +80,6 @@ public sealed partial class FsdApplication
             _settings.Save();
         }
 
-        ImGui.Spacing();
-        ImGui.Separator();
         ImGui.Spacing();
 
         var (resolved, total) = AutoAttackBlacklistNames.Coverage(names);
@@ -100,7 +96,6 @@ public sealed partial class FsdApplication
                     : $"已匹配 {resolved} / {total} 條，其餘名稱在本機資料表找不到（需與遊戲內名稱完全一致）");
         }
 
-        ImGui.Spacing();
-        ImGui.TextWrapped("判定方式：把名稱解析成怪物資料表 ID 後比對，不是即時比字串。若填的名稱對不上，該條不會生效。");
+        FsdSection.Hint("判定方式：把名稱解析成怪物資料表 ID 後比對，不是即時比字串。若填的名稱對不上，該條不會生效。");
     }
 }

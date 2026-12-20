@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using DeepDungeon.Fsd.Core;
+using DeepDungeon.Fsd.Dalamud;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Plugin.Services;
@@ -190,6 +191,7 @@ internal sealed class AntiKickController : IDisposable
             ImGui.SetTooltip("勾選後在地宮內生效，不需啟動 FSD；長時間無操作時輕按 Ctrl 嘗試防踢。\n" +
                 "出本、過圖、過場或死亡時自動停用。");
         }
+        FsdSection.Hint("依客戶端自身的無操作計時器判斷，滿 60 秒才送一次 200 毫秒的局部 Ctrl；出本或死亡期間不會送出。");
     }
 
     private void Log(string message, bool warning = false)

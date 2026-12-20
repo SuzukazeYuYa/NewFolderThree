@@ -555,7 +555,7 @@ namespace DeepDungeon.Fsd.Dalamud
 		public void DrawGeneralAssistantSettings()
 		{
             ImGui.BeginDisabled(ProgressionPauseLocked);
-			ImGui.Text("恢復藥劑設定");
+			ImGui.TextDisabled("恢復藥劑設定");
 			var autoRecoveryPotion = _configuration.AutoUseRecoveryPotion;
 			if (ImGui.Checkbox("自動使用恢復藥劑", ref autoRecoveryPotion))
 			{
