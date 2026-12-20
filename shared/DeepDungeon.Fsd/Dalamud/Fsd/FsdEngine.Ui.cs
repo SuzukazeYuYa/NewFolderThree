@@ -285,9 +285,12 @@ namespace DeepDungeon.Fsd.Dalamud
 				ImGui.SetNextWindowPos(new Vector2(240f, 160f) * scale, ImGuiCond.FirstUseEver);
 				const ImGuiWindowFlags flags = ImGuiWindowFlags.AlwaysAutoResize |
 					ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse;
-				if (!ImGui.Begin(DungeonOverlayTitle, flags))
+				bool windowOpen = true;
+				if (!ImGui.Begin(DungeonOverlayTitle, ref windowOpen, flags))
 				{
 					ImGui.End();
+					if (!windowOpen)
+						SetDungeonOverlayWindowEnabled(false);
 					return;
 				}
 
@@ -296,11 +299,23 @@ namespace DeepDungeon.Fsd.Dalamud
 				DrawSelectedRoomPresentation(deepDungeon);
 				ImGui.PopTextWrapPos();
 				ImGui.End();
+
+				// 視窗右上角的關閉按鈕：關掉即同步取消「掛機選項」裡的勾選。
+				if (!windowOpen)
+					SetDungeonOverlayWindowEnabled(false);
 			}
 			catch (Exception ex)
 			{
 				Service.Log.Error($"[Necromancer] Dungeon overlay window failed: {ex}");
 			}
+		}
+
+		private void SetDungeonOverlayWindowEnabled(bool enabled)
+		{
+			if (_configuration.NecromancerShowDungeonOverlayWindow == enabled)
+				return;
+			_configuration.NecromancerShowDungeonOverlayWindow = enabled;
+			_configuration.Save();
 		}
 
 		// Formal panel (top): map with Banded controls/status
@@ -1245,6 +1260,11 @@ namespace DeepDungeon.Fsd.Dalamud
 				DrawPomanderGrid(deepDungeon, visuals, pomanderRows, pomanderColumns, cellSize, circlePadding);
 
 				DrawMagiciteRow(deepDungeon, cellSize, circlePadding);
+
+				// 道具與魔石之後補上財寶數量，以及目前武器／防具強化等級。
+				ImGui.Spacing();
+				ImGui.TextUnformatted($"财宝 ×{deepDungeon->HoardCount}");
+				ImGui.TextUnformatted($"武器+{deepDungeon->WeaponLevel}  防具+{deepDungeon->ArmorLevel}");
 			}
 			catch (Exception ex)
 			{
