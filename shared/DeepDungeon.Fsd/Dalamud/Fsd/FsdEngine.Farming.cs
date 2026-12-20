@@ -202,6 +202,16 @@ internal partial class FsdEngine
     {
         FsdSection.Header("挂机选项");
         ImGui.Indent();
+        // 地圖／道具面板的懸浮窗開關放在最上面，方便隨時開關。
+        bool showOverlayWindow = _configuration.NecromancerShowDungeonOverlayWindow;
+        if (ImGui.Checkbox("开启悬浮窗##fsdDungeonOverlayWindow", ref showOverlayWindow))
+        {
+            _configuration.NecromancerShowDungeonOverlayWindow = showOverlayWindow;
+            _configuration.Save();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("把地图与道具／魔石面板单独显示为悬浮窗；四个深层迷宫以外自动隐藏，窗口大小跟随内容，可拖动位置。");
+        ImGui.Spacing();
         bool running = _ddHost?.FsdActive == true;
         var activePlan = running ? _ddHost?.Context?.FarmingPlan : null;
         var settings = _configuration.Farming;
@@ -301,16 +311,6 @@ internal partial class FsdEngine
         }
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("多人组队：优先选中队友已经开怪的目标并进攻，而不是另外拉一只新的；没有人开怪时照原本逻辑选怪。单人不受影响。");
-
-        // 地圖／道具面板改為獨立懸浮窗，這裡只留開關。
-        bool showOverlayWindow = _configuration.NecromancerShowDungeonOverlayWindow;
-        if (ImGui.Checkbox("开启悬浮窗##fsdDungeonOverlayWindow", ref showOverlayWindow))
-        {
-            _configuration.NecromancerShowDungeonOverlayWindow = showOverlayWindow;
-            _configuration.Save();
-        }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("把地图与道具／魔石面板单独显示为悬浮窗；四个深层迷宫以外自动隐藏，窗口大小固定，可拖动位置。");
 
         ImGui.Spacing();
         ImGui.BeginDisabled(continuing);
@@ -442,15 +442,24 @@ internal partial class FsdEngine
             cycles = preparedOnly ? 1 : TaskContinuationPolicy.RetainedCycles(cycles);
         }
         bool changed = ImGui.Checkbox("无限循环##fsf_inf", ref infinite);
-        ImGui.SameLine();
         ImGui.EndDisabled();
-        ImGui.BeginDisabled(infinite || keep && (running || preparedOnly));
-        ImGui.SetNextItemWidth(90);
-        changed |= ImGui.InputInt("循环次数##fsf_loops", ref cycles);
-        ImGui.EndDisabled();
+
+        // 勾選無限循環時整行隱藏；未勾選才顯示「循环［ ］次」。
+        if (!infinite)
+        {
+            ImGui.BeginDisabled(keep && (running || preparedOnly));
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("循环");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(70);
+            changed |= ImGui.InputInt("##fsf_loops", ref cycles);
+            ImGui.SameLine();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("次");
+            ImGui.EndDisabled();
+        }
         if (mode != FarmingMode.NormalSummit && !keep)
         {
-            ImGui.SameLine();
             bool retry = _ddHost?.ActiveFarming?.Session.Plan.ContinueOnFailure ?? preferences.ContinueOnFailure;
             if (ImGui.Checkbox("失败后继续##fsf_retry_fail", ref retry))
             {

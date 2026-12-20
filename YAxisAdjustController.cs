@@ -157,7 +157,7 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
 
     public void DrawSettings()
     {
-        ImGui.TextDisabled("座标 Y 轴偏移");
+        ImGui.TextDisabled("坐标Y轴偏移");
         float offset = _configuration.MovementYSubtract;
         ImGui.SetNextItemWidth(220);
         if (ImGui.SliderFloat("米##YAxis", ref offset, -15f, 15f, "%.1f"))

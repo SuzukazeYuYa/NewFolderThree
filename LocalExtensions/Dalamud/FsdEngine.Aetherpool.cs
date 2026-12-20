@@ -131,6 +131,6 @@ internal partial class FsdEngine
         }
         int start = settings.GetRelicStartFloor();
         int end = settings.DungeonId == 1 && start == 1 ? 50 : start + 9;
-        ImGui.TextWrapped($"{start}–{end} 层为一轮，到达终点才计次。中途出本接续原档；失败后能续打则续打，不能续打才清理本任务档重开。");
+        ImGui.TextWrapped($"{start}–{end} 层为一轮，到达终点才计次。中途出本接续原档。\n 失败后能续打则续打，不能续打才清理本任务档重开。");
     }
 }
