@@ -95,14 +95,14 @@ internal sealed class FsdWindow : Window
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("恢复设置"))
+        if (ImGui.BeginTabItem("食药设置"))
         {
             FsdSection.Header("恢复药持有情况", "数量低于 20 标红");
             FsdSection.BeginBody();
             _application.DrawRecoveryPotionCounts();
             FsdSection.EndBody();
 
-            FsdSection.Header("通用辅助");
+            FsdSection.Header("阈值设置");
             FsdSection.BeginBody();
             _application.DrawGeneralAssistantSettings();
             FsdSection.EndBody();

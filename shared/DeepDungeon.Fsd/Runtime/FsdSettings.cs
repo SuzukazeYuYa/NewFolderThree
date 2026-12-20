@@ -12,6 +12,12 @@ public sealed class FsdSettings
 
     public bool AutoUseRecoveryPotion { get; set; }
     public int RecoveryPotionHpThresholdPercent { get; set; } = 90;
+    public bool AutoUseOtherMedicine { get; set; }
+    public uint OtherMedicineItemId { get; set; }
+    public int OtherMedicineHpThresholdPercent { get; set; } = 50;
+    public bool AutoUseFood { get; set; }
+    public uint FoodItemId { get; set; }
+    public int FoodRefreshMinutes { get; set; } = 5;
     public bool NecromancerAutoOpenGoldChest { get; set; }
     public bool NecromancerAutoOpenSilverChest { get; set; }
     public bool NecromancerAutoOpenBronzeChest { get; set; } = true;

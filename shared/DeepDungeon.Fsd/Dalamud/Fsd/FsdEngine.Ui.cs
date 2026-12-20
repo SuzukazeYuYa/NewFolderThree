@@ -555,7 +555,7 @@ namespace DeepDungeon.Fsd.Dalamud
 		public void DrawGeneralAssistantSettings()
 		{
             ImGui.BeginDisabled(ProgressionPauseLocked);
-			ImGui.TextDisabled("恢复药剂设定");
+			ImGui.TextDisabled("恢复药剂（深层迷宫自带）");
 			var autoRecoveryPotion = _configuration.AutoUseRecoveryPotion;
 			if (ImGui.Checkbox("自动使用恢复药剂", ref autoRecoveryPotion))
 			{
@@ -573,6 +573,12 @@ namespace DeepDungeon.Fsd.Dalamud
 			}
 
 			ImGui.TextDisabled($"执行中调整立即生效。血量低于 {hpThreshold}% 且恢复药剂可用时自动补用。");
+
+			ImGui.Spacing();
+			DrawOtherMedicineSettings();
+
+			ImGui.Spacing();
+			DrawFoodSettings();
 		}
 		
 		private void DrawDeepDungeonOverlayToggles()

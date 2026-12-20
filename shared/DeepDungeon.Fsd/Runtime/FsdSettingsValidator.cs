@@ -13,6 +13,10 @@ public static class FsdSettingsValidator
             throw new InvalidOperationException("Banded stand duration must be finite and greater than zero.");
         if (settings.RecoveryPotionHpThresholdPercent is < 1 or > 100)
             throw new InvalidOperationException("Recovery potion HP threshold must be between 1 and 100.");
+        if (settings.OtherMedicineHpThresholdPercent is < 1 or > 100)
+            throw new InvalidOperationException("Other medicine HP threshold must be between 1 and 100.");
+        if (settings.FoodRefreshMinutes is < 1 or > 60)
+            throw new InvalidOperationException("Food refresh minutes must be between 1 and 60.");
         if (settings.Farming == null || !Enum.IsDefined(settings.Farming.Mode) || settings.Farming.Preferences == null)
             throw new InvalidOperationException("Farming configuration is invalid.");
         foreach (var preferences in settings.Farming.Preferences.Values)
