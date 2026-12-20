@@ -713,6 +713,7 @@ namespace DeepDungeon.Fsd.Dalamud
             var colChestGold = ImGui.GetColorU32(new Vector4(1.00f, 0.84f, 0.00f, 1.0f));
 			var colHiddenHatch = ImGui.GetColorU32(new Vector4(1.0f, 1.0f, 1.0f, 0.13f));
 			var colNeutralBorder = ImGui.GetColorU32(new Vector4(0.64f, 0.66f, 0.70f, 1f));
+			var colRevealedBorder = ImGui.GetColorU32(new Vector4(0.45f, 0.80f, 1f, 0.95f));
 			var colAssistCompleted = ImGui.GetColorU32(new Vector4(131f / 255f, 192f / 255f, 154f / 255f, 1f));
 			var colAssistPending = ImGui.GetColorU32(new Vector4(145f / 255f, 178f / 255f, 197f / 255f, 1f));
 
@@ -854,6 +855,13 @@ namespace DeepDungeon.Fsd.Dalamud
 
 				uint borderColor = colNeutralBorder;
 				float borderThickness = 1.5f;
+				// 已激活（已探明）的区块：貼著格子外沿加一圈亮藍描邊，和未探明的深色格一眼可分。
+				if (actualRoom && revealed)
+				{
+					const float ring = 1.5f;
+					drawList.AddRect(tileTopLeft - new Vector2(ring), tileBottomRight + new Vector2(ring),
+						colRevealedBorder, 5f, ImDrawFlags.RoundCornersAll, 2f * ImGuiHelpers.GlobalScale);
+				}
 				if (assistModeActive)
 				{
 					bool assistFinished = assistCompletedRooms?.Contains(i) == true;

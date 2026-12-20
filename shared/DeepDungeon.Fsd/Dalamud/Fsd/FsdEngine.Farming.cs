@@ -414,7 +414,7 @@ internal partial class FsdEngine
     {
         bool running = _ddHost?.FsdActive == true;
         bool keep = running ? _ddHost?.Context?.FarmingPlan?.KeepSave == true : preferences.KeepSave;
-        ImGui.Text("结束 FSD...");
+        ImGui.Text("结束挂机后:");
         ImGui.BeginDisabled(running);
         if (ImGui.Checkbox("保留存档##fsf_keep", ref keep))
         {
