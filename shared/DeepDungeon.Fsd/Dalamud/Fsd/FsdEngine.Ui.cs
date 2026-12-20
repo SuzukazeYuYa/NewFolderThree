@@ -294,8 +294,7 @@ namespace DeepDungeon.Fsd.Dalamud
 
 				// ===== Full Self Farming (scenario selection + control) =====
 				ImGui.Separator();
-				ImGui.Text("死灵术士 FSD");
-				UiHelpers.DrawGrayTipText("深层迷宫全自动单人攻略（有人值守）");
+				FsdSection.Header("挂机模式");
 				ImGui.Indent();
                 bool hostAssistActive = _ddHost?.AssistModeActive == true;
                 DrawFarmingSelection(hostAssistActive || _ddHost?.FsdActive == true || ProgressionPauseLocked);
@@ -325,7 +324,7 @@ namespace DeepDungeon.Fsd.Dalamud
 					bool startDisabled = fsdRunning || inDD || _bridgeLeaveDutyContext != null ||
 						_bridgeDeleteSaveContext != null || _bridgeDeleteSaveFlow != null;
 					ImGui.BeginDisabled(startDisabled);
-					if (ImGui.Button("启动 FSD##fsf_start_top"))
+					if (ImGui.Button("开启挂机##fsf_start_top"))
 						OnFarmingStartClicked();
 					ImGui.EndDisabled();
 					DrawFarmingSaveConfirmation(startDisabled);

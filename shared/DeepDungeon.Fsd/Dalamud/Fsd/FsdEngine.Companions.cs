@@ -30,10 +30,11 @@ internal partial class FsdEngine
     public void DrawRecoveryPotionCounts()
     {
         RefreshCompanionData();
-        if (ImGui.BeginTable("##FsdRecoveryPotions", 2, ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp))
+        // 固定排版：列宽按内容定死，表格不随窗口宽度拉伸，数量列位置始终不变。
+        if (ImGui.BeginTable("##FsdRecoveryPotions", 2, ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingFixedFit))
         {
-            ImGui.TableSetupColumn("##Potion", ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableSetupColumn("##Count", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("9999").X);
+            ImGui.TableSetupColumn("##Potion", ImGuiTableColumnFlags.WidthFixed, PotionNameColumnWidth);
+            ImGui.TableSetupColumn("##Count", ImGuiTableColumnFlags.WidthFixed, PotionCountColumnWidth);
             for (int i = 0; i < _recoveryPotionCounts.Length; i++)
             {
                 ImGui.TableNextRow();
@@ -43,12 +44,12 @@ internal partial class FsdEngine
                 if (_recoveryPotionCounts[i] is int count)
                 {
                     if (count < 20)
-                        ImGui.TextColored(new Vector4(0.95f, 0.45f, 0.45f, 1), count.ToString());
+                        DrawRightAlignedCell(count.ToString(), new Vector4(0.95f, 0.45f, 0.45f, 1));
                     else
-                        ImGui.TextUnformatted(count.ToString());
+                        DrawRightAlignedCell(count.ToString(), null);
                 }
                 else
-                    ImGui.TextUnformatted("-");
+                    DrawRightAlignedCell("-", null);
             }
             ImGui.EndTable();
         }
@@ -80,6 +81,28 @@ internal partial class FsdEngine
 
     private static bool Matches(string value, string expected) =>
         string.Equals(value, expected, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>恢复药名称列宽度：容纳四种药剂名，不随窗口变化。</summary>
+    private const float PotionNameColumnWidth = 200f;
+
+    /// <summary>数量列宽度：固定数字区，让数值右端始终对齐。</summary>
+    private const float PotionCountColumnWidth = 48f;
+
+    /// <summary>把数字画到单元格右侧（右对齐），并可选着色。</summary>
+    private static void DrawRightAlignedCell(string text, Vector4? color)
+    {
+        float padding = ImGui.GetStyle().CellPadding.X;
+        float available = ImGui.GetContentRegionAvail().X;
+        float width = ImGui.CalcTextSize(text).X;
+        float offset = available - width - padding;
+        if (offset > 0f)
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + offset);
+
+        if (color is { } value)
+            ImGui.TextColored(value, text);
+        else
+            ImGui.TextUnformatted(text);
+    }
 
     private static void DrawCompanionRow(string name, string provider, bool? installed)
     {

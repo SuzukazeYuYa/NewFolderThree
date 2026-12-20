@@ -78,7 +78,7 @@ internal sealed class FsdWindow : Window
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("FSD"))
+        if (ImGui.BeginTabItem("挂机"))
         {
             if (_reconnect.Status is { } status)
             {
@@ -97,7 +97,7 @@ internal sealed class FsdWindow : Window
 
         if (ImGui.BeginTabItem("食药设置"))
         {
-            FsdSection.Header("恢复药持有情况", "数量低于 20 标红");
+            FsdSection.Header("恢复药持有情况");
             FsdSection.BeginBody();
             _application.DrawRecoveryPotionCounts();
             FsdSection.EndBody();
