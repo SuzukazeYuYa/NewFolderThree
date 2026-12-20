@@ -433,7 +433,6 @@ internal partial class FsdEngine
     {
         bool running = _ddHost?.FsdActive == true;
         bool keep = running ? _ddHost?.Context?.FarmingPlan?.KeepSave == true : preferences.KeepSave;
-        ImGui.Text("结束挂机后:");
         ImGui.BeginDisabled(running);
         if (ImGui.Checkbox("达到目标后保留存档##fsf_keep", ref keep))
         {
@@ -448,7 +447,7 @@ internal partial class FsdEngine
         ImGui.EndDisabled();
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip("到达目标后保留存档；设定 2 次时将依序完成两个存档槽（双存档轮刷）。");
-        ImGui.SameLine();
+        // 「无限循环 + 循环 N 次」自成一行，不再跟在上面的存档选项后面。
         bool preparedOnly = !_configuration.Farming.RelicMaterial && !_configuration.Farming.FreeExploration &&
             _configuration.Farming.DungeonId == 4 &&
             _configuration.Farming.Mode is FarmingMode.Aetherpool or FarmingMode.HoardDiscovery;
