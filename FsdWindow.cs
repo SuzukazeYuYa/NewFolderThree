@@ -48,12 +48,17 @@ internal sealed class FsdWindow : Window
         if (ImGui.BeginTabItem("說明"))
         {
             FsdSection.Header("新手教程");
+            FsdSection.BeginBody();
             DrawTutorialButton();
+            FsdSection.EndBody();
 
             FsdSection.Header("伙伴設置");
+            FsdSection.BeginBody();
             _application.DrawCompanionSettings();
+            FsdSection.EndBody();
 
             FsdSection.Header("使用須知");
+            FsdSection.BeginBody();
             FsdSection.Hint("它也許可以幫助你挖到一些寶藏並成為死靈術士.");
             FsdSection.Hint("請啟用輸出外掛的非戰鬥時對選中目標主動攻擊.");
             FsdSection.Hint("非妖宮建議關閉輸出插件的 AoE 避免引到輕鬆置你於死地的怪.");
@@ -64,9 +69,7 @@ internal sealed class FsdWindow : Window
             ImGui.BulletText("自動躲避, 如 Bossmod Reborn.");
             ImGui.Spacing();
             FsdSection.Hint("死靈術士需要強強 PC, 請勿制限低幀.");
-
-            FsdSection.Header("社群共創詳細地圖服務");
-            DrawTelemetryDisclosure();
+            FsdSection.EndBody();
 
             ImGui.Spacing();
             ImGui.Separator();
@@ -78,16 +81,24 @@ internal sealed class FsdWindow : Window
         if (ImGui.BeginTabItem("FSD"))
         {
             if (_reconnect.Status is { } status)
+            {
+                FsdSection.BeginBody();
                 ImGui.TextWrapped(status);
+                FsdSection.EndBody();
+            }
             if (_reconnect.IsPending && ImGui.Button("取消重連並停止 FSD"))
                 _reconnect.Cancel();
             bool reconnecting = _reconnect.IsPending;
             ImGui.BeginDisabled(reconnecting);
             _application.DrawDeepDungeonFormalPanel();
             FsdSection.Header("通用輔助");
+            FsdSection.BeginBody();
             _application.DrawGeneralAssistantSettings();
+            FsdSection.EndBody();
             FsdSection.Header("視角與高度");
+            FsdSection.BeginBody();
             _yAxis.DrawSettings();
+            FsdSection.EndBody();
             ImGui.EndDisabled();
             ImGui.EndTabItem();
         }
@@ -95,13 +106,29 @@ internal sealed class FsdWindow : Window
         if (ImGui.BeginTabItem("通用設置"))
         {
             FsdSection.Header("移速調整", "四個深宮各自獨立配置");
+            FsdSection.BeginBody();
             DrawPotdSpeedSettings();
+            FsdSection.EndBody();
+
             FsdSection.Header("移動行為");
+            FsdSection.BeginBody();
             DrawMovementSettings();
+            FsdSection.EndBody();
+
             FsdSection.Header("GCD 遲滯保護");
+            FsdSection.BeginBody();
             _application.DrawGcdProtectionSettings();
+            FsdSection.EndBody();
+
             FsdSection.Header("防止無操作踢出");
+            FsdSection.BeginBody();
             _antiKick.DrawSettings();
+            FsdSection.EndBody();
+
+            FsdSection.Header("社群共創詳細地圖服務");
+            FsdSection.BeginBody();
+            DrawTelemetryDisclosure();
+            FsdSection.EndBody();
             ImGui.EndTabItem();
         }
 
@@ -119,9 +146,14 @@ internal sealed class FsdWindow : Window
         if (ImGui.BeginTabItem("黑名單"))
         {
             FsdSection.Header("自動停手", "技能 → buff 逐條規則");
+            FsdSection.BeginBody();
             _application.DrawAutoStopSettings();
+            FsdSection.EndBody();
+
             FsdSection.Header("怪物黑名單", "沒有仇恨時不主動攻擊");
+            FsdSection.BeginBody();
             _application.DrawAutoAttackBlacklistSettings();
+            FsdSection.EndBody();
             ImGui.EndTabItem();
         }
 
