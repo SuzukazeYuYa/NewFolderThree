@@ -46,6 +46,9 @@ internal partial class FsdEngine
         int start = inDuty && _dutyState is { Floor: > 0 } duty ? (duty.Floor - 1) / 10 * 10 + 1
             : _useExternalSave && _externalSelected is { } selected ? selected.StartFloor : preferences.StartFloor;
         bool changed = false;
+        // 兩個樓層下拉共用同一寬度：依最大樓層文字計算，21 層和 100 層看起來一樣寬。
+        int max = settings.DungeonId == 1 ? 200 : 100;
+        float floorComboWidth = FloorComboWidth([$"{max} 层"]);
         if (continuation)
             ImGui.TextWrapped(inDuty ? "起点沿用目前进度；只需选择结束楼层。"
                 : _externalSelected is { } source ? $"起点沿用存档进度：{source.StartFloor} 层。"
@@ -60,25 +63,26 @@ internal partial class FsdEngine
                 changed = true;
             }
             string[] startLabels = starts.Select(x => $"{x} 层").ToArray();
+            ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted("起始楼层");
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(FloorComboWidth(startLabels));
+            ImGui.SetNextItemWidth(floorComboWidth);
             if (ImGui.Combo("##freeStart", ref index, startLabels, startLabels.Length))
             {
                 preferences.StartFloor = start = starts[index];
                 changed = true;
             }
         }
-        int max = settings.DungeonId == 1 ? 200 : 100;
         if (start >= 1 && start <= max - 9 && start % 10 == 1)
         {
             int[] ends = Enumerable.Range(0, (max - start + 1) / 10).Select(x => start + 9 + x * 10).ToArray();
             int index = Math.Max(0, Array.IndexOf(ends, preferences.EndFloor));
             if (!ends.Contains(preferences.EndFloor)) { preferences.EndFloor = ends[index]; changed = true; }
             string[] endLabels = ends.Select(x => $"{x} 层").ToArray();
+            ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted("结束楼层");
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(FloorComboWidth(endLabels));
+            ImGui.SetNextItemWidth(floorComboWidth);
             if (ImGui.Combo("##freeEnd", ref index, endLabels, endLabels.Length))
             {
                 preferences.EndFloor = ends[index];

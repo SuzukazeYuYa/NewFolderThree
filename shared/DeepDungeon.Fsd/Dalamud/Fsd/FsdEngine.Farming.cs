@@ -74,6 +74,7 @@ internal partial class FsdEngine
         };
         ImGui.BeginDisabled(running);
         float comboWidth = SelectionComboWidth();
+        ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("深层迷宫");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(comboWidth);
@@ -115,6 +116,7 @@ internal partial class FsdEngine
         }
         var modeLabels = pt ? FarmingModeLabels : settings.DungeonId == 3 ? OrthosModeLabels : ProgressionModeLabels;
         ImGui.BeginDisabled(running);
+        ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted("挂机模式");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(comboWidth);
