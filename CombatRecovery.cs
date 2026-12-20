@@ -1,3 +1,5 @@
+// 【自動嘗試恢復戰鬥循環】整體功能已停用，整檔保留為註解，勿直接刪除。
+/*
 using System.Collections.Concurrent;
 using System.Numerics;
 using Dalamud.Game.ClientState.Conditions;
@@ -382,3 +384,4 @@ internal sealed partial class CombatRecovery : IDisposable
         ulong TargetId, long RequestedAt, long ConfirmBy, bool IsTest, bool IsBossPull);
     private readonly record struct CastEntry(DateTimeOffset Time, uint ActionId, bool IsTest);
 }
+*/

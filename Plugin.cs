@@ -27,7 +27,8 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
     private readonly DeepDungeonSpeedController _potdSpeed;
     private readonly DeepDungeonMovementController _movement;
     private readonly PotdMachinistActionBlocker _potdActionBlocker;
-    private readonly CombatRecovery _combatRecovery;
+    // 自動嘗試恢復戰鬥循環已停用，欄位保留註解以便日後恢復。
+    // private readonly CombatRecovery _combatRecovery;
     private readonly ReconnectController _reconnect;
     private readonly FsdWindow _window;
     private bool _disposed;
@@ -62,7 +63,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         DeepDungeonSpeedController? potdSpeed = null;
         DeepDungeonMovementController? movement = null;
         PotdMachinistActionBlocker? potdActionBlocker = null;
-        CombatRecovery? combatRecovery = null;
+        // CombatRecovery? combatRecovery = null;
         ReconnectController? reconnect = null;
         DeepDungeon.Fsd.Core.FeatureTriggerCounters? triggerCounters = null;
         var omenInitialized = false;
@@ -211,12 +212,13 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             _application = application;
             application.AttachTriggerCounters(configuration.TriggerCounters!);
 
-            combatRecovery = new CombatRecovery(clientState, conditions, objectTable, targets, gameData, interop);
-            _combatRecovery = combatRecovery;
+            // 自動嘗試恢復戰鬥循環已停用：不再建立 CombatRecovery（其建構會掛 ActionEffect hook）。
+            // combatRecovery = new CombatRecovery(clientState, conditions, objectTable, targets, gameData, interop);
+            // _combatRecovery = combatRecovery;
             reconnect = new ReconnectController(_application, clientState, playerState, objectTable,
                 conditions, gameGui, gameData, pluginLog);
             _reconnect = reconnect;
-            _window = new FsdWindow(_application, _yAxis, _combatRecovery, _reconnect,
+            _window = new FsdWindow(_application, _yAxis, _reconnect,
                 configuration, _potdSpeed, _movement);
             _windows.AddWindow(_window);
 
@@ -245,7 +247,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             RollBack(() => { if (commandRegistered) _commandManager.RemoveHandler(ProductIdentity.Command); }, rollbackErrors);
             RollBack(_windows.RemoveAllWindows, rollbackErrors);
             RollBack(() => reconnect?.Dispose(), rollbackErrors);
-            RollBack(() => combatRecovery?.Dispose(), rollbackErrors);
+            // RollBack(() => combatRecovery?.Dispose(), rollbackErrors);
             RollBack(() => triggerCounters?.Dispose(), rollbackErrors);
             RollBack(() => application?.Dispose(), rollbackErrors);
             RollBack(() => potdActionBlocker?.Dispose(), rollbackErrors);
@@ -314,8 +316,9 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         bool scathe = _application.UpdateRetreatScathe(connected && _potdActionBlocker.CanReserveSpells);
         _potdActionBlocker.Update(_application.IsRunActive, connected, scathe);
         _yAxis.Update(connected ? _application.CurrentDeepDungeonState : default);
-        _combatRecovery.Update(_application.IsRunActive, _application.CanRecoverCombat && !scathe,
-            _application.CanStartBossCombat, connected, _application.CurrentDeepDungeonState);
+        // 自動嘗試恢復戰鬥循環已停用。
+        // _combatRecovery.Update(_application.IsRunActive, _application.CanRecoverCombat && !scathe,
+        //     _application.CanStartBossCombat, connected, _application.CurrentDeepDungeonState);
         if (connected)
         {
             var cfg = _configuration.Fsd;
@@ -357,7 +360,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         _commandManager.RemoveHandler(ProductIdentity.Command);
         _windows.RemoveAllWindows();
         _reconnect.Dispose();
-        _combatRecovery.Dispose();
+        // _combatRecovery.Dispose();
         _potdActionBlocker.Dispose();
         try { _application.Dispose(); }
         finally

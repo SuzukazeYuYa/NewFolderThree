@@ -1,3 +1,5 @@
+// 【自動嘗試恢復戰鬥循環】整體功能已停用，整檔保留為註解，勿直接刪除。
+/*
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 
@@ -70,3 +72,4 @@ internal sealed partial class CombatRecovery
         }
     }
 }
+*/

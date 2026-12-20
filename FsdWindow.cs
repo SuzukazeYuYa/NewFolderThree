@@ -13,7 +13,8 @@ internal sealed class FsdWindow : Window
 
     private readonly FsdApplication _application;
     private readonly YAxisAdjustController _yAxis;
-    private readonly CombatRecovery _combatRecovery;
+    // 自動嘗試恢復戰鬥循環已停用，欄位保留註解以便日後恢復。
+    // private readonly CombatRecovery _combatRecovery;
     private readonly ReconnectController _reconnect;
     private readonly Configuration _configuration;
     private readonly DeepDungeonSpeedController _potdSpeed;
@@ -24,13 +25,13 @@ internal sealed class FsdWindow : Window
     private string? _tutorialOpenError;
 
     public FsdWindow(FsdApplication application, YAxisAdjustController yAxis,
-        CombatRecovery combatRecovery, ReconnectController reconnect,
+        ReconnectController reconnect,
         Configuration configuration, DeepDungeonSpeedController potdSpeed, DeepDungeonMovementController movement)
         : base($"你是壞孩子###{ProductIdentity.InternalName}")
     {
         _application = application ?? throw new ArgumentNullException(nameof(application));
         _yAxis = yAxis ?? throw new ArgumentNullException(nameof(yAxis));
-        _combatRecovery = combatRecovery;
+        // _combatRecovery = combatRecovery;
         _reconnect = reconnect;
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _potdSpeed = potdSpeed ?? throw new ArgumentNullException(nameof(potdSpeed));
@@ -90,39 +91,43 @@ internal sealed class FsdWindow : Window
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("深宮移速"))
+        if (ImGui.BeginTabItem("通用設置"))
         {
             DrawPotdSpeedSettings();
-            ImGui.EndTabItem();
-        }
-
-        if (ImGui.BeginTabItem("自動嘗試恢復戰鬥循環"))
-        {
-            _application.DrawGcdProtectionSettings();
             ImGui.Spacing();
             ImGui.Separator();
             ImGui.Spacing();
-            _combatRecovery.Draw();
+            _application.DrawGcdProtectionSettings();
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("自動停手"))
+        // 【自動嘗試恢復戰鬥循環】整體功能已停用（相關代碼保留為註解）。
+        // if (ImGui.BeginTabItem("自動嘗試恢復戰鬥循環"))
+        // {
+        //     _application.DrawGcdProtectionSettings();
+        //     ImGui.Spacing();
+        //     ImGui.Separator();
+        //     ImGui.Spacing();
+        //     _combatRecovery.Draw();
+        //     ImGui.EndTabItem();
+        // }
+
+        if (ImGui.BeginTabItem("黑名單"))
         {
             _application.DrawAutoStopSettings();
-            ImGui.EndTabItem();
-        }
-
-        if (ImGui.BeginTabItem("怪物黑名單"))
-        {
+            ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Spacing();
             _application.DrawAutoAttackBlacklistSettings();
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("目前可以自動繼續的存檔"))
-        {
-            _application.DrawProgressionSaves();
-            ImGui.EndTabItem();
-        }
+        // 【目前可以自動繼續的存檔】暫時隱藏，代碼不做處理。
+        // if (ImGui.BeginTabItem("目前可以自動繼續的存檔"))
+        // {
+        //     _application.DrawProgressionSaves();
+        //     ImGui.EndTabItem();
+        // }
 
         ImGui.EndTabBar();
     }
