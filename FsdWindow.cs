@@ -66,6 +66,10 @@ internal sealed class FsdWindow : Window
             ImGui.Separator();
             ImGui.Spacing();
             DrawTelemetryDisclosure();
+            ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Spacing();
+            ImGui.TextDisabled(ProductIdentity.VersionLine);
             ImGui.EndTabItem();
         }
 
