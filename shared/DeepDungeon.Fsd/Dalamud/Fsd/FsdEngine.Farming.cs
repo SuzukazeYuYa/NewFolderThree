@@ -265,62 +265,6 @@ internal partial class FsdEngine
                 ImGui.SetTooltip("角色持续倒下 30 秒后退本，退本后可移动满 0.5 秒才开始重试。");
         }
         ImGui.EndDisabled();
-
-        // 寶箱與挖寶相關選項自成一組，不再和上方的存檔／重試設定混在一起。
-        FsdSection.SubHeader("宝箱／挖宝");
-        ImGui.BeginDisabled(!free && FarmingTargetPolicy.LocksHoard(mode));
-        changed = ImGui.Checkbox("探索埋藏的宝藏", ref hoard);
-        ImGui.EndDisabled();
-        DrawFreeBlindSearchOptions(running, free, hoard);
-        ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksGold(mode));
-        changed |= ImGui.Checkbox("开启金宝箱", ref gold);
-        ImGui.EndDisabled();
-        ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksSilverBronze(mode) ||
-            relic || mode == FarmingMode.Aetherpool && silver && !bronze);
-        changed |= ImGui.Checkbox("开启银宝箱", ref silver);
-        ImGui.EndDisabled();
-        ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksSilverBronze(mode) ||
-            mode == FarmingMode.Aetherpool && bronze && !silver);
-        changed |= ImGui.Checkbox("开启铜宝箱", ref bronze);
-        ImGui.EndDisabled();
-        if (settings.DungeonId == 4 && (relic || mode == FarmingMode.Aetherpool) && ImGui.IsItemHovered())
-            ImGui.SetTooltip("要刷陶片，请勾选铜宝箱。");
-        if (changed)
-        {
-            if (!continuing)
-            {
-                preferences.BandedEnabled = hoard;
-                preferences.OpenGold = gold; preferences.OpenSilver = silver; preferences.OpenBronze = bronze;
-                _configuration.Save();
-            }
-            _ddHost?.SetFarmingTargets(hoard, gold, silver, bronze);
-            _farmingError = null;
-        }
-        ImGui.BeginDisabled(mode == FarmingMode.HoardDiscovery);
-        bool aggressiveChestInteraction = free
-            ? settings.GetFreeExplorationPreferences().AggressiveChestInteraction
-            : _configuration.AggressiveChestInteraction;
-        if (ImGui.Checkbox("我开箱会卡住很久##aggressiveChestInteraction", ref aggressiveChestInteraction))
-        {
-            if (free)
-            {
-                settings.GetFreeExplorationPreferences().AggressiveChestInteraction = aggressiveChestInteraction;
-                _ddHost?.RunOptionsProvider?.Update(o => o.LocalAggressiveChestInteraction = aggressiveChestInteraction);
-            }
-            else _configuration.AggressiveChestInteraction = aggressiveChestInteraction;
-            _configuration.Save();
-        }
-        ImGui.SameLine();
-        ImGui.TextDisabled("(?)");
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 32f);
-            ImGui.TextUnformatted("启用该项目会增加开箱的力度, 如帧数较低或战斗时很难成功开箱, 请启用以增加对输出或其他插件抢占成功率. 若没有遇到这个问题, 请不要启用");
-            ImGui.PopTextWrapPos();
-            ImGui.EndTooltip();
-        }
-        ImGui.EndDisabled();
         ImGui.Spacing();
         if (settings.DungeonId == 3)
         {
@@ -376,6 +320,66 @@ internal partial class FsdEngine
             if (_ddHost.Context?.FarmingPlan?.SaveUse == SaveUse.Prepared)
                 ImGui.TextDisabled(_ddHost.PreparedSaveDescription);
         }
+        ImGui.Unindent();
+
+        // 寶箱與挖寶自成一組，放在掛機選項之後，不再混在選項清單中間。
+        FsdSection.Header("宝箱／挖宝");
+        ImGui.Indent();
+        ImGui.BeginDisabled(ProgressionPauseLocked);
+        ImGui.BeginDisabled(!free && FarmingTargetPolicy.LocksHoard(mode));
+        changed = ImGui.Checkbox("探索埋藏的宝藏", ref hoard);
+        ImGui.EndDisabled();
+        DrawFreeBlindSearchOptions(running, free, hoard);
+        ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksGold(mode));
+        changed |= ImGui.Checkbox("开启金宝箱", ref gold);
+        ImGui.EndDisabled();
+        ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksSilverBronze(mode) ||
+            relic || mode == FarmingMode.Aetherpool && silver && !bronze);
+        changed |= ImGui.Checkbox("开启银宝箱", ref silver);
+        ImGui.EndDisabled();
+        ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksSilverBronze(mode) ||
+            mode == FarmingMode.Aetherpool && bronze && !silver);
+        changed |= ImGui.Checkbox("开启铜宝箱", ref bronze);
+        ImGui.EndDisabled();
+        if (settings.DungeonId == 4 && (relic || mode == FarmingMode.Aetherpool) && ImGui.IsItemHovered())
+            ImGui.SetTooltip("要刷陶片，请勾选铜宝箱。");
+        if (changed)
+        {
+            if (!continuing)
+            {
+                preferences.BandedEnabled = hoard;
+                preferences.OpenGold = gold; preferences.OpenSilver = silver; preferences.OpenBronze = bronze;
+                _configuration.Save();
+            }
+            _ddHost?.SetFarmingTargets(hoard, gold, silver, bronze);
+            _farmingError = null;
+        }
+        ImGui.BeginDisabled(mode == FarmingMode.HoardDiscovery);
+        bool aggressiveChestInteraction = free
+            ? settings.GetFreeExplorationPreferences().AggressiveChestInteraction
+            : _configuration.AggressiveChestInteraction;
+        if (ImGui.Checkbox("我开箱会卡住很久##aggressiveChestInteraction", ref aggressiveChestInteraction))
+        {
+            if (free)
+            {
+                settings.GetFreeExplorationPreferences().AggressiveChestInteraction = aggressiveChestInteraction;
+                _ddHost?.RunOptionsProvider?.Update(o => o.LocalAggressiveChestInteraction = aggressiveChestInteraction);
+            }
+            else _configuration.AggressiveChestInteraction = aggressiveChestInteraction;
+            _configuration.Save();
+        }
+        ImGui.SameLine();
+        ImGui.TextDisabled("(?)");
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.BeginTooltip();
+            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 32f);
+            ImGui.TextUnformatted("启用该项目会增加开箱的力度, 如帧数较低或战斗时很难成功开箱, 请启用以增加对输出或其他插件抢占成功率. 若没有遇到这个问题, 请不要启用");
+            ImGui.PopTextWrapPos();
+            ImGui.EndTooltip();
+        }
+        ImGui.EndDisabled();
+        ImGui.EndDisabled();
         ImGui.Unindent();
     }
 
