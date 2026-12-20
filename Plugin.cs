@@ -71,6 +71,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         var omenInitialized = false;
         var nativeInteropInitialized = false;
         var commandRegistered = false;
+        var commandAliasRegistered = false;
         var drawSubscribed = false;
         var configSubscribed = false;
         var mainUiSubscribed = false;
@@ -235,6 +236,13 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             });
             commandRegistered = true;
 
+            // 短命令別名：/nft 與 /newfolderthree 等價。
+            _commandManager.AddHandler(ProductIdentity.CommandAlias, new CommandInfo(OnCommand)
+            {
+                HelpMessage = $"Open {ProductIdentity.DisplayName} Deep Dungeon FSD. Short for {ProductIdentity.Command}."
+            });
+            commandAliasRegistered = true;
+
             _pluginInterface.UiBuilder.Draw += Draw;
             drawSubscribed = true;
             _pluginInterface.UiBuilder.OpenConfigUi += OpenWindow;
@@ -255,6 +263,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
             RollBack(() => { if (mainUiSubscribed) _pluginInterface.UiBuilder.OpenMainUi -= OpenWindow; }, rollbackErrors);
             RollBack(() => { if (drawSubscribed) _pluginInterface.UiBuilder.Draw -= Draw; }, rollbackErrors);
             RollBack(() => { if (commandRegistered) _commandManager.RemoveHandler(ProductIdentity.Command); }, rollbackErrors);
+            RollBack(() => { if (commandAliasRegistered) _commandManager.RemoveHandler(ProductIdentity.CommandAlias); }, rollbackErrors);
             RollBack(_windows.RemoveAllWindows, rollbackErrors);
             RollBack(() => reconnect?.Dispose(), rollbackErrors);
             RollBack(() => antiKick?.Dispose(), rollbackErrors);
@@ -372,6 +381,7 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         _pluginInterface.UiBuilder.OpenMainUi -= OpenWindow;
         _pluginInterface.UiBuilder.Draw -= Draw;
         _commandManager.RemoveHandler(ProductIdentity.Command);
+        _commandManager.RemoveHandler(ProductIdentity.CommandAlias);
         _windows.RemoveAllWindows();
         _reconnect.Dispose();
         _antiKick.Dispose();
