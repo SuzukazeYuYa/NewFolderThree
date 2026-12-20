@@ -810,6 +810,7 @@ namespace DeepDungeon.Fsd.Dalamud
             var colChestGold = ImGui.GetColorU32(new Vector4(1.00f, 0.84f, 0.00f, 1.0f));
 			var colHiddenHatch = ImGui.GetColorU32(new Vector4(1.0f, 1.0f, 1.0f, 0.13f));
 			var colRoomBorder = ImGui.GetColorU32(new Vector4(1f, 0.85f, 0.3f, 1f));
+			var colEmptyBorder = ImGui.GetColorU32(new Vector4(0.42f, 0.42f, 0.45f, 0.85f));
 
             var map = deepDungeon->MapData;
 			var structuralCenterAvailability = new bool[25];
@@ -832,7 +833,7 @@ namespace DeepDungeon.Fsd.Dalamud
 				uint col,
 				InstanceContentDeepDungeon.RoomFlags flags)
             {
-				float thick = 3.0f;
+				float thick = 9.0f; // 房間連接線：原本 3px，加到 3 倍。
 				uint shadow = ImGui.GetColorU32(new Vector4(0f, 0f, 0f, 0.55f));
 				float shadowThick = thick + 1.0f;
 				float halfTile = tileSize * 0.5f;
@@ -936,6 +937,12 @@ namespace DeepDungeon.Fsd.Dalamud
 				{
 					drawList.AddRect(tileTopLeft, tileBottomRight, colRoomBorder, 4f,
 						ImDrawFlags.RoundCornersAll, 2f * ImGuiHelpers.GlobalScale);
+				}
+				else
+				{
+					// 空地只留一圈細灰線標出格子邊界，不跟本層房間的黃框搶眼。
+					drawList.AddRect(tileTopLeft, tileBottomRight, colEmptyBorder, 4f,
+						ImDrawFlags.RoundCornersAll, 1f * ImGuiHelpers.GlobalScale);
 				}
 				if (home)
 					DrawDeepDungeonLandmark(
