@@ -330,7 +330,7 @@ namespace DeepDungeon.Fsd.Dalamud
 			float scale = ImGuiHelpers.GlobalScale;
 			float gap = 12f * scale;
 			var colReady = new Vector4(0.45f, 0.90f, 0.45f, 1f);
-			var colIndigo = new Vector4(0.42f, 0.38f, 0.95f, 1f);
+			var colIndigo  = new Vector4(0f, 1f, 1f, 1f);
 			var colIdle = new Vector4(0.62f, 0.62f, 0.62f, 1f);
 
 			// 燈籠：跟自動導航用的是同一份判定（通路進度 ≥ 11 即為已亮起／可用）。
