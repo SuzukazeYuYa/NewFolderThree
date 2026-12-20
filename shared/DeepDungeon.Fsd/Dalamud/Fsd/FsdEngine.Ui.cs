@@ -320,7 +320,6 @@ namespace DeepDungeon.Fsd.Dalamud
 					bool fsdRunning = _ddHost?.FsdActive == true;
 
 					ImGui.Spacing();
-					ImGui.Indent();
 					bool startDisabled = fsdRunning || inDD || _bridgeLeaveDutyContext != null ||
 						_bridgeDeleteSaveContext != null || _bridgeDeleteSaveFlow != null;
 					ImGui.BeginDisabled(startDisabled);
@@ -386,7 +385,6 @@ namespace DeepDungeon.Fsd.Dalamud
                         if (ImGui.Button("导出地图##fsf_export_maps_top")) liveMaps.Export();
                         ImGui.EndDisabled();
                     }
-					ImGui.Unindent();
 				}
 
 				// 錯誤與關鍵提示集中在按鈕列之後另起一行顯示。
@@ -411,14 +409,13 @@ namespace DeepDungeon.Fsd.Dalamud
                          pauseStatus.StartsWith("已暂停", StringComparison.Ordinal))
                     ImGui.TextWrapped(pauseStatus);
 
-                DrawFarmingOptions();
-
-                    ImGui.Separator();
-
                 // FSD controls moved under scenario selection
 
 					// Status now displayed under minimap via DrawFsdStatusBlock
 				ImGui.Unindent();
+
+				// 【挂机选项】与上面的「挂机模式」同级，勾选项与存档选项同缩进。
+				DrawFarmingOptions();
 
 				// World overlay: in-room waypoints (always shown when assist is active)
 				try

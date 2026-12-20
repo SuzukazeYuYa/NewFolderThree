@@ -52,7 +52,7 @@ internal sealed class FsdWindow : Window
             DrawTutorialButton();
             FsdSection.EndBody();
 
-            FsdSection.Header("伙伴设置");
+            FsdSection.Header("依赖检查");
             FsdSection.BeginBody();
             _application.DrawCompanionSettings();
             FsdSection.EndBody();
@@ -116,7 +116,7 @@ internal sealed class FsdWindow : Window
             _yAxis.DrawSettings();
             FsdSection.EndBody();
 
-            FsdSection.Header("移速调整", "四个深宫各自独立配置");
+            FsdSection.Header("移速调整");
             FsdSection.BeginBody();
             DrawPotdSpeedSettings();
             FsdSection.EndBody();

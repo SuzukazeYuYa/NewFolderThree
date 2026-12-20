@@ -57,8 +57,10 @@ internal partial class FsdEngine
             _ => 0
         };
         ImGui.BeginDisabled(running);
-        ImGui.SetNextItemWidth(260);
-        if (ImGui.Combo("深层迷宫##fsdDungeon", ref dungeon, FarmingDungeonLabels, FarmingDungeonLabels.Length))
+        ImGui.TextUnformatted("深层迷宫");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(130);
+        if (ImGui.Combo("##fsdDungeon", ref dungeon, FarmingDungeonLabels, FarmingDungeonLabels.Length))
         {
             settings.DungeonId = dungeon switch
             {
@@ -96,8 +98,10 @@ internal partial class FsdEngine
         }
         var modeLabels = pt ? FarmingModeLabels : settings.DungeonId == 3 ? OrthosModeLabels : ProgressionModeLabels;
         ImGui.BeginDisabled(running);
-        ImGui.SetNextItemWidth(260);
-        if (ImGui.Combo("模式##fsdMode", ref mode, modeLabels, modeLabels.Length))
+        ImGui.TextUnformatted("挂机模式");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(130);
+        if (ImGui.Combo("##fsdMode", ref mode, modeLabels, modeLabels.Length))
         {
             if (pt)
             {
@@ -177,8 +181,7 @@ internal partial class FsdEngine
 
     private void DrawFarmingOptions()
     {
-        ImGui.Separator();
-        ImGui.Text("FSD 选项");
+        FsdSection.Header("挂机选项");
         ImGui.Indent();
         bool running = _ddHost?.FsdActive == true;
         var activePlan = running ? _ddHost?.Context?.FarmingPlan : null;
