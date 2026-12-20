@@ -713,8 +713,7 @@ namespace DeepDungeon.Fsd.Dalamud
             var colChestGold = ImGui.GetColorU32(new Vector4(1.00f, 0.84f, 0.00f, 1.0f));
 			var colHiddenHatch = ImGui.GetColorU32(new Vector4(1.0f, 1.0f, 1.0f, 0.13f));
 			var colNeutralBorder = ImGui.GetColorU32(new Vector4(0.64f, 0.66f, 0.70f, 1f));
-			var colRoomBorder = ImGui.GetColorU32(new Vector4(0.72f, 0.76f, 0.84f, 1f));
-			var colRevealedBorder = ImGui.GetColorU32(new Vector4(0.45f, 0.80f, 1f, 1f));
+			var colRoomBorder = ImGui.GetColorU32(new Vector4(1f, 0.85f, 0.3f, 1f));
 			var colAssistCompleted = ImGui.GetColorU32(new Vector4(131f / 255f, 192f / 255f, 154f / 255f, 1f));
 			var colAssistPending = ImGui.GetColorU32(new Vector4(145f / 255f, 178f / 255f, 197f / 255f, 1f));
 
@@ -856,11 +855,10 @@ namespace DeepDungeon.Fsd.Dalamud
 
 				uint borderColor = colNeutralBorder;
 				float borderThickness = 1.5f;
-				// 當前層的每個房間方塊都描邊：已探明的用亮藍，未探明的用較亮的灰藍，
-				// 讓方塊輪廓在深色底圖上清楚可見。
+				// 當前層的房間方塊統一用黃色描邊，探明與否都靠同一圈亮邊定位方塊。
 				if (actualRoom)
 				{
-					borderColor = revealed ? colRevealedBorder : colRoomBorder;
+					borderColor = colRoomBorder;
 					borderThickness = 2f * ImGuiHelpers.GlobalScale;
 				}
 				if (assistModeActive)
