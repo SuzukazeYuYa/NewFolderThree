@@ -23,6 +23,18 @@ internal partial class FsdEngine
         }
     }
 
+    /// <summary>
+    /// 樓層下拉的寬度：只依可能出現的最長文字計算，能把文字完整顯示就好，不多佔版面。
+    /// </summary>
+    private static float FloorComboWidth(string[] labels)
+    {
+        float width = 0f;
+        foreach (string label in labels)
+            width = MathF.Max(width, ImGui.CalcTextSize(label).X);
+        // 下拉箭頭與左右內距約 30 餘像素。
+        return width + 32f;
+    }
+
     private void DrawFreeExplorationSelection(bool running)
     {
         var settings = _configuration.Farming;
@@ -47,8 +59,11 @@ internal partial class FsdEngine
                 preferences.StartFloor = start = starts[index];
                 changed = true;
             }
-            ImGui.SetNextItemWidth(180);
-            if (ImGui.Combo("起始楼层##freeStart", ref index, starts.Select(x => $"{x} 层").ToArray(), starts.Length))
+            string[] startLabels = starts.Select(x => $"{x} 层").ToArray();
+            ImGui.TextUnformatted("起始楼层");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(FloorComboWidth(startLabels));
+            if (ImGui.Combo("##freeStart", ref index, startLabels, startLabels.Length))
             {
                 preferences.StartFloor = start = starts[index];
                 changed = true;
@@ -60,8 +75,11 @@ internal partial class FsdEngine
             int[] ends = Enumerable.Range(0, (max - start + 1) / 10).Select(x => start + 9 + x * 10).ToArray();
             int index = Math.Max(0, Array.IndexOf(ends, preferences.EndFloor));
             if (!ends.Contains(preferences.EndFloor)) { preferences.EndFloor = ends[index]; changed = true; }
-            ImGui.SetNextItemWidth(180);
-            if (ImGui.Combo("结束楼层##freeEnd", ref index, ends.Select(x => $"{x} 层").ToArray(), ends.Length))
+            string[] endLabels = ends.Select(x => $"{x} 层").ToArray();
+            ImGui.TextUnformatted("结束楼层");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(FloorComboWidth(endLabels));
+            if (ImGui.Combo("##freeEnd", ref index, endLabels, endLabels.Length))
             {
                 preferences.EndFloor = ends[index];
                 changed = true;

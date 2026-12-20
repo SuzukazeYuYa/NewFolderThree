@@ -323,11 +323,11 @@ internal partial class FsdEngine
         ImGui.Unindent();
 
         // 寶箱與挖寶自成一組，放在掛機選項之後，不再混在選項清單中間。
-        FsdSection.Header("宝箱／挖宝");
+        FsdSection.Header("宝箱/挖宝");
         ImGui.Indent();
         ImGui.BeginDisabled(ProgressionPauseLocked);
         ImGui.BeginDisabled(!free && FarmingTargetPolicy.LocksHoard(mode));
-        changed = ImGui.Checkbox("探索埋藏的宝藏", ref hoard);
+        changed = ImGui.Checkbox("埋藏的宝藏", ref hoard);
         ImGui.EndDisabled();
         DrawFreeBlindSearchOptions(running, free, hoard);
         ImGui.BeginDisabled(!editableChests && FarmingTargetPolicy.LocksGold(mode));
@@ -358,7 +358,7 @@ internal partial class FsdEngine
         bool aggressiveChestInteraction = free
             ? settings.GetFreeExplorationPreferences().AggressiveChestInteraction
             : _configuration.AggressiveChestInteraction;
-        if (ImGui.Checkbox("我开箱会卡住很久##aggressiveChestInteraction", ref aggressiveChestInteraction))
+        if (ImGui.Checkbox("更积极的开箱##aggressiveChestInteraction", ref aggressiveChestInteraction))
         {
             if (free)
             {
