@@ -259,11 +259,11 @@ namespace DeepDungeon.Fsd.Dalamud
 
         private static readonly string[] FloorMapSources = ["即时构建", "内建地图"];
 
-		private const string DungeonOverlayTitle = "深层迷宫地图###fsdDungeonOverlayWindow";
+		private const string DungeonOverlayTitle = "地图&道具###fsdDungeonOverlayWindow";
 
 		/// <summary>
-		/// 地圖＋道具／魔石面板的獨立懸浮窗：僅在四個深層迷宮內、且「掛機選項」勾選時顯示，
-		/// 大小固定（NoResize / NoCollapse），位置可拖動。
+		/// 地圖＋道具／魔石面板的獨立懸浮窗：僅在四個深層迷宮內、且「掛機選項」勾選時顯示。
+		/// 視窗大小隨內容自動收緊（AlwaysAutoResize），並以 NoResize 鎖住不讓手動縮放。
 		/// </summary>
 		public unsafe void DrawDungeonOverlayWindow()
 		{
@@ -279,9 +279,12 @@ namespace DeepDungeon.Fsd.Dalamud
 					return;
 
 				float scale = ImGuiHelpers.GlobalScale;
-				ImGui.SetNextWindowSize(new Vector2(456f, 256f) * scale, ImGuiCond.Always);
+				// 上限＝地圖（5×36＋4×6）＋間距＋道具六列，避免選中房間的長文字把視窗撐開。
+				float maxWidth = 440f * scale;
+				ImGui.SetNextWindowSizeConstraints(Vector2.Zero, new Vector2(maxWidth, float.MaxValue));
 				ImGui.SetNextWindowPos(new Vector2(240f, 160f) * scale, ImGuiCond.FirstUseEver);
-				const ImGuiWindowFlags flags = ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse;
+				const ImGuiWindowFlags flags = ImGuiWindowFlags.AlwaysAutoResize |
+					ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse;
 				if (!ImGui.Begin(DungeonOverlayTitle, flags))
 				{
 					ImGui.End();
@@ -289,7 +292,9 @@ namespace DeepDungeon.Fsd.Dalamud
 				}
 
 				DrawDeepDungeonMiniMap(deepDungeon, false);
+				ImGui.PushTextWrapPos(maxWidth);
 				DrawSelectedRoomPresentation(deepDungeon);
+				ImGui.PopTextWrapPos();
 				ImGui.End();
 			}
 			catch (Exception ex)
