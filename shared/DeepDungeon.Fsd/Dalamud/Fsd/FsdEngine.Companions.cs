@@ -14,25 +14,8 @@ internal partial class FsdEngine
 
     public void DrawCompanionSettings()
     {
-        if (DateTime.UtcNow >= _nextCompanionCheck)
-        {
-            _nextCompanionCheck = DateTime.UtcNow.AddSeconds(1);
-            _palantirInstalled = false;
-            foreach (var plugin in Service.PluginInterface.InstalledPlugins)
-            {
-                _palantirInstalled |= Matches(plugin.InternalName, "Palantir");
-            }
-            for (int i = 0; i < DungeonCatalog.All.Length; i++)
-            {
-                var dungeon = DungeonCatalog.All[i];
-                var item = ItemManager.GetOrRegister(dungeon.RecoveryPotionItemId);
-                _recoveryPotionNames[i] = item.IsValid ? item.Name : dungeon.RecoveryPotionName;
-                _recoveryPotionCounts[i] = Service.LocalPlayer != null &&
-                    DeepDungeonLootTracker.TryGetItemCount(dungeon.RecoveryPotionItemId, out int count, out _)
-                    ? count : null;
-            }
-        }
-        ImGui.Text("探索配套");
+        RefreshCompanionData();
+        ImGui.TextDisabled("探索配套");
         if (ImGui.BeginTable("##FsdCompanions", 3, ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp))
         {
             ImGui.TableSetupColumn("##Name", ImGuiTableColumnFlags.WidthStretch, 1);
@@ -41,11 +24,12 @@ internal partial class FsdEngine
             DrawCompanionRow("Palantir", "", _palantirInstalled);
             ImGui.EndTable();
         }
+    }
 
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-        ImGui.Text("恢复药");
+    /// <summary>各深宫恢复药持有数量，供「恢复设置」分页显示。</summary>
+    public void DrawRecoveryPotionCounts()
+    {
+        RefreshCompanionData();
         if (ImGui.BeginTable("##FsdRecoveryPotions", 2, ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp))
         {
             ImGui.TableSetupColumn("##Potion", ImGuiTableColumnFlags.WidthStretch);
@@ -67,6 +51,30 @@ internal partial class FsdEngine
                     ImGui.TextUnformatted("-");
             }
             ImGui.EndTable();
+        }
+        ImGui.Spacing();
+        ImGui.TextDisabled("数量低于 20 会标红；「-」表示未登录角色或读取失败。");
+    }
+
+    private void RefreshCompanionData()
+    {
+        if (DateTime.UtcNow < _nextCompanionCheck)
+            return;
+
+        _nextCompanionCheck = DateTime.UtcNow.AddSeconds(1);
+        _palantirInstalled = false;
+        foreach (var plugin in Service.PluginInterface.InstalledPlugins)
+        {
+            _palantirInstalled |= Matches(plugin.InternalName, "Palantir");
+        }
+        for (int i = 0; i < DungeonCatalog.All.Length; i++)
+        {
+            var dungeon = DungeonCatalog.All[i];
+            var item = ItemManager.GetOrRegister(dungeon.RecoveryPotionItemId);
+            _recoveryPotionNames[i] = item.IsValid ? item.Name : dungeon.RecoveryPotionName;
+            _recoveryPotionCounts[i] = Service.LocalPlayer != null &&
+                DeepDungeonLootTracker.TryGetItemCount(dungeon.RecoveryPotionItemId, out int count, out _)
+                ? count : null;
         }
     }
 
