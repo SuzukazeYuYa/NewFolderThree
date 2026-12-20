@@ -327,7 +327,7 @@ namespace DeepDungeon.Fsd.Dalamud
 				// 地圖與道具面板已移到獨立懸浮窗（DrawDungeonOverlayWindow）。
 
 				// ===== Full Self Farming (scenario selection + control) =====
-				ImGui.Separator();
+				// 分隔線由 FsdSection.Header 自帶，這裡不再重複畫一條。
 				FsdSection.Header("挂机模式");
 				ImGui.Indent();
                 bool hostAssistActive = _ddHost?.AssistModeActive == true;
