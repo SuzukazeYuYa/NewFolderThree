@@ -8,6 +8,9 @@ namespace DeepDungeon.Fsd.Dalamud;
 
 internal partial class FsdEngine
 {
+    /// <summary>食药设置里所有下拉/滑条的统一宽度，保证左侧对齐。</summary>
+    private const float ConsumableControlWidth = 260f;
+
     private static readonly string[] EmptyChoiceLabels = ["（未选择）"];
     private static readonly uint[] EmptyChoiceIds = [0u];
 
@@ -22,6 +25,8 @@ internal partial class FsdEngine
     /// <summary>玩家自选药品：非深宫自带那 4 种药的背包药品，血量低于阈值时自动使用。</summary>
     private void DrawOtherMedicineSettings()
     {
+        ImGui.TextDisabled("其他药物（背包自选，不含深宫自带药）");
+
         bool enabled = _configuration.AutoUseOtherMedicine;
         if (ImGui.Checkbox("自动使用其他药物##fsdOtherMedicine", ref enabled))
         {
@@ -37,7 +42,7 @@ internal partial class FsdEngine
         (_medicineLabels, _medicineIds) = BuildChoices(_medicineChoices, _configuration.OtherMedicineItemId);
 
         int index = Math.Max(0, Array.IndexOf(_medicineIds, _configuration.OtherMedicineItemId));
-        ImGui.SetNextItemWidth(260);
+        ImGui.SetNextItemWidth(ConsumableControlWidth);
         if (ImGui.Combo("药物##fsdOtherMedicineItem", ref index, _medicineLabels, _medicineLabels.Length))
         {
             _configuration.OtherMedicineItemId = _medicineIds[index];
@@ -45,7 +50,7 @@ internal partial class FsdEngine
         }
 
         int threshold = _configuration.OtherMedicineHpThresholdPercent;
-        ImGui.SetNextItemWidth(260);
+        ImGui.SetNextItemWidth(ConsumableControlWidth);
         if (ImGui.SliderInt("血量阈值 (%)##fsdOtherMedicineThreshold", ref threshold, 1, 99, "%d", ImGuiSliderFlags.AlwaysClamp))
         {
             _configuration.OtherMedicineHpThresholdPercent = threshold;
@@ -57,11 +62,14 @@ internal partial class FsdEngine
         ImGui.TextDisabled(_medicineChoices.Count == 0
             ? "背包内没有可用的其他药品。"
             : $"背包药品 {_medicineChoices.Count} 项；血量低于 {threshold}% 时自动使用。");
+        ImGui.Spacing();
     }
 
     /// <summary>玩家自选食物：饱食剩余时间低于设定分钟数时自动进食。</summary>
     private void DrawFoodSettings()
     {
+        ImGui.TextDisabled("食物（背包自选）");
+
         bool enabled = _configuration.AutoUseFood;
         if (ImGui.Checkbox("自动使用食物##fsdAutoFood", ref enabled))
         {
@@ -77,7 +85,7 @@ internal partial class FsdEngine
         (_foodLabels, _foodIds) = BuildChoices(_foodChoices, _configuration.FoodItemId);
 
         int index = Math.Max(0, Array.IndexOf(_foodIds, _configuration.FoodItemId));
-        ImGui.SetNextItemWidth(260);
+        ImGui.SetNextItemWidth(ConsumableControlWidth);
         if (ImGui.Combo("食物##fsdFoodItem", ref index, _foodLabels, _foodLabels.Length))
         {
             _configuration.FoodItemId = _foodIds[index];
@@ -85,7 +93,7 @@ internal partial class FsdEngine
         }
 
         int minutes = _configuration.FoodRefreshMinutes;
-        ImGui.SetNextItemWidth(260);
+        ImGui.SetNextItemWidth(ConsumableControlWidth);
         if (ImGui.InputInt("剩余分钟数##fsdFoodMinutes", ref minutes, 1, 5))
         {
             _configuration.FoodRefreshMinutes = Math.Clamp(minutes, 1, 60);

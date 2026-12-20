@@ -566,6 +566,7 @@ namespace DeepDungeon.Fsd.Dalamud
             ImGui.EndDisabled();
 
 			var hpThreshold = _configuration.RecoveryPotionHpThresholdPercent;
+			ImGui.SetNextItemWidth(ConsumableControlWidth);
 			if (ImGui.SliderInt("血量阈值 (%)", ref hpThreshold, 1, 99, "%d", ImGuiSliderFlags.AlwaysClamp))
 			{
 				_configuration.RecoveryPotionHpThresholdPercent = hpThreshold;
