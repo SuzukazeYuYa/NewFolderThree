@@ -15,7 +15,7 @@ public enum EntryAction
 public readonly record struct EntryDecision(EntryAction Action, string Reason);
 
 /// <summary>Only facts belong here. Dispatch history never substitutes for duty or source facts.</summary>
-/// <param name="StartsDuty">本機是否負責送出最後的入場申請（單人或隊長為 true，多人時的隊員為 false）。</param>
+/// <param name="StartsDuty">本機是否負責送出最初的入場申請（單人或隊長為 true，多人時的隊員為 false）；隊員在「任務出發」確認視窗同樣要按出發確認。</param>
 public readonly record struct EntryFacts(
     bool Transitioning, bool InDuty, uint DungeonId, int Floor,
     EntryUiKind Ui, bool SourceSelected,
@@ -42,8 +42,7 @@ public static class EntryUiPolicy
         {
             if (!facts.SourceSelected) return Wait("任务已就绪，但来源存档尚未确认。");
             if (!facts.QueueMatches) return Wait("任务确认尚未与目标深层迷宫／楼层匹配。");
-            // 多人入場只由隊長送出申請：隊員保留存檔確認等操作，原地等隊長帶隊。
-            if (!facts.StartsDuty) return Wait(PartyEntryWaitPolicy.MemberWaitingStatus);
+            // 隊長送出申請後，遊戲會把「任務出發」確認視窗推送給隊上的每個人；每個人都要自己按「出發」才算全員就緒。
             return new(EntryAction.Commence, "确认符合目标的任务入场。");
         }
         if (facts.QueuePending)

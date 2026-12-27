@@ -28,14 +28,12 @@ internal static class PartyEntryWaitPolicyTests
         Assert(!PartyEntryWaitPolicy.RetriesRejectedCommence(1, true, false), "Solo entry keeps the original behaviour.");
         Assert(!PartyEntryWaitPolicy.RetriesRejectedCommence(4, true, true), "Inside the duty nothing is retried.");
 
-        // 入場策略：多人隊員在任務確認視窗不送出入場，只顯示等待隊長。
+        // 入場策略：隊長送出申請後，「任務出發」確認視窗會推給每個人，隊員也要按出發參加。
         var memberConfirm = Facts(EntryUiKind.DutyConfirmation, sourceSelected: true,
             queuePending: true, queueMatches: true, solo: false, startsDuty: false);
         var memberDecision = EntryUiPolicy.Decide(memberConfirm, 1, 51, true);
-        Assert(memberDecision.Action == EntryAction.Wait,
-            "A party member must not press the final entry button.");
-        Assert(memberDecision.Reason == PartyEntryWaitPolicy.MemberWaitingStatus,
-            "A party member is told to wait for the leader.");
+        Assert(memberDecision.Action == EntryAction.Commence,
+            "A party member also confirms the duty confirmation prompt.");
 
         // 隊長在同一視窗照舊送出入場。
         var leaderConfirm = memberConfirm with { StartsDuty = true };
