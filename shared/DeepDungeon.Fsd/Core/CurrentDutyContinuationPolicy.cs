@@ -22,12 +22,12 @@ public static class CurrentDutyContinuationPolicy
         int maxFloor = dungeonId switch
         {
             1 => 200,
-            2 or 3 => 100,
+            2 or 3 or 4 => 100,
             _ => 0
         };
         if (maxFloor == 0)
         {
-            error = "目前只支持死者宫殿、天之御柱与正统优雷卡的现场接续。";
+            error = "目前只支持死者宫殿、天之御柱、正统优雷卡与朝圣交错路的现场接续。";
             return false;
         }
         if (currentFloor < 1 || currentFloor > maxFloor)
