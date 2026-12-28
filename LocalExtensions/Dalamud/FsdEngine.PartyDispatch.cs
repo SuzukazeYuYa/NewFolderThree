@@ -129,6 +129,8 @@ internal partial class FsdEngine
                 partyDeleteSlot = localSlot;
                 localSaveChanged = true;
             }
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("自动删档时若无法确定本场进本使用的槽位（副本内接续/记录丢失），也按此槽位删除。");
             ImGui.EndDisabled();
             localSaveChanged |= ImGui.Checkbox("进入副本前强制删除所选存档槽##partyLocal", ref partyForceDelete);
             if (ImGui.IsItemHovered())

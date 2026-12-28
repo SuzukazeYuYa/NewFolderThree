@@ -388,16 +388,21 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         { State = ctx.StatusLine ?? "等待退本"; return; }
         if (task.FinalGroup && task.Order.DeleteSave)
         {
-            if (task.Slot is not { } slot || slot is < 0 or > 1)
+            int slot;
+            if (task.Slot is >= 0 and <= 1) slot = task.Slot.Value;
+            else
             {
-                task.EndFailure = "SAVE";
-                Hold("无法识别本场使用的存档槽，已停止自动删档。", true);
-                return;
+                // Attach mode (started inside the duty) or a lost entry
+                // record has no bound slot; use the configured local delete
+                // slot instead of stopping the loop.
+                slot = ctx.Configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1;
+                task.Slot = slot;
+                Service.Log.Info($"[FSD] Party finish slot unknown; fallback to configured delete slot {slot + 1}.");
             }
             _deletingSave = true;
             _saveDelete = new GenericDeleteSaveFlow(dungeon, slot);
             _saveDelete.Prepare(ctx);
-            State = ctx.StatusLine = "本轮已通关，正在自动删除进本使用的存档槽。";
+            State = ctx.StatusLine = $"本轮已通关，正在自动删除存档 {slot + 1} 槽。";
             return;
         }
         task.Completed = true;
