@@ -143,6 +143,8 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 				if (!_isFsdMode) return;
 				_isFsdMode = false;
 			}
+			string stopStatus = _context?.StatusLine ?? string.Empty;
+			string stopScenario = _attachedScenario?.Name ?? string.Empty;
 
 			try
 			{
@@ -182,8 +184,31 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
             _dutyObservationBlock = null;
 			if (!_dutyState.IsInDuty) DeepDungeonUi.CloseDeepDungeonEntryWindows();
 
+			try
+			{
+				string reasonText = DescribeStopReason(reason);
+				string extra = stopStatus.Length > 0 && stopStatus != reasonText ? $"｜状态：{stopStatus}" : string.Empty;
+				string name = stopScenario.Length > 0 ? $"【{stopScenario}】" : string.Empty;
+				Service.Chat.Print($"[NF3] {name}FSD 已停止：{reasonText}（{reason}）{extra}");
+			}
+			catch { }
 			Service.Log.Info("[RunHost] FSD stopped");
 		}
+
+		private static string DescribeStopReason(string reason) => reason switch
+		{
+			"requested" => "任务完成或按请求停止",
+			"start-exception" => "启动时发生异常",
+			"update-exception" => "运行时发生异常",
+			"reconnect-conflict" => "重连后状态冲突",
+			"duty-observation-incompatible" => "副本状态观测不兼容",
+			"terminal-reward-confirmed" => "终局奖励已确认",
+			"party-finished" => "组队协作结束",
+			"party-manual" => "组队协作手动停止",
+			"party-cancel" => "组队调度已取消",
+			"external-save-identity-changed" => "角色或职业变更（外部存档续打）",
+			_ => "未知原因"
+		};
 
 		// ===== Update Loop =====
 
