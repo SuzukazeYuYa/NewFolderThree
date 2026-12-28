@@ -43,7 +43,8 @@ public static class ProgressionItemPolicy
 
     public static bool CanSpendOnCurrentFloor(bool passageOpen, bool used) => !passageOpen && !used;
 
-    public static ProgressionItemDecision Decide(in ProgressionItemSnapshot s)
+    public static ProgressionItemDecision Decide(in ProgressionItemSnapshot s,
+        bool hohMachinist = false, bool abilitySealed = false)
     {
         // Only a reachable, required pull or an existing attacker may ask for protection.
         // A prior floor item never proves a buff still covers this fight.
@@ -70,6 +71,16 @@ public static class ProgressionItemPolicy
 
         if (CanSpendOnCurrentFloor(s.PassageOpen, s.CurrentFloorItemUsed))
         {
+            if (hohMachinist && s.Stage == ProgressionItemStage.Final && abilitySealed)
+            {
+                if (s.Serenity is { Available: true, Count: > 0 })
+                    return new(ProgressionItem.Serenity, "hoh-mch-remove-ability-seal");
+                if (s.FloorClear is { Available: true, Count: > 0 })
+                    return new(ProgressionItem.FloorClear, "hoh-mch-clear-ability-seal");
+                if (s.Frailty is { Available: true, Active: false, Count: > 0 })
+                    return new(ProgressionItem.Frailty, "hoh-mch-weaken-ability-seal");
+            }
+
             // Storms leaves enemies alive. Preserve the floor's no-regen effect
             // so unengaged enemies cannot heal while we approach them one by one.
             if (s.NoNaturalRecovery && s.Storms.Available &&
@@ -78,6 +89,7 @@ public static class ProgressionItemPolicy
                 return new(ProgressionItem.Storms, "storms-no-natural-recovery");
 
             if (s.FloorClear.Available &&
+                (!hohMachinist || s.Stage == ProgressionItemStage.Final || s.FloorClear.Count >= 2) &&
                 (s.Stage == ProgressionItemStage.Final &&
                     (s.Pressure != ProgressionFloorPressure.None || s.RemainingMobFloors <= s.FloorClear.Count) ||
                  s.Stage == ProgressionItemStage.Penultimate &&
@@ -87,7 +99,7 @@ public static class ProgressionItemPolicy
                         ? "clear-heavy-effect" : s.Stage == ProgressionItemStage.Final
                             ? "clear-stock-covers-remaining-floors" : "clear-stock-above-reserve");
 
-            if (s.Serenity.Available)
+            if (s.Serenity.Available && (!hohMachinist || s.Stage == ProgressionItemStage.Final || s.Serenity.Count >= 2))
             {
                 if (s.Pressure == ProgressionFloorPressure.Severe &&
                     (s.Stage != ProgressionItemStage.Earlier || s.Serenity.Count >= 2))
@@ -105,7 +117,7 @@ public static class ProgressionItemPolicy
                 (s.Stage == ProgressionItemStage.Final &&
                     (s.Pressure != ProgressionFloorPressure.None || s.RemainingMobFloors <= s.Frailty.Count) ||
                  s.Stage == ProgressionItemStage.Penultimate &&
-                    (s.Frailty.Count >= 3 || s.Pressure != ProgressionFloorPressure.None && s.Frailty.Count >= 2)))
+                    (s.Frailty.Count >= 3 || (hohMachinist ? s.Pressure == ProgressionFloorPressure.Severe : s.Pressure != ProgressionFloorPressure.None) && s.Frailty.Count >= 2)))
                 return new(ProgressionItem.Frailty, s.Pressure == ProgressionFloorPressure.None
                     ? "weaken-enemies-stock-above-reserve" : "weaken-enemies-under-pressure");
         }

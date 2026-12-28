@@ -158,7 +158,11 @@ internal sealed partial class FloorExplorationController
             !Retreating &&
             (_escape == null || Service.LocalPlayer is not { } stormPlayer || _escape.CanRemain(stormPlayer.Position)) &&
             !PreEcho.MechanicExecutionState.ActionsBlocked;
-        var decision = DungeonId == 3 ? OrthosItemBudget.Choose(Floor, snapshot, allowRegenStorms) : ProgressionItemPolicy.Decide(snapshot);
+        bool hohMachinist = DungeonId == 2 && lastFloor == 100 && Service.LocalPlayer?.ClassJob.RowId == 31;
+        bool abilitySealed = hohMachinist && (dd->DeepDungeonBanId == 6 ||
+            Service.LocalPlayer?.StatusList.Any(s => s.StatusId == 1092) == true);
+        var decision = DungeonId == 3 ? OrthosItemBudget.Choose(Floor, snapshot, allowRegenStorms)
+            : ProgressionItemPolicy.Decide(snapshot, hohMachinist, abilitySealed);
         if (decision.Item == ProgressionItem.None)
         {
             RecordProgressionItemDecision(dd, snapshot, decision, clearStone, "hold");

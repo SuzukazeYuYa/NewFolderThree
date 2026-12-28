@@ -22,6 +22,8 @@ internal partial class FsdEngine
 
         ImGui.BeginDisabled(current == null);
         bool clicked = ImGui.Button("继续探索##fsf_continue_current");
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("在其他区域启动会使用游戏传送，可能消耗金币或传送券。抵达后自动导航至入口并交谈。");
         ImGui.EndDisabled();
         if (clicked && current is { } continuation)
         {
@@ -138,7 +140,7 @@ internal partial class FsdEngine
         {
             _executionLease.Acquire();
             _ddHost ??= new RunHost(
-                _configuration, _encounters, _dutyState, _logMessageSource,
+                _configuration, _encounters, _dutyState, _logMessageSource, _hostVersion,
                 _floorEvidenceObserver, _runTelemetryObserver,
                 _spinBossMovementFactory, _movementSpeedProvider);
             _ddHost.StartFsd(

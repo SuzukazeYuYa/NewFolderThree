@@ -44,6 +44,8 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
     private long _relayInteractedAt;
     private long? _relayConfirmedAt;
     private long _nextDutyBindWarnAt;
+    private long? _meshWait;
+    private bool _meshRecoveryAttempted;
 
     public bool Update()
     {
@@ -167,11 +169,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             return false;
         }
 
-        if (!VNav.NavmeshReady())
-        {
-            context.StatusLine = "等待深层迷宫入口导航网格。";
-            return false;
-        }
+        if (!EnsureNavigationReady(now)) return false;
 
         float entranceDistance = NavigationRange.Point.Distance(player.Position, dungeon.EntrancePosition);
         bool mountRequired = EurekaOrthosTravelPolicy.ShouldMount(
@@ -293,11 +291,7 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             return false;
         }
 
-        if (!VNav.NavmeshReady())
-        {
-            context.StatusLine = "等待摩杜纳导航网格。";
-            return false;
-        }
+        if (!EnsureNavigationReady(now)) return false;
 
         bool mountRequired = EurekaOrthosTravelPolicy.ShouldMount(
             CanMount(), false, isRelayLeg: true, _teleportRequestedAt.HasValue,
@@ -515,6 +509,47 @@ internal sealed class DungeonEntranceTravel(DungeonData dungeon, RunContext cont
             return;
         _nextDutyBindWarnAt = now + 30_000;
         Service.Log.Warning("[DungeonTravel] 其他副本或排队中，等待可前往深层迷宫入口（不停止 FSD）。");
+    }
+
+    private bool EnsureNavigationReady(long now)
+    {
+        if (VNav.NavmeshReady())
+        {
+            _meshWait = null;
+            return true;
+        }
+        _meshWait ??= now;
+        if (!_meshRecoveryAttempted && now - _meshWait >= 5000 && !VNav.HasProvider)
+        {
+            _meshRecoveryAttempted = true;
+            try
+            {
+                var provider = EntranceRecoveryProvider(Service.PluginInterface.InstalledPlugins
+                    .Where(p => p.InternalName is "vnavmesh" or "Navex")
+                    .Select(p => (p.Name, p.IsLoaded, !p.IsDev && !p.IsBanned && !p.IsOutdated)).ToArray());
+                if (provider != null)
+                    Service.CommandManager.ProcessCommand($"/xlenableplugintemp \"{provider}\"");
+            }
+            catch (Exception ex)
+            {
+                Service.Log.Warning(ex, "Entrance navigation recovery failed");
+            }
+        }
+        if (now - _meshWait > 90000)
+            return Fail("入口导航网格未就绪，请检查 Navex 或 vnavmesh。");
+        context.StatusLine = "等待深层迷宫入口导航网格就绪";
+        return false;
+    }
+
+    private static string? EntranceRecoveryProvider((string Name, bool Loaded, bool Eligible)[] plugins)
+    {
+        if (plugins.Any(p => p.Loaded)) return null;
+        var navex = plugins.Where(p => p.Name == "Navex").ToArray();
+        if (navex.Length == 1 && navex[0].Eligible) return navex[0].Name;
+        plugins = plugins.Where(p => p.Name != "Navex").ToArray();
+        var cn = plugins.Where(p => p.Name == "vnavmesh CN").ToArray();
+        if (cn.Length != 0) return cn.Length == 1 && cn[0].Eligible ? cn[0].Name : null;
+        return plugins.Length == 1 && plugins[0] is { Name: "vnavmesh", Eligible: true } ? plugins[0].Name : null;
     }
 
     private bool Fail(string status)

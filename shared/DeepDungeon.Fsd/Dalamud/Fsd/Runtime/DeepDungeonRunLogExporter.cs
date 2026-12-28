@@ -12,7 +12,7 @@ internal static class DeepDungeonRunLogExporter
     private const uint DeepDungeonContentType = 21;
     private const int ReplayBodyOffset = 0x36c;
 
-    public static unsafe string ExportRecentToDesktop(string hostIdentity)
+    public static unsafe string ExportRecentToDesktop(string hostIdentity, string hostVersion)
     {
         string desktopDirectory = Environment.GetFolderPath(
             Environment.SpecialFolder.DesktopDirectory);
@@ -24,6 +24,7 @@ internal static class DeepDungeonRunLogExporter
             DeepDungeonRunRecorder.GetLogDirectory(),
             desktopDirectory,
             hostIdentity,
+            hostVersion,
             DateTime.UtcNow,
             replayDirectory,
             contentId => Service.DataManager.GetExcelSheet<ContentFinderCondition>()?
@@ -34,6 +35,7 @@ internal static class DeepDungeonRunLogExporter
         string logDirectory,
         string destinationDirectory,
         string hostIdentity,
+        string hostVersion,
         DateTime nowUtc,
         string? replayDirectory,
         Predicate<ushort> isDeepDungeon)
@@ -41,6 +43,7 @@ internal static class DeepDungeonRunLogExporter
         ArgumentException.ThrowIfNullOrWhiteSpace(logDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(hostIdentity);
+        ArgumentException.ThrowIfNullOrWhiteSpace(hostVersion);
 
         if (!Directory.Exists(logDirectory))
             throw new InvalidOperationException("Deep Dungeon run-log directory does not exist.");
@@ -69,6 +72,16 @@ internal static class DeepDungeonRunLogExporter
                 FileAccess.ReadWrite,
                 FileShare.None);
             using var archive = new ZipArchive(output, ZipArchiveMode.Create);
+            // Older recordings may predate the currently loaded host.
+            using (var metadata = archive.CreateEntry("version.json").Open())
+            {
+                System.Text.Json.JsonSerializer.Serialize(metadata, new
+                {
+                    hostIdentity,
+                    exportHostVersion = hostVersion,
+                    exportedAtUtc = nowUtc.ToUniversalTime()
+                });
+            }
             foreach (string sourcePath in sourcePaths)
             {
                 ZipArchiveEntry entry = archive.CreateEntry(

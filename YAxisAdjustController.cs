@@ -26,11 +26,32 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
     private float _overlayOffset = float.NaN;
     private string _overlayLabel = string.Empty;
 
+    // A temporary party decision must never be written to the personal settings.
+    private volatile float partyOffset = float.NaN;
+    private long partyUpdatedAt;
+    internal void SetPartyHeight(float? value)
+    {
+        if (value.HasValue == float.IsNaN(partyOffset)) _lastPolicyRevision = -1;
+        partyOffset = value ?? float.NaN;
+        Volatile.Write(ref partyUpdatedAt, Environment.TickCount64);
+    }
+
+    private float EffectiveOffset
+    {
+        get
+        {
+            float value = partyOffset;
+            if (float.IsNaN(value)) return _configuration.MovementYSubtract;
+            return Environment.TickCount64 - Volatile.Read(ref partyUpdatedAt) <= 1000 &&
+                _objects.LocalPlayer is { IsDead: false } ? value : 0;
+        }
+    }
+
     internal float ActualYOffset
     {
         get
         {
-            float offset = _configuration.MovementYSubtract;
+            float offset = EffectiveOffset;
             return _hook is { IsEnabled: true } && float.IsFinite(offset) ? Math.Clamp(offset, -15f, 15f) : 0f;
         }
     }
@@ -46,7 +67,7 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
     public void Update(in DeepDungeonStateSnapshot state)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (state.IsValid && !state.IsTransitioning && state.Revision != _lastPolicyRevision)
+        if (float.IsNaN(partyOffset) && state.IsValid && !state.IsTransitioning && state.Revision != _lastPolicyRevision)
         {
             _lastPolicyRevision = state.Revision;
             if (_configuration.AutoYAxisAdjustment &&
@@ -63,7 +84,7 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
 
     private void UpdateHookState()
     {
-        float delta = _configuration.MovementYSubtract;
+        float delta = EffectiveOffset;
         if (!float.IsFinite(delta) || Math.Abs(delta) <= 0.0001f)
         {
             _hook?.Dispose();
@@ -108,7 +129,7 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
                     bool instance = opcode == UpstreamOpcode.PositionUpdateInstanceOpcode;
                     if (!GroundPullHeight.Suspended || !GroundPullHeight.TryUseGroundPosition(
                             instance ? ((PositionUpdateInstancePacket*)packet)->Position : ((PositionUpdatePacket*)packet)->Position))
-                        YAxisPacketAdjustment.TryAdjust(packet, instance, _configuration.MovementYSubtract, player.Position);
+                        YAxisPacketAdjustment.TryAdjust(packet, instance, EffectiveOffset, player.Position);
                 }
             }
         }
@@ -132,7 +153,7 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
 
     public void DrawOverlay()
     {
-        float offset = _configuration.MovementYSubtract;
+        float offset = EffectiveOffset;
         if (GroundPullHeight.Suspended || _disposed || !float.IsFinite(offset) || Math.Abs(offset) <= 0.0001f ||
             _objects.LocalPlayer is not { } player)
             return;
@@ -157,6 +178,8 @@ internal sealed unsafe class YAxisAdjustController : IDisposable
 
     public void DrawSettings()
     {
+        if (!float.IsNaN(partyOffset))
+            ImGui.TextWrapped("组队协作中已启用独立飞天遁地高度，以下个人设置只在组队结束后恢复生效。");
         ImGui.TextDisabled("坐标Y轴偏移");
         float offset = _configuration.MovementYSubtract;
         ImGui.SetNextItemWidth(220);

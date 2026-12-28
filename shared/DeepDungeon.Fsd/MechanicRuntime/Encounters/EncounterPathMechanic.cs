@@ -8,6 +8,7 @@ namespace PreEcho;
 internal struct MechanicBranchState
 {
     internal EncounterResidenceState Residence;
+    internal bool SandExpired;
     internal double WindAt, WindSlack;
     internal Vector2 Pursuer;
     internal double PursuitEnd;

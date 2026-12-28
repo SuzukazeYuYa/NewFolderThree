@@ -290,22 +290,41 @@ bool primaryOwnsOperation = true)
     }
 
     private EnemyChaseAcquisitionFailure _lastChaseAcquisitionFailure;
+    private long? noTargetSince;
+    private long nextLocalScan;
+    private int noTargetFloor;
 
     private unsafe EnemyChaseTarget? SelectClearingTarget(Vector3 position, in FloorCombatPlan combat)
     {
         var allowNew = combat.AllowPull;
+        if (PartyScenario.Current is { FocusFollower: true, FocusTarget: 0 }) allowNew = false;
         float range = _ctx.CombatAssist.GetEngageRange();
         var target = _chaseHelper.GetClearingTarget(_ctx.OrthosPull, _scopeDd, NormalGraph, LastObservedRoomIndex,
             position, out var reason, combat);
-        if (target == null && allowNew && reason is EnemyChaseAcquisitionFailure.NeedsProtection
+        bool retryLocal = false;
+        long tick = Environment.TickCount64;
+        bool eligible = DungeonId == 1 && target == null && allowNew && !_ctx.Duty.PassageOpen &&
+            !Service.Condition[ConditionFlag.InCombat];
+        if (noTargetFloor != Floor || !eligible) noTargetSince = null;
+        noTargetFloor = Floor;
+        if (eligible)
+        {
+            noTargetSince ??= tick;
+            retryLocal = tick - noTargetSince >= 15000 && tick >= nextLocalScan;
+            if (retryLocal) nextLocalScan = tick + 1000;
+        }
+        if (target == null && allowNew && (retryLocal || reason is EnemyChaseAcquisitionFailure.NeedsProtection
             or EnemyChaseAcquisitionFailure.TargetRoomUnavailable
-            or EnemyChaseAcquisitionFailure.PlayerRoomUnavailable)
+            or EnemyChaseAcquisitionFailure.PlayerRoomUnavailable))
         {
             var corridorTarget = CombatTargetingHelpers.PickNearestHostile(range, out _, actor =>
+                (!retryLocal || !_ctx.IsPullExcluded(actor)) &&
                 !_ctx.IsCombatTargetSuppressed(actor.GameObjectId) && _ctx.IsNewCombatTargetAllowed(actor) &&
                 CombatPositionNavigation.CheckAttack(position, actor.Position, range).Allowed);
             if (corridorTarget != null)
             {
+                if (retryLocal) RecordReplayEvent?.Invoke("potd-local-target", new { Floor, corridorTarget.GameObjectId });
+                noTargetSince = null;
                 target = new EnemyChaseTarget(corridorTarget.GameObjectId, corridorTarget.Position);
                 reason = EnemyChaseAcquisitionFailure.AttackableWithoutRoomIndex;
             }
@@ -522,6 +541,11 @@ bool primaryOwnsOperation = true)
             EnsureCoordScope(dd);
             _chests!.ObserveReply(DateTime.UtcNow);
             SyncLiveRunOptions(dd);
+            if (PartyScenario.Current is { } party && !Service.Condition[ConditionFlag.InCombat])
+            {
+                TryPartyRelief(party, dd, FloorInitPlanner.StrengthPomanderSlotIndex);
+                TryPartyRelief(party, dd, FloorInitPlanner.SteelPomanderSlotIndex);
+            }
             if (ShouldRunGeneralTick())
                 TryUseGeneralAutoPomander(dd);
             // One activity sample per decision tick — the same booleans
@@ -1003,6 +1027,8 @@ bool primaryOwnsOperation = true)
     internal void HandleGoldChestOvercapObserved(uint? slotIndex)
     {
         var entry = RecentChest(FloorChestKind.Gold);
+        if (PartyScenario.Current != null && (entry == null || entry.Resolved ||
+            entry.EntityId != ActiveChest?.EntityId || !entry.Object.IsTargetable)) return;
         if (!slotIndex.HasValue ||
             this.IsDisposed ||
             entry == null ||
@@ -1020,6 +1046,9 @@ bool primaryOwnsOperation = true)
         }
 
         entry.PendingGoldOvercapSlotIndex = slotIndex.Value;
+        if (slotIndex.Value is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex &&
+            _pomanderManager.GetCount(slotIndex.Value) == 3)
+            PartyScenario.Current?.RequestSpace(entry.EntityId, slotIndex.Value);
         RecordReplayEvent?.Invoke("gold-chest-overcap-correlated", new
         {
             floor = this.Floor,
@@ -1035,6 +1064,8 @@ bool primaryOwnsOperation = true)
         var efw = EventFramework.Instance();
         var dd = efw != null ? efw->GetInstanceContentDeepDungeon() : null;
         var entry = RecentChest(FloorChestKind.Silver);
+        if (PartyScenario.Current != null && (entry == null || entry.Resolved ||
+            entry.EntityId != ActiveChest?.EntityId || !entry.Object.IsTargetable)) return;
         if (dd == null || dd->DeepDungeonId != DungeonId ||
             IsDisposed || this.Floor != dd->Floor ||
             entry == null || entry.EntityId == 0 ||
@@ -1053,12 +1084,25 @@ bool primaryOwnsOperation = true)
         });
     }
 
+    private unsafe void TryPartyRelief(PartyScenario party, InstanceContentDeepDungeon* dd, uint slot)
+    {
+        if (!party.HasGrant(slot)) return;
+        if (_pomanderManager.GetCount(slot) != 3) { party.CompleteGrant(slot); return; }
+        if (ItemUse.Pending != null || ItemUse.DispatchedThisUpdate || !CanAttemptPomanderUse() ||
+            !CanUseGoldOvercapRelief(slot, dd)) return;
+        if (TryUsePomander(slot, dd, "party gold overcap", FloorItemUsePurpose.GoldChestOvercap))
+            party.CompleteGrant(slot);
+    }
+
     private unsafe bool CanClearChestOvercap(ChestEntry entry)
     {
         if (_scopeDd == null) return false;
         if (entry.PendingGoldOvercapSlotIndex is { } slot)
-            return CanUseGoldOvercapRelief(slot, _scopeDd);
+            return PartyScenario.Current is { } party &&
+                slot is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex
+                ? party.WaitingForSpace(entry.EntityId) : CanUseGoldOvercapRelief(slot, _scopeDd);
         if (entry.PendingSilverOvercapStoneRowId is not { } reward) return false;
+        if (PartyScenario.Current?.SharedItems == false) return false;
         if (_scopeDd->DeepDungeonId == 4)
             return ResolvePtSilverChestOvercap(entry, _scopeDd, atChest: false) != Coord.ChestOvercapProgress.PolicySkipped;
         // The summon message can arrive before the inventory update.
@@ -1078,6 +1122,8 @@ bool primaryOwnsOperation = true)
             return ResolvePtSilverChestOvercap(entry, dd, atChest: true);
         if (entry.PendingGoldOvercapSlotIndex == null && entry.PendingSilverOvercapStoneRowId == null)
             return Coord.ChestOvercapProgress.Ready;
+        if (entry.PendingSilverOvercapStoneRowId.HasValue && PartyScenario.Current?.SharedItems == false)
+            return Coord.ChestOvercapProgress.PolicySkipped;
         if (dd == null) return Coord.ChestOvercapProgress.Waiting;
 
         // Inventory decides whether the chest can be opened again. The item
@@ -1092,6 +1138,9 @@ bool primaryOwnsOperation = true)
                 return Coord.ChestOvercapProgress.Ready;
             }
             if (itemPending) return Coord.ChestOvercapProgress.Waiting;
+            if (PartyScenario.Current is { } party &&
+                slot is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex)
+                return party.WaitingForSpace(entry.EntityId) ? Coord.ChestOvercapProgress.Waiting : Coord.ChestOvercapProgress.PolicySkipped;
             if (!CanUseGoldOvercapRelief(slot, dd))
                 return Coord.ChestOvercapProgress.PolicySkipped;
             if (dispatchReady)
@@ -1252,7 +1301,7 @@ bool primaryOwnsOperation = true)
         {
             CanAttemptPomanderUse = CanAttemptPomanderUse(),
             AffluenceUsable = IsPomanderAvailableForFloorUse(FloorInitPlanner.AffluencePomanderSlotIndex),
-            StrengthUsable = (!UsesProgressionItemPolicy || allowStatusOverlap) &&
+            StrengthUsable = (PartyScenario.Current != null || !UsesProgressionItemPolicy || allowStatusOverlap) &&
                 CombatBuffUsable(FloorInitPlanner.StrengthPomanderSlotIndex, allowStatusOverlap),
             SteelUsable = CombatBuffUsable(FloorInitPlanner.SteelPomanderSlotIndex, allowStatusOverlap),
             PurityUsable = IsPomanderAvailableForFloorUse(FloorInitPlanner.PurityPomanderSlotIndex),

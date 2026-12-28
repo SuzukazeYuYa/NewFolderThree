@@ -51,6 +51,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
             PreEcho.IEncounterSource encounterSource,
 			DutyState dutyState,
 			NativeDeepDungeonLogMessageSource logMessageSource,
+			string hostVersion,
 			IFloorEvidenceObserver? floorEvidenceObserver = null,
 			IRunTelemetryObserver? runTelemetryObserver = null,
             Func<IBossMovementStrategy>? spinBossMovementFactory = null,
@@ -60,7 +61,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
             _encounters = encounterSource ?? throw new ArgumentNullException(nameof(encounterSource));
 			_dutyState = dutyState;
 			ArgumentNullException.ThrowIfNull(logMessageSource);
-			_floorController = new FloorPhaseController(logMessageSource, floorEvidenceObserver, runTelemetryObserver,
+			_floorController = new FloorPhaseController(logMessageSource, hostVersion, floorEvidenceObserver, runTelemetryObserver,
                 spinBossMovementFactory, movementSpeedProvider);
 		_exit = new ExitPolicyController();
 	}
@@ -223,6 +224,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 			if (!_isFsdMode)
 				return;
 
+			if (_attachedScenario is PartyScenario group && group.TryWipeWindow()) return;
 			if (_attachedScenario is Scenarios.FarmingScenario failureScenario && failureScenario.TryHandleFailureResult())
 				return;
 
@@ -277,6 +279,19 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 					FarmingSessionPolicy.ShouldStayAfterTerminalReward(farming.Session.Plan, _multiLoopDriver.TargetLoops,
 						_multiLoopDriver.InfiniteLoop, farming.Session.PersistPause != null);
 				_attachedScenario.Update(framework);
+				if (_attachedScenario is PartyScenario party)
+				{
+					if (party.IsComplete) { StopFsd("party-finished", new { party.State }); return; }
+					if (party.Held && !party.Travelling)
+					{
+						_floorController.SuspendBossMovement();
+						_floorController.CancelActiveMovement();
+						_context.Navigator.CancelAll();
+						_context.CombatAssist.Suspend();
+						party.UpdateHeldMechanics();
+						if (!_context.TerminalStayRequested || !party.Returning) return;
+					}
+				}
 
 				_lastStatus = _context.StatusLine ?? string.Empty;
 				_lastStatusIsError = _context.StatusIsError;
@@ -290,7 +305,10 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 				{
 					_lastStatus = _context.StatusLine ?? string.Empty;
 					_lastStatusIsError = false;
-					_multiLoopDriver.IncrementLoop();
+					if (_attachedScenario is not PartyScenario && _context.DutyCompletionObserved &&
+						!_context.TerminalRewardsRequired && !_context.DutyFailureObserved &&
+						!_context.AttemptAborted && !_context.StatusIsError)
+						_multiLoopDriver.IncrementLoop();
 					StopFsd("terminal-reward-confirmed", new { floor = _context.Duty.Floor, dungeonId = _context.Duty.DungeonId });
 					return;
 				}
@@ -419,7 +437,9 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 		_inDutyControllersActive = true;
 		bool wasLeaving = _exit.IsLeaveActive;
 
-		if (assistActive)
+		// PartyScenario owns one validated exit controller through the result
+		// window, rest area and entrance. Do not submit a second exit here.
+		if (assistActive && _attachedScenario is not PartyScenario)
 		{
 			try
 			{
@@ -803,6 +823,13 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 				return;
 
             context.MarkDutyFailed();
+            if (_attachedScenario is PartyScenario)
+            {
+                context.EntryReadyForDuty = false;
+                context.StatusLine = "组队失败，等待结算并保留存档。";
+                _floorController.CancelActiveMovement();
+                return;
+            }
             if (context.TryHoldFailedAttempt("攻略失败"))
             {
                 _floorController.CancelActiveMovement();

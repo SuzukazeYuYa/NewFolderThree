@@ -30,10 +30,21 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime
 			StartedAtUtc = DateTime.UtcNow;
 			string timestamp = StartedAtUtc.ToString("yyyyMMdd-HHmmss");
 			string logDir = GetLogDirectory();
-			_filePath = Path.Combine(logDir, $"{timestamp}-{SanitizeFileSegment(sessionName)}.jsonl");
+			string safeSessionName = SanitizeFileSegment(sessionName);
+			_filePath = Path.Combine(logDir, $"{timestamp}-{safeSessionName}.jsonl");
 			try
 			{
 				Directory.CreateDirectory(logDir);
+				// Several clients can return from the same instance in the same second.
+				// Reserve the file atomically, even if the previous writer already closed.
+				try
+				{
+					using (File.Open(_filePath, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite)) { }
+				}
+				catch (IOException) when (File.Exists(_filePath))
+				{
+					_filePath = Path.Combine(logDir, $"{timestamp}-{Guid.NewGuid():N}-{safeSessionName}.jsonl");
+				}
 				_writer = Open(append: false);
 			}
 			catch (Exception ex)

@@ -499,7 +499,7 @@ namespace DeepDungeon.Fsd.Dalamud
 						try
 						{
 							string archivePath =
-								DeepDungeonRunLogExporter.ExportRecentToDesktop(_hostIdentity);
+								DeepDungeonRunLogExporter.ExportRecentToDesktop(_hostIdentity, _hostVersion);
 							_runLogExportNotice =
 								$"日志置于 {archivePath.Replace('\\', '/')}";
 							_runLogExportFailed = false;

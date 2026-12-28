@@ -1,5 +1,4 @@
-using PreEcho;
-using DeepDungeon.Fsd.Core;
+using Gameplay.Dalamud.World;
 using System;
 using System.Numerics;
 
@@ -7,18 +6,15 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Navigation
 {
 	public sealed class NavigatorVNavAdapter : INavigator, IDisposable
 	{
-		private bool _cancelPending;
-        private global::Dalamud.Plugin.Ipc.ICallGateSubscriber<float, object>? _tolerance;
+		private long _request;
 
 		public bool PathfindAndMoveTo(Vector3 dest, bool alignCamera)
 		{
 			try
 			{
-				_tolerance ??= Service.PluginInterface.GetIpcSubscriber<float, object>("vnavmesh.Path.SetTolerance");
-                if (_tolerance.HasAction) _tolerance.InvokeAction(NavigationRange.MovementTolerance);
-                bool started = Gameplay.Dalamud.World.VNav.SimpleMove.PathfindAndMoveTo(dest, alignCamera);
-				_cancelPending |= started;
-				return started;
+				if (!VNav.Router.TryMove(dest, alignCamera, out var request)) return false;
+				_request = request;
+				return true;
 			}
 			catch
 			{
@@ -34,21 +30,18 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Navigation
 
 		public void CancelAll()
 		{
-			if (!_cancelPending)
-				return;
-
-			_cancelPending = false;
-            try { Gameplay.Dalamud.World.VNav.Path.Stop(); } catch { }
+			if (_request == 0) return;
+			VNav.Router.Stop(_request);
+			_request = 0;
 		}
 
-        public bool TryCancelOrphanedPathfind()
-        {
-            if (!_cancelPending || Gameplay.Dalamud.World.VNavSession.NavigationOwnsMovement)
-                return false;
-            Gameplay.Dalamud.World.VNav.Nav.PathfindCancelAll();
-            _cancelPending = false;
-            return true;
-        }
+		public bool TryCancelOrphanedPathfind()
+		{
+			if (_request == 0 || VNavSession.NavigationOwnsMovement) return false;
+			VNav.Router.Stop(_request);
+			_request = 0;
+			return true;
+		}
 
 		public void Dispose()
 		{

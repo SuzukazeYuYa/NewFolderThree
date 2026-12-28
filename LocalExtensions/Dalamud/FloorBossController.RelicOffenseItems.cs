@@ -7,7 +7,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor;
 
 internal sealed partial class FloorBossController
 {
-    private unsafe bool TryUseLocalRelicBossFrailty(InstanceContentDeepDungeon* dd)
+    private unsafe bool TryUseLocalRelicBossFrailty(InstanceContentDeepDungeon* dd, bool inspectOnly)
     {
         if (dd == null || dd->DeepDungeonId != 2 || dd->Floor != _floor ||
             _ctx.FarmingPlan?.RelicMaterial != true || _ctx.Duty.PassageOpen || _ctx.StatusIsError ||
@@ -17,12 +17,13 @@ internal sealed partial class FloorBossController
             Service.LocalPlayer is not { IsDead: false } || _items.Session.DispatchedThisUpdate)
             return false;
         var snapshot = new RelicOffenseItemSnapshot(dd->DeepDungeonId, dd->Floor, false,
-            _items.CanAttemptPomanderUse(), true, false, false,
+            inspectOnly || _items.CanAttemptPomanderUse(), true, false, false,
             CombatBuffUsable(ProgressionItemPolicy.FrailtySlot),
             _pomanderManager.IsActive(ProgressionItemPolicy.FrailtySlot) ||
                 _ctx.Knowledge.Floor?.WasPomanderUseConfirmed(ProgressionItemPolicy.FrailtySlot) == true,
             false, false, false, false, _pomanderManager.GetCount(ProgressionItemPolicy.FrailtySlot));
         return RelicOffenseItemPolicy.Decide(_ctx.FarmingPlan, snapshot) == RelicOffenseItem.Frailty &&
-            _items.TryUsePomander(ProgressionItemPolicy.FrailtySlot, dd, "relic offense: boss reserved Frailty");
+            (inspectOnly ? FloorItemExecutor.CanUsePomanderOnFloor(ProgressionItemPolicy.FrailtySlot, dd) :
+                _items.TryUsePomander(ProgressionItemPolicy.FrailtySlot, dd, "relic offense: boss reserved Frailty"));
     }
 }

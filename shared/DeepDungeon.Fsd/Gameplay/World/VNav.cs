@@ -4,8 +4,9 @@ using global::Dalamud.Plugin.Ipc;
 
 namespace Gameplay.Dalamud.World
 {
-    // Lightweight VNAV IPC helper wrapper
-    public static class VNav
+    // Lightweight vnavmesh IPC helper wrapper. Movement callers use VNav, which
+    // routes between Navex and vnavmesh.
+    internal static class VNavmesh
     {
 		private static ICallGateSubscriber<T1, T2, object>? TryGetActionAny<T1, T2>(params string[] names)
 		{
@@ -89,6 +90,8 @@ namespace Gameplay.Dalamud.World
 			return null;
         }
 
+        public static bool HasProvider => TryGetIsReady() != null;
+
         public static bool NavmeshReady()
         {
             try
@@ -129,13 +132,7 @@ namespace Gameplay.Dalamud.World
             }
 
             // Calls: vnavmesh.SimpleMove.PathfindAndMoveTo(Vector3 dest, bool fly)
-            public static bool PathfindAndMoveTo(Vector3 dest, bool fly = false)
-            {
-                if (VNavSession.NavigationOwnsMovement) return false;
-                var started = DispatchMove(dest, fly);
-                VNavSession.RecordDispatch(started);
-                return started;
-            }
+            public static bool PathfindAndMoveTo(Vector3 dest, bool fly = false) => DispatchMove(dest, fly);
 
             private static bool DispatchMove(Vector3 dest, bool fly)
             {

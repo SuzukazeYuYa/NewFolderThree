@@ -194,7 +194,8 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
 					continue;
 				}
 
-				int candidateHops = normalGraph.RoomDistances[playerRoomIndex, candidateRoom];
+				int candidateHops = normalGraph.RoomDistances[playerRoomIndex, candidateRoom] +
+					(PartyScenario.Current is { FocusFollower: false } team ? team.SearchPenalty(candidateRoom) : 0);
 				if (candidateHops < 0 || candidateHops >= 999)
 				{
                     if (!restricted) foundUnreachableHostile = true;

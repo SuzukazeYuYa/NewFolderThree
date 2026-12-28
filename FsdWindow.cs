@@ -95,6 +95,12 @@ internal sealed class FsdWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("组队###NF3PartyTab"))
+        {
+            try { _application.DrawPartyPanel(); }
+            finally { ImGui.EndTabItem(); }
+        }
+
         if (ImGui.BeginTabItem("食药设置"))
         {
             FsdSection.Header("恢复药持有情况");

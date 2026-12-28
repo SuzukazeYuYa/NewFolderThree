@@ -45,9 +45,10 @@ internal sealed unsafe class SiteSearchBoundary
                 || RoomCenter(room) is not { } center
                 || !RoomGraph.TryBuildRoomRoute(dd, current, room, route)) continue;
             var distance = Vector3.DistanceSquared(playerPosition, center);
-            if (route.Count > bestHops || route.Count == bestHops && distance >= bestDistance) continue;
+            var hops = route.Count + (Runtime.PartyScenario.Current?.SearchPenalty(room) ?? 0);
+            if (hops > bestHops || hops == bestHops && distance >= bestDistance) continue;
             best = new(room, center);
-            bestHops = route.Count;
+            bestHops = hops;
             bestDistance = distance;
         }
         if (best == null)

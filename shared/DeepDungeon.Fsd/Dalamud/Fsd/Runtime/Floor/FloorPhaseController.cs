@@ -28,6 +28,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
         private readonly Func<IBossMovementStrategy>? _spinBossMovementFactory;
         private readonly Func<float>? _movementSpeedProvider;
 		private readonly NativeDeepDungeonLogMessageSource _logMessageSource;
+		private readonly string _hostVersion;
 		private NavigationHelper? _navHelper;
 		private ChatWatchers? _chatWatchers;
 		private DeepDungeonRunRecorder? _runRecorder;
@@ -95,12 +96,14 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
 
 		public FloorPhaseController(
 			NativeDeepDungeonLogMessageSource logMessageSource,
+			string hostVersion,
 			IFloorEvidenceObserver? floorEvidenceObserver = null,
 			IRunTelemetryObserver? runTelemetryObserver = null,
             Func<IBossMovementStrategy>? spinBossMovementFactory = null,
             Func<float>? movementSpeedProvider = null)
 		{
 			_logMessageSource = logMessageSource ?? throw new ArgumentNullException(nameof(logMessageSource));
+			_hostVersion = hostVersion;
 			_floorEvidenceObserver = floorEvidenceObserver;
 			_runTelemetryObserver = runTelemetryObserver;
             _spinBossMovementFactory = spinBossMovementFactory;
@@ -117,7 +120,12 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
 		{
 			Dispose();
 			_ctx = context;
-            _runRecorder = new DeepDungeonRunRecorder(BuildRecorderSessionName());
+            try { _runRecorder = new DeepDungeonRunRecorder(BuildRecorderSessionName()); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _runRecorder = null;
+                Service.Log.Warning(ex, "[FloorPhase] Run log unavailable. Continuing without recording.");
+            }
             context.RecordDiagnostic = (name, data) => _runRecorder?.Record(name, data);
             _intuitionScope = default;
             _earlyIntuitionResult = null;
@@ -156,7 +164,14 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
 				Service.Log.Error($"[FloorEvidenceJournal] Initialization failed; floor evidence will not be recorded: {ex}");
 			}
 			_status = "Initialized";
+			RecordReplayEvent?.Invoke("controller-initialized", new
+			{
+				hostVersion = _hostVersion,
+				mode = _ctx?.Duty.IsInDuty == true ? "in-duty" : "unknown",
+				recorderFile = _runRecorder == null ? null : System.IO.Path.GetFileName(_runRecorder.FilePath)
+			});
 			Service.Log.Info("[FloorPhase] Controller initialized");
+			if (_runRecorder != null) Service.Log.Info($"[FloorPhase] DD run recorder -> {_runRecorder.FilePath}");
 		}
 
 		public void Update()

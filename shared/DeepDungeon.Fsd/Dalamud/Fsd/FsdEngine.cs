@@ -241,6 +241,7 @@ namespace DeepDungeon.Fsd.Dalamud
                         _encounters,
 						dutyState,
 						_logMessageSource,
+						_hostVersion,
 						_floorEvidenceObserver,
 						_runTelemetryObserver,
                         _spinBossMovementFactory,
@@ -371,6 +372,7 @@ namespace DeepDungeon.Fsd.Dalamud
                 Map.FloorMapSource.ActiveLive?.Observe();
             _stateObserver?.Invoke(_currentDeepDungeonState);
             // Tick the host to allow entry flows outside duty (FSD mode)
+            TickPartyDispatch();
             ValidateExternalSaveCharacter();
             _ddHost?.Update(framework);
             _camera.Update(_ddHost?.FsdActive == true && _currentInDeepDungeon,
@@ -555,6 +557,29 @@ namespace DeepDungeon.Fsd.Dalamud
             }
         }
 
+        private static bool DispatchCompanionCommand(string command)
+        {
+            // One slash command only: never let a field accidentally send chat.
+            string trimmed = command.Trim();
+            if (!trimmed.StartsWith('/') || trimmed.IndexOfAny(['\r', '\n', '\0']) >= 0)
+            {
+                Service.Log.Warning("[FSD] Rejected invalid companion command.");
+                return false;
+            }
+            try
+            {
+                if (Service.CommandManager.ProcessCommand(trimmed))
+                    return true;
+                OmenTools.OmenService.ChatManager.Instance().SendMessage(trimmed);
+                return true;
+            }
+            catch (Exception error)
+            {
+                Service.Log.Error($"[FSD] Companion command failed: {error}");
+                return false;
+            }
+        }
+
         private void StopBridgeLeaveDutySession()
         {
             try { _bridgeLeaveDutyRestExitFlow?.Dispose(); } catch { }
@@ -568,6 +593,8 @@ namespace DeepDungeon.Fsd.Dalamud
 
         public void Dispose()
         {
+            Service.Chat.ChatMessage -= OnPartyProposal;
+            ForgetParty();
             Map.FloorMapSource.Live?.Dispose();
             Service.ClientState.TerritoryChanged -= OnTerritoryChanged;
             ResetRoomPresentation();

@@ -337,7 +337,10 @@ public sealed partial class Plugin : IDalamudPlugin, IDisposable
         bool scathe = _application.UpdateRetreatScathe(connected && _potdActionBlocker.CanReserveSpells);
         _potdActionBlocker.Update(_application.IsRunActive, connected, scathe);
         _antiKick.Update();
+        float? partyHeight = connected ? _application.ResolvePartyHeight() : null;
+        _yAxis.SetPartyHeight(partyHeight);
         _yAxis.Update(connected ? _application.CurrentDeepDungeonState : default);
+        _application.ObservePartyHeight(partyHeight, _yAxis.ActualYOffset);
         // 自動嘗試恢復戰鬥循環已停用。
         // _combatRecovery.Update(_application.IsRunActive, _application.CanRecoverCombat && !scathe,
         //     _application.CanStartBossCombat, connected, _application.CurrentDeepDungeonState);

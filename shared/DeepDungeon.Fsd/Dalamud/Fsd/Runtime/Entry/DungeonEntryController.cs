@@ -55,6 +55,8 @@ internal sealed class DungeonEntryController : IDisposable
         _strictSlot = strictSlot;
     }
 
+    private readonly PartyEntryGuard partyEntry = new();
+
     public void Prepare(RunContext context)
     {
         _context = context;
@@ -88,9 +90,10 @@ internal sealed class DungeonEntryController : IDisposable
         }
 
         var ui = EntryUiReader.Read(_text, SourceFloor);
-        int partyMembers = PartyEntryRole.Members;
-        bool selfIsLeader = PartyEntryRole.SelfIsLeader;
-        bool startsDuty = PartyEntryWaitPolicy.StartsDuty(partyMembers, selfIsLeader);
+        bool manualParty = PartyScenario.Current == null;
+        int partyMembers = manualParty ? PartyEntryRole.Members : 1;
+        bool selfIsLeader = manualParty && PartyEntryRole.SelfIsLeader;
+        bool startsDuty = !manualParty || PartyEntryWaitPolicy.StartsDuty(partyMembers, selfIsLeader);
         if (_dispatch.Pending is { Action: nameof(EntryAction.Commence) } &&
             (ctx.Duty.IsInDuty || !ui.QueuePending &&
                 (ui.Kind is EntryUiKind.EntranceMenu or EntryUiKind.ReadSaves ||
@@ -100,9 +103,9 @@ internal sealed class DungeonEntryController : IDisposable
         // 多人組隊時隊長不因為隊員還沒準備好而停下來：隊員不能立刻參加時，遊戲只會把
         // 申請打回去或回一個無法辨識的否決對話，這裡清掉本次憑證、關掉否決對話，照原本
         // 步驟（確認存檔、清理存檔、再送出申請）一直重試。
-        bool leaderInParty = PartyEntryWaitPolicy.RetriesRejectedCommence(partyMembers, selfIsLeader, ctx.Duty.IsInDuty);
+        bool leaderInParty = manualParty && PartyEntryWaitPolicy.RetriesRejectedCommence(partyMembers, selfIsLeader, ctx.Duty.IsInDuty);
         // 組隊入場時存檔來源的暫時變更也不判死，一律回到選槽步驟重試。
-        bool retriesSourceConflict = partyMembers > 1 && !_verifyOnly && !InspectOnly;
+        bool retriesSourceConflict = manualParty && partyMembers > 1 && !_verifyOnly && !InspectOnly;
         if (leaderInParty && _dispatch.Pending != null && _dispatch.SinceDispatch(now) >= LeaderRetryMilliseconds)
         {
             if (ui.Kind == EntryUiKind.Unknown && ui.Addon is "SelectYesno" or "Talk" or "EventTalk")
@@ -123,6 +126,17 @@ internal sealed class DungeonEntryController : IDisposable
         if (ui.Kind != EntryUiKind.None) _navigation?.Cancel();
         if (!ctx.Duty.IsInDuty && ui.QueuePending && ui.QueueMatches)
             DeepDungeonUi.CloseSaveAndMenuIfNoModal();
+        if (PartyScenario.Current != null && !ctx.Duty.IsInDuty)
+        {
+            if (partyEntry.Expired(now, ui.QueuePending && ui.QueueMatches))
+                return Fail("组队入场申请长时间无响应，已停止并保留存档。");
+            if (partyEntry.Blocks(ui.Kind))
+            {
+                _navigation?.Cancel();
+                SetStatus("组队入场已提交，等待下一步确认或过图。");
+                return Result;
+            }
+        }
         if (_verifyOnly)
         {
             if (ctx.Duty.IsInDuty) return Fail("存档验证期间不应入场。");
@@ -229,7 +243,7 @@ internal sealed class DungeonEntryController : IDisposable
                 (_prepared?.RequireCheckpointMatch != true || slot == _bound.Value)))
             {
                 const string changed = "绑定的来源存档已变更，无法确认入场来源。";
-                if (retriesSourceConflict || (PartyEntryRole.Members > 1 && PartyEntryRole.SelfIsLeader))
+                if (retriesSourceConflict || (manualParty && PartyEntryRole.Members > 1 && PartyEntryRole.SelfIsLeader))
                 {
                     RetrySourceConflict(changed, partyMembers, selfIsLeader);
                     return Result;
@@ -289,6 +303,7 @@ internal sealed class DungeonEntryController : IDisposable
         if (sent)
         {
             _lastNativeRequestAt = now;
+            if (PartyScenario.Current != null) partyEntry.Sent(decision.Action, now);
             if (decision.Action is EntryAction.Commence or EntryAction.Confirm)
             {
                 ctx.PreEntryUtcMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
