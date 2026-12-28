@@ -541,8 +541,10 @@ bool primaryOwnsOperation = true)
             EnsureCoordScope(dd);
             _chests!.ObserveReply(DateTime.UtcNow);
             SyncLiveRunOptions(dd);
-            if (PartyScenario.Current is { } party && !Service.Condition[ConditionFlag.InCombat])
+            if (PartyScenario.Current is { } party)
             {
+                // Pomander relief must still be attempted in combat; if it
+                // cannot be used, chest overcap timeout abandons the chest.
                 TryPartyRelief(party, dd, FloorInitPlanner.StrengthPomanderSlotIndex);
                 TryPartyRelief(party, dd, FloorInitPlanner.SteelPomanderSlotIndex);
             }
@@ -1152,9 +1154,16 @@ bool primaryOwnsOperation = true)
     {
         if (_scopeDd == null || entry.OvercapAbandoned) return false;
         if (entry.PendingGoldOvercapSlotIndex is { } slot)
-            return PartyScenario.Current is { } party &&
-                slot is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex
-                ? party.WaitingForSpace(entry.EntityId) : CanUseGoldOvercapRelief(slot, _scopeDd);
+        {
+            if (PartyScenario.Current is { } party &&
+                slot is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex)
+            {
+                if (party.WaitingForSpace(entry.EntityId)) return true;
+                AbandonGoldChestOvercap(entry, slot, "party-relief-timeout");
+                return false;
+            }
+            return CanUseGoldOvercapRelief(slot, _scopeDd);
+        }
         if (entry.PendingSilverOvercapStoneRowId is not { } reward) return false;
         if (PartyScenario.Current?.SharedItems == false) return false;
         if (_scopeDd->DeepDungeonId == 4)

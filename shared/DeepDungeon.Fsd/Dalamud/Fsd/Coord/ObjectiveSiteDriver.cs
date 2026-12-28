@@ -323,6 +323,11 @@ internal sealed class ObjectiveSiteDriver : IDisposable
                 (fk.ChestLedger.PtSilverOvercap.IsAbandoned(entry.EntityId) ||
                 (entry.PendingGoldOvercapSlotIndex.HasValue || entry.PendingSilverOvercapStoneRowId.HasValue) &&
                 _canClearChestOvercap?.Invoke(entry) != true);
+            if (entry.OvercapAbandoned)
+            {
+                blocked = false;
+                _routeDirty = true;
+            }
             if (blocked != entry.CapacityBlocked) { entry.CapacityBlocked = blocked; _routeDirty = true; }
         }
         var playerRoom = RoomGraph.GetLocalPlayerRoomIndex(dd);

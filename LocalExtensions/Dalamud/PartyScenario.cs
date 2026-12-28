@@ -516,7 +516,13 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         if (_deletingSave || _saveDelete != null || _cycleGrip != null) { UpdateSaveDelete(ctx, framework); return; }
         if (ctx.DutyFailureObserved && !ctx.StatusIsError && entered) { HandleWipe(ctx); return; }
         if (ctx.DutyFailureObserved || ctx.AttemptAborted || ctx.StatusIsError)
-        { Hold("本次副本已结束或中止，请手动处理结算与存档。", true); return; }
+        {
+            string cause = ctx.StatusIsError && !string.IsNullOrWhiteSpace(ctx.StatusLine) ? ctx.StatusLine
+                : ctx.AttemptAborted && !string.IsNullOrWhiteSpace(ctx.AttemptAbortReason) ? ctx.AttemptAbortReason
+                : ctx.DutyFailureObserved ? "副本已失败" : "状态异常";
+            Hold($"本次副本已结束或中止，请手动处理结算与存档。原因：{cause}", true);
+            return;
+        }
         var facts = CurrentDutyResumeScenario.ReadFacts(ctx.Duty, false);
         long now = Environment.TickCount64;
         if (facts.Transitioning || !facts.ObservationValid)
