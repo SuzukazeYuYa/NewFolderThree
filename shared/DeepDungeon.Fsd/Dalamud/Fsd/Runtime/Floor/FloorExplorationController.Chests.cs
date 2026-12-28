@@ -98,6 +98,13 @@ internal sealed partial class FloorExplorationController
                 return WorkResult.Wait("chest-overcap");
         }
 
+        // Log 579 / in-combat rejection is a state precondition, not a bad
+        // movement path. Wait for the state to clear instead of hammering the
+        // native interaction or charging the reply timeout.
+        if (_normalActivity.InCombat)
+            return WorkResult.Wait("chest-combat", protect: true);
+        if (_chests.StateBlocked(attempts, now))
+            return WorkResult.Wait("chest-state", attempts.StateBlocks, true);
         if (!_chests.RetryDue(attempts, now))
             return WorkResult.Wait(pending ? "chest-reply" : "chest-retry", attempts.ReplySeconds, pending);
         if (_chests.TryDispatch(target, entry?.Kind, now, attempts, evidence!.RefreshSequence, ledger, site.IncidentalHoard) || pending)

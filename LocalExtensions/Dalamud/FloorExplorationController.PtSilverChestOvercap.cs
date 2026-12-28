@@ -29,6 +29,11 @@ internal sealed partial class FloorExplorationController
 
         bool itemPending = ItemUse.Pending != null;
         byte stone = stock >= 3 && !itemPending ? SelectSilverOvercapStone(dd, rewardRow) : (byte)0;
+        // Full shared stock and no usable incense is already the policy's
+        // terminal Skip decision; waiting for an impossible slot frees the
+        // required-chest gate forever instead of completing the floor.
+        if (stock >= 3 && !itemPending && stone == 0)
+            return AbandonPtSilverChest(attempts, entry, stock, "no-usable-incense");
         var decision = attempts.Evaluate(entry.EntityId, now, stock, itemPending,
             eligibleItem: stone != 0, atChest: atChest);
         switch (decision)
@@ -51,7 +56,9 @@ internal sealed partial class FloorExplorationController
     private ChestOvercapProgress AbandonPtSilverChest(PtSilverChestOvercap attempts, ChestEntry entry, int stock,
         string reason)
     {
-        if (attempts.Abandon(entry.EntityId))
+        bool newlyAbandoned = attempts.Abandon(entry.EntityId);
+        entry.AbandonOvercap();
+        if (newlyAbandoned)
         {
             Service.Log.Information($"[FSD] Skipping PT silver chest {entry.EntityId} on floor {Floor} ({reason}, incense stock {stock}).");
             RecordReplayEvent?.Invoke("pt-silver-chest-overcap-skipped", new { floor = Floor, entityId = entry.EntityId, stock, reason });

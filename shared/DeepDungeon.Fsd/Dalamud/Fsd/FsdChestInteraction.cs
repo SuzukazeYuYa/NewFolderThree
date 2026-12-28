@@ -30,10 +30,43 @@ namespace DeepDungeon.Fsd.Dalamud
         internal float ReplySeconds;
         internal float MissingSeconds;
         internal int Dispatches;
+        internal int StateBlocks;
+        internal DateTime StateBlockedUntil;
         internal string? LastBlock;
         private int _silentWindows;
         private Vector3 _origin;
         internal Vector3? AlternateFrom => _silentWindows >= 3 ? _origin : null;
+
+        // Native log 579 ("cannot use in current state", notably while in
+        // combat) is a temporary state rejection, not a missed reply or a bad
+        // line of sight. Back off briefly without consuming the reply budget
+        // or rejecting the current stand.
+        internal void RecordStateBlock(DateTime now)
+        {
+            ++StateBlocks;
+            StateBlockedUntil = now.AddMilliseconds(Math.Min(4000, 750 * (1 << Math.Min(StateBlocks - 1, 3))));
+        }
+
+        internal bool IsStateBlocked(DateTime now) => now < StateBlockedUntil;
+
+        /// <summary>Drop prior interaction evidence so a stall recovery makes a
+        /// genuinely fresh attempt instead of immediately re-failing on old
+        /// reply/position counters.</summary>
+        internal void ResetRetries()
+        {
+            LastDispatch = default;
+            Target = null;
+            Rejected.Clear();
+            BlockedSeconds = 0;
+            ReplySeconds = 0;
+            MissingSeconds = 0;
+            Dispatches = 0;
+            StateBlocks = 0;
+            StateBlockedUntil = default;
+            LastBlock = null;
+            _silentWindows = 0;
+            _origin = default;
+        }
 
         // Only an expired, unanswered call is negative evidence. One alternate
         // stand per chest. Never add this origin to the LOS rejection list.
@@ -54,6 +87,8 @@ namespace DeepDungeon.Fsd.Dalamud
             Target = target;
             Rejected.Clear();
             _silentWindows = 0;
+            StateBlocks = 0;
+            StateBlockedUntil = default;
         }
     }
 
@@ -153,6 +188,17 @@ namespace DeepDungeon.Fsd.Dalamud
 
         internal bool Awaiting(ChestAttempts attempts) => _pending?.History == attempts;
 
+        internal bool StateBlocked(ChestAttempts attempts, DateTime now) => attempts.IsStateBlocked(now);
+
+        /// <summary>Clear the pending call, alternate-stand selection and rejected
+        /// stands so stall recovery can start a fresh interaction.</summary>
+        internal void ResetStalledWork()
+        {
+            _pending = null;
+            _alternateFrom = null;
+            Region = CreateRegion(null);
+        }
+
         internal bool RetryDue(ChestAttempts attempts, DateTime now) =>
             now - attempts.LastDispatch >= InteractionTiming.GetRetryInterval(options.Current.LocalAggressiveChestInteraction ?? configuration.AggressiveChestInteraction);
 
@@ -219,7 +265,7 @@ namespace DeepDungeon.Fsd.Dalamud
                 {
                     uint id = log->LogMessageQueue[i].LogMessageId;
                     messageIds[i - before] = id;
-                    if (id is 1308 or 1315) localBlock = id;
+                    if (id is 579 or 1308 or 1315) localBlock = id;
                 }
             }
             if (dispatched) ++attempts.Dispatches;
@@ -248,6 +294,17 @@ namespace DeepDungeon.Fsd.Dalamud
                 return;
             }
             var window = FloorChestLedger.ReplyWindow;
+            if (id == 579)
+            {
+                _pending = null;
+                sent.History.RecordStateBlock(now);
+                record?.Invoke("chest-state-blocked", new
+                {
+                    targetId = sent.Id, message = id, at = now, sent.Origin, sent.Target,
+                    stateBlocks = sent.History.StateBlocks, backoffMs = (sent.History.StateBlockedUntil - now).TotalMilliseconds
+                });
+                return;
+            }
             if (id == 0 && now - sent.At <= window) return;
             _pending = null;
             // Charge the actual reply window once, even if the active site

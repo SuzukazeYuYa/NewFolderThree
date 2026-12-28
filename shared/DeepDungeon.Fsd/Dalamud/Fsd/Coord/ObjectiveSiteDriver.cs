@@ -318,6 +318,16 @@ internal sealed class ObjectiveSiteDriver : IDisposable
         if (_silverSafe != silverSafe) { _silverSafe = silverSafe; _routeDirty = true; }
         foreach (var entry in fk.ChestLedger.Entries.Values)
         {
+            if (!entry.OvercapAbandoned && dd->DeepDungeonId == 4 &&
+                entry.PendingSilverOvercapStoneRowId.HasValue &&
+                fk.ChestLedger.PtSilverOvercap.IsAbandoned(entry.EntityId))
+            {
+                // Keep the ledger-level PT silver skip and the per-chest
+                // exclusion flag in sync: an abandoned silver chest must stop
+                // being a deferred required chest.
+                entry.AbandonOvercap();
+                _routeDirty = true;
+            }
             if (!entry.OvercapAbandoned &&
                 (entry.PendingGoldOvercapSlotIndex is { } slot && _knowledge.GetPomanderStock(slot) < 3 ||
                 entry.PendingSilverOvercapStoneRowId.HasValue && SiteSearchBoundary.ReadStoneCount(dd) is >= 0 and < 3))
@@ -330,9 +340,8 @@ internal sealed class ObjectiveSiteDriver : IDisposable
                 _routeDirty = true;
             }
             bool blocked = !entry.OvercapAbandoned &&
-                (fk.ChestLedger.PtSilverOvercap.IsAbandoned(entry.EntityId) ||
                 (entry.PendingGoldOvercapSlotIndex.HasValue || entry.PendingSilverOvercapStoneRowId.HasValue) &&
-                _canClearChestOvercap?.Invoke(entry) != true);
+                _canClearChestOvercap?.Invoke(entry) != true;
             if (entry.OvercapAbandoned)
             {
                 blocked = false;

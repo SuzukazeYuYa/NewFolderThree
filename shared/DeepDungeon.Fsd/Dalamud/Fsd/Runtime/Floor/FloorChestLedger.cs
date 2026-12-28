@@ -30,6 +30,15 @@ internal sealed class ChestEntry(uint entityId, FloorChestKind kind)
         InventoryWait = Attempts.BlockedSeconds = 0;
     }
 
+    /// <summary>Reset transient interaction evidence on stall recovery so the
+    /// next route attempt is a fresh interaction, not an instant replay of the
+    /// previous reply timeout or rejected stand.</summary>
+    internal void ResetInteractionRetries()
+    {
+        Attempts.ResetRetries();
+        InventoryWait = 0;
+    }
+
     // Once a gold chest overflows and no usable pomander can free a slot,
     // give up on this chest for the floor instead of re-clicking it forever.
     internal void AbandonOvercap()

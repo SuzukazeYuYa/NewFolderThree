@@ -58,7 +58,9 @@ internal sealed class PassageContact
     private bool _entered;
 
     /// <summary>多人組隊時隊友可能還在路上，出口等待不設上限。</summary>
-    private static int PartyMembers => Service.PartyList?.Length ?? 1;
+    private static int PartyMembers => PartyScenario.Current != null
+        ? Math.Max(2, Service.PartyList?.Length ?? 0)
+        : Service.PartyList?.Length ?? 1;
 
     internal void Reset() { _seconds = 0; _missingSince = null; _entered = false; }
 

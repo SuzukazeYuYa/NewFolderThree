@@ -48,7 +48,9 @@ internal sealed partial class FloorExplorationController
         if (lower.Contains("navigation") || _navigation?.Receipt.Status is NavigationStatus.Failed
             or NavigationStatus.NoPath or NavigationStatus.Unreachable or NavigationStatus.Unavailable)
             return ("导航", $"目标 {(kind?.ToString() ?? "无")}，移动未到达：{status}");
-        if (lower.Contains("chest") || lower.Contains("inventory") || lower == "blocked" && status.Contains("宝箱") ||
+        bool chestMentioned = status.Contains("chest", StringComparison.OrdinalIgnoreCase) ||
+            status.Contains("宝箱") || status.Contains("库存") || status.Contains("开箱");
+        if (lower.Contains("chest") || lower.Contains("inventory") || chestMentioned ||
             kind is ObjectiveSiteKind.ConfirmedChest or ObjectiveSiteKind.BandedHoard)
             return ("开箱", $"宝箱处理未完成：{status}");
         if (lower is "attack-position" or "attack-or-target-change" or "ground-pull" or "sustaining-damage"
@@ -68,26 +70,37 @@ internal sealed partial class FloorExplorationController
     {
         long now = Environment.TickCount64;
         var (category, detail) = ClassifyStall(wait, kind, status);
+        string action = wait switch
+        {
+            "Inventory" => "正在重新检查宝箱库存/道具条件后重试。",
+            "SilverHealth" => "正在检查并跳过不安全的银箱后继续。",
+            _ => category switch
+            {
+                "开箱" => "正在重置开箱交互状态并重新尝试开箱。",
+                "换层/出口" => "正在重置出口接近与传送状态后重试。",
+                "打怪" => "正在重置战斗目标与站位后重试。",
+                "探索/寻宝" => "正在重新扫描并重试探查。",
+                _ => "正在重置导航与工作状态后重试。"
+            }
+        };
         if (recover && (now - _lastStallNoticeMs >= 12000 || category != _lastStallCategory))
         {
             _lastStallNoticeMs = now;
             _lastStallCategory = category;
-            Service.Chat.Print($"[NF3] 第 {Floor} 层卡住了（{category}）：{detail}（约 {seconds:0} 秒无进展）。正在重新规划路线并重新导航，继续重试。");
+            Service.Chat.Print($"[NF3] 第 {Floor} 层卡住了（{category}）：{detail}（约 {seconds:0} 秒无进展）。{action}");
         }
         RecordReplayEvent?.Invoke("floor-work-stalled", new
         {
-            floor = Floor, category, detail, wait, status, seconds,
+            floor = Floor, category, detail, action, wait, status, seconds,
             floorGeneration = Generation, recover
         });
         if (!recover) return;
 
+        if (wait == "SilverHealth") TrySkipUnsafeSilverChests("low-health-stall");
         _navigation?.Cancel();
         _groundPull.Interrupt();
         _coordRecoveryController?.Suspend();
-        _quota.BreakContact();
-        _probe.Reset();
-        _passage.Reset();
-        _siteDriver?.ResetStalledWork();
+        ResetInteractionRetryState();
         Objectives.ClearObjectiveDecision();
         _executing = default;
         _idleAnchor = null;
@@ -101,6 +114,38 @@ internal sealed partial class FloorExplorationController
         _stuckProgressAtMs = now;
     }
 
+    private void ResetInteractionRetryState()
+    {
+        _chests?.ResetStalledWork();
+        var ledger = _ctx?.Knowledge?.Floor?.ChestLedger;
+        if (ledger != null)
+            foreach (var entry in ledger.Entries.Values)
+                entry.ResetInteractionRetries();
+        _quota.Reset();
+        _probe.Reset();
+        _passage.Reset();
+        _siteDriver?.ResetStalledWork();
+    }
+
+    // Out-of-combat HP does not necessarily recover on its own; waiting for a
+    // silver chest forever would stop the floor. Skip only unsafe silver
+    // chests after the health wait has already timed out.
+    private void TrySkipUnsafeSilverChests(string reason)
+    {
+        var ledger = _ctx?.Knowledge?.Floor?.ChestLedger;
+        if (ledger == null || FsdChestInteraction.SilverSafe) return;
+        bool skipped = false;
+        foreach (var entry in ledger.Entries.Values)
+        {
+            if (entry.OvercapAbandoned || entry.Resolved ||
+                entry.Kind != FloorChestKind.Silver || FsdChestInteraction.SilverSafe) continue;
+            entry.AbandonOvercap();
+            skipped = true;
+        }
+        if (skipped)
+            RecordReplayEvent?.Invoke("silver-chest-low-health-skipped", new { floor = Floor, reason });
+    }
+
     private void ObserveStuck(Vector3 player, ObjectiveSite? head, in WorkResult result, NavigationSurface nav)
     {
         long now = Environment.TickCount64;
@@ -112,7 +157,12 @@ internal sealed partial class FloorExplorationController
             _stuckKey = "";
             return;
         }
-        bool productive = result.WaitingFor == "sustaining-damage";
+        // Teammates may still be finishing required work while this client
+        // waits on the live passage; re-navigating cannot help that wait.
+        bool partyPassageWait = result.WaitingFor == "floor-change" &&
+            (PartyScenario.Current != null || (Service.PartyList?.Length ?? 1) > 1);
+        bool combatWait = (result.WaitingFor is "chest-combat" or "passage-clear") && _normalActivity.InCombat;
+        bool productive = result.WaitingFor == "sustaining-damage" || partyPassageWait || combatWait;
         string key = $"{head?.Kind}:{head?.Key}|{result.WaitingFor}|{nav.Receipt.Status}";
         bool moved = Vector3.DistanceSquared(player, _stuckAnchor) > 1f;
         if (moved || key != _stuckKey || result.Outcome != null || productive)

@@ -1168,9 +1168,12 @@ bool primaryOwnsOperation = true)
             return CanUseGoldOvercapRelief(slot, _scopeDd);
         }
         if (entry.PendingSilverOvercapStoneRowId is not { } reward) return false;
-        if (PartyScenario.Current?.SharedItems == false) return false;
+        // PT silver overflow is resolved per chest (use Serenity incense or
+        // abandon the chest). Do not let the shared-item guard of other
+        // duties block a party follower before that policy can decide.
         if (_scopeDd->DeepDungeonId == 4)
             return ResolvePtSilverChestOvercap(entry, _scopeDd, atChest: false) != Coord.ChestOvercapProgress.PolicySkipped;
+        if (PartyScenario.Current?.SharedItems == false) return false;
         // The summon message can arrive before the inventory update.
         if (DungeonId == 3 && ActiveChest == entry &&
             ItemUse.Pending?.Purpose == FloorItemUsePurpose.SilverChestOvercap) return true;

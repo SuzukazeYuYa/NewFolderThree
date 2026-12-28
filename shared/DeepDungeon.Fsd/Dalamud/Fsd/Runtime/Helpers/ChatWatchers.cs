@@ -116,6 +116,7 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Helpers
 				LastChestOvercap = DateTime.UtcNow;
 			switch (message.Id)
 			{
+				case 579:
 				case 1308:
 				case 1315:
 					LastInteractionBlock = (message.Id, DateTime.UtcNow);
