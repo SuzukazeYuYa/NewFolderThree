@@ -16,6 +16,44 @@ internal partial class FsdEngine
     private string? _gcdDiagnosticReason;
     private ulong _gcdDiagnosticTarget;
     private bool _gcdDisabledByError;
+    private bool _rsrAutoStartedInDungeon;
+    private long _rsrAutoNextTryAt;
+
+    internal void UpdateAutoStartRsr()
+    {
+        try
+        {
+            if (!_configuration.Farming.AutoStartRsrInDuty)
+            {
+                _rsrAutoStartedInDungeon = false;
+                return;
+            }
+            bool inDungeonTerritory = _currentInDeepDungeon || DeepDungeonHelper.IsInDeepDungeon();
+            if (!inDungeonTerritory)
+            {
+                _rsrAutoStartedInDungeon = false;
+                _rsrAutoNextTryAt = 0;
+                return;
+            }
+            if (_rsrAutoStartedInDungeon) return;
+            if (!Service.Condition[ConditionFlag.InDeepDungeon] ||
+                Service.Condition[ConditionFlag.BetweenAreas] || Service.Condition[ConditionFlag.BetweenAreas51] ||
+                DeepDungeon.Fsd.Dalamud.GameState.DutyState.IsClientTransitioning ||
+                Service.LocalPlayer is not { IsDead: false }) return;
+            long now = Environment.TickCount64;
+            if (now < _rsrAutoNextTryAt) return;
+            _rsrAutoNextTryAt = now + 2000;
+            if (DispatchCompanionCommand("/rotation manual"))
+            {
+                _rsrAutoStartedInDungeon = true;
+                Service.Log.Info("[FSD] Entered deep dungeon; executed /rotation manual to start RSR.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Service.Log.Warning(ex, "[FSD] Auto start RSR failed");
+        }
+    }
 
     internal unsafe void UpdateGcdStallProtection()
     {

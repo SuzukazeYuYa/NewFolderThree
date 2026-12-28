@@ -117,6 +117,11 @@ internal sealed class FsdWindow : Window
 
         if (ImGui.BeginTabItem("通用设置"))
         {
+            FsdSection.Header("自动战斗");
+            FsdSection.BeginBody();
+            _application.DrawAutoCombatSettings();
+            FsdSection.EndBody();
+
             FsdSection.Header("视角与高度");
             FsdSection.BeginBody();
             _yAxis.DrawSettings();
@@ -130,11 +135,6 @@ internal sealed class FsdWindow : Window
             FsdSection.Header("移动行为");
             FsdSection.BeginBody();
             DrawMovementSettings();
-            FsdSection.EndBody();
-
-            FsdSection.Header("GCD 迟滞保护");
-            FsdSection.BeginBody();
-            _application.DrawGcdProtectionSettings();
             FsdSection.EndBody();
 
             FsdSection.Header("防止无操作踢出");
