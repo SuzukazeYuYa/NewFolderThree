@@ -22,7 +22,7 @@ public readonly record struct PartyOrder(long Id, uint Dungeon, int First, int L
     PartyHeight Height = default, bool Dig = false, int Cycles = 1, bool Infinite = false, bool DeleteSave = false,
     bool AutoCleanFull = false, int DeleteSlot = 1, bool ForceDeleteOnEntry = false)
 {
-    public const string Prefix = "NF3P6";
+    public const string Prefix = "NFT-P6";
 
     // Orthos validates a progression origin, not the group being entered.
     // PartyScenario checks the save and the actual duty against group separately.

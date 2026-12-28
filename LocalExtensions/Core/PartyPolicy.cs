@@ -9,7 +9,7 @@ namespace DeepDungeon.Fsd.Core;
 public readonly record struct PartyPolicy(int Participants, int Caller, int Strength, int Steel,
     int FocusFrom, int Chests, bool Divide)
 {
-    public const string Prefix = "NF3P1";
+    public const string Prefix = "NFT-P1";
     public static string Fingerprint(IEnumerable<ulong> roster)
     {
         var ids = roster.Order().ToArray();
