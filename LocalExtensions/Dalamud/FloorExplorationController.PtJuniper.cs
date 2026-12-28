@@ -45,4 +45,36 @@ internal sealed partial class FloorExplorationController
         });
         return true;
     }
+
+    /// <summary>Directly use 杜松香·敏慧 (Mazeroot, stone 2) on an ordinary
+    /// floor whenever one is available and the option is enabled.</summary>
+    internal unsafe bool TryUsePtMazerootDirect(InstanceContentDeepDungeon* dd)
+    {
+        if (dd == null || DungeonId != 4 || dd->DeepDungeonId != 4 || Kind != FloorRuntimeKind.Normal ||
+            _phase is not (FloorPhase.FloorSetup or FloorPhase.FloorActive) ||
+            !_ctx.Configuration.Farming.PtMazerootDirectUse ||
+            _ctx.StatusIsError || !_ctx.EntryReadyForDuty || _ctx.DutyCompletionObserved ||
+            _ctx.DutyFailureObserved || _ctx.AttemptAborted ||
+            _ctx.CancellationSource.IsCancellationRequested || _ctx.Duty.StateReadFailed ||
+            _ctx.Duty.IsTransitioning || DutyState.IsClientTransitioning ||
+            Service.LocalPlayer is not { IsDead: false } || ItemUse.DispatchedThisUpdate)
+            return false;
+        if (!DeepDungeonFloorItemUsePolicy.CanUsePtIncense(dd->DeepDungeonBanId)) return false;
+
+        if (ItemUse.Pending is { } pending)
+            return pending.Key is { Kind: FloorItemUseKind.Stone, ItemId: 2 };
+
+        if (Survey.NaturalMazerootAttemptedOrAdopted ||
+            _ctx.Knowledge.Floor?.WasStoneUseConfirmed(2) == true)
+            return false;
+
+        int available = GetStoneCountAvailableForFloorUse(2);
+        if (available <= 0) return false;
+        if (!CanAttemptPomanderUse()) return false;
+
+        const string reason = "PT Mazeroot direct use";
+        if (!TryDispatchFloorStone(2, dd, reason, FloorItemUsePurpose.NaturalPassageMazeroot)) return false;
+        RecordReplayEvent?.Invoke("pt-mazeroot-direct-used", new { floor = dd->Floor, available, reason });
+        return true;
+    }
 }

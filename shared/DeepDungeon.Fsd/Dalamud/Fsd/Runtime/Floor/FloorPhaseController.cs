@@ -303,6 +303,11 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
                     CancelActiveMovement();
                     return;
                 }
+                if (activeRuntime.TryUsePtMazerootDirect(dd))
+                {
+                    CancelActiveMovement();
+                    return;
+                }
                 if (activeRuntime.UpdateProgressionItems(dd, combat.GetValueOrDefault()))
                 {
                     CancelActiveMovement();
