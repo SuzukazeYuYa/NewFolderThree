@@ -111,8 +111,9 @@ internal static class PartyRoster
 
 // Each successful group gets a fresh host context. No deletion or solo retry path.
 internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySeat[] seats, int self,
-    PartyPolicy policy, Action<string> report, PartyDispatch task) : IScenario
+    PartyPolicy policy, Action<string> report, PartyDispatch task, AetherpoolTracker? gripTracker = null) : IScenario
 {
+    private readonly AetherpoolTracker? _gripTracker = gripTracker;
     internal static PartyScenario? Current { get; private set; }
     internal readonly PartyPause Pause = new();
     internal string State { get; private set; } = "等待楼层";
@@ -153,13 +154,14 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
     internal bool Returning => entered && context is { DutyCompletionObserved: true, DutyFailureObserved: false,
         TerminalRewardsRequired: false, AttemptAborted: false, StatusIsError: false };
     internal bool Travelling => entry != null || exit != null || rescueOwnsMovement ||
-        _saveDelete != null || _fullCleanup != null || _preDelete != null;
+        _saveDelete != null || _fullCleanup != null || _preDelete != null || _cycleGrip != null;
     private DungeonEntryController? entry;
     private DungeonExitController? exit;
     private GenericDeleteSaveFlow? _saveDelete;
     private GenericDeleteSaveFlow? _fullCleanup;
     private GenericDeleteSaveFlow? _preDelete;
-    private bool _deletingSave, _preDeleteSent;
+    private AetherpoolGripExchangeFlow? _cycleGrip;
+    private bool _deletingSave, _preDeleteSent, _cycleGripChecked;
     private int _preferredSlot = 0;
     private long _preDeleteWaitAt;
     private bool entered;
@@ -405,25 +407,58 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
 
     private void UpdateSaveDelete(RunContext ctx, IFramework framework)
     {
-        if (_saveDelete == null) return;
-        if (!_saveDelete.Update(framework)) return;
-        if (ctx.StatusIsError)
+        if (_saveDelete != null)
         {
+            if (!_saveDelete.Update(framework)) return;
+            if (ctx.StatusIsError)
+            {
+                _saveDelete = null;
+                _deletingSave = false;
+                task.EndFailure = "SAVE";
+                Hold("自动删档失败，已停止并保留存档。", true);
+                return;
+            }
             _saveDelete = null;
             _deletingSave = false;
-            task.EndFailure = "SAVE";
-            Hold("自动删档失败，已停止并保留存档。", true);
-            return;
+            ctx.RecordDiagnostic?.Invoke("party-save-deleted", new { group, Floor, slot = task.Slot });
         }
-        _saveDelete = null;
-        _deletingSave = false;
+        if (_cycleGrip == null && !_cycleGripChecked)
+        {
+            _cycleGripChecked = true;
+            if (ctx.Configuration.Farming.GripExchange?.EnabledForParty == true && _gripTracker != null &&
+                AetherpoolExchangePolicy.GetDungeon(plan.DungeonId) is { } dungeon &&
+                _gripTracker.TryGet(dungeon.DungeonId, out var state))
+            {
+                var options = ctx.Configuration.Farming.GripExchange.ToOptions();
+                int count = AetherpoolExchangePolicy.ComputePlannedExchanges(state.Weapon, state.Armor, options, dungeon.Reserve);
+                if (count > 0)
+                {
+                    _cycleGrip = new AetherpoolGripExchangeFlow(dungeon, count, _gripTracker);
+                    _cycleGrip.Prepare(ctx);
+                    State = ctx.StatusLine = $"删档完成，正在兑换聚魔柄（{count} 次）。";
+                    return;
+                }
+            }
+        }
+        if (_cycleGrip != null)
+        {
+            if (!_cycleGrip.Update(framework)) return;
+            _cycleGrip.Dispose();
+            _cycleGrip = null;
+            if (ctx.StatusIsError)
+            {
+                task.EndFailure = "GRIP";
+                Hold("聚魔柄兑换失败，已停止并保留存档。", true);
+                return;
+            }
+            ctx.RecordDiagnostic?.Invoke("party-grip-exchange-complete", new { group, Floor, plan.DungeonId });
+        }
         task.Completed = true;
         task.LocalCycleDeleteDone = true;
         task.DeletedMask |= 1 << self;
-        if (!task.Captain) task.Send($"{PartyOrder.Prefix} {task.Order.Id} DEL {task.Group}");
-        ctx.RecordDiagnostic?.Invoke("party-save-deleted", new { group, Floor, slot = task.Slot });
-        ctx.StatusLine = "本轮已通关并已自动删除存档。";
-        Hold("本轮已通关并已自动删除存档。", true);
+        if (!task.Captain) task.Send($"{PartyOrder.Prefix} {task.Order.Id} READY {task.Group}");
+        ctx.StatusLine = "本轮已完成，删档与聚魔柄处理完毕。";
+        Hold("本轮已通关，删档与聚魔柄处理完毕。", true);
     }
 
     private bool ObserveRoster(out bool casualty)
@@ -478,7 +513,7 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         var ctx = context!;
         moduleHeld = false;
         if (IsComplete) return;
-        if (_deletingSave || _saveDelete != null) { UpdateSaveDelete(ctx, framework); return; }
+        if (_deletingSave || _saveDelete != null || _cycleGrip != null) { UpdateSaveDelete(ctx, framework); return; }
         if (ctx.DutyFailureObserved && !ctx.StatusIsError && entered) { HandleWipe(ctx); return; }
         if (ctx.DutyFailureObserved || ctx.AttemptAborted || ctx.StatusIsError)
         { Hold("本次副本已结束或中止，请手动处理结算与存档。", true); return; }
@@ -587,6 +622,8 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         entry?.Dispose();
         exit?.Dispose();
         _saveDelete = _fullCleanup = _preDelete = null;
+        _cycleGrip?.Dispose();
+        _cycleGrip = null;
         context = null;
     }
 }

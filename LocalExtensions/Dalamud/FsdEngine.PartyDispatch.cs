@@ -143,6 +143,42 @@ internal partial class FsdEngine
                 _configuration.Save();
             }
             ImGui.Spacing();
+            var gripSettings = _configuration.Farming.GripExchange;
+            bool partyGrip = gripSettings?.EnabledForParty == true;
+            if (ImGui.Checkbox("出本后兑换聚魔柄##partyGrip", ref partyGrip))
+            {
+                _configuration.Farming.GripExchange ??= new();
+                _configuration.Farming.GripExchange.EnabledForParty = partyGrip;
+                _configuration.Save();
+            }
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("本机设置：每轮完成目标层并删档后，如需要则自动前往 NPC 兑换聚魔柄；兑换完成后才向队长发送 ready。");
+            if (partyGrip)
+            {
+                var gripOptions = _configuration.Farming.GripExchange?.ToOptions() ?? new GripExchangeOptions();
+                int gripThreshold = gripOptions.Threshold, gripBatch = gripOptions.BatchCount;
+                ImGui.SetNextItemWidth(80);
+                if (ImGui.InputInt("兑换门槛##partyGripThreshold", ref gripThreshold))
+                {
+                    _configuration.Farming.GripExchange ??= new();
+                    _configuration.Farming.GripExchange.Threshold = AetherpoolExchangePolicy.NormalizeThreshold(gripThreshold);
+                    _configuration.Save();
+                }
+                ImGui.SetNextItemWidth(80);
+                if (ImGui.InputInt("兑换数量上限##partyGripBatch", ref gripBatch))
+                {
+                    _configuration.Farming.GripExchange ??= new();
+                    _configuration.Farming.GripExchange.BatchCount = AetherpoolExchangePolicy.NormalizeCount(gripBatch);
+                    _configuration.Save();
+                }
+                ImGui.TextWrapped("武器和防具都达到门槛才兑换；每批会保留再次入场所需的强化。");
+            }
+            uint gripDungeon = CurrentDutyResumeScenario.ReadFacts(_dutyState, IsRunActive).DungeonId;
+            if (gripDungeon is < 1 or > 4) gripDungeon = _configuration.Farming.DungeonId;
+            if (_aetherpoolTracker.TryGet(gripDungeon, out var gripState))
+                ImGui.TextWrapped($"聚魔强化：武器 +{gripState.Weapon?.ToString() ?? "?"}／防具 +{gripState.Armor?.ToString() ?? "?"}（{gripState.Source}）");
+            else ImGui.TextWrapped("聚魔强化：尚无本角色的有效读数。");
+            ImGui.Spacing();
             if (recoverable != null)
             {
                 if (!respond || Environment.TickCount64 > recoverable.RetryUntil) recoverable = null;
@@ -387,7 +423,7 @@ internal partial class FsdEngine
         partyNote = "";
         task.StartFailure = "START";
         if (!TryStartOutsideDutyFsd(() => new PartyScenario(plan, task.Group, partySeats, task.Self, p,
-            s => partyNote = s, task), 1, false, DetailedMapUsagePolicy.ScenarioKey(plan), out error)
+            s => partyNote = s, task, _aetherpoolTracker), 1, false, DetailedMapUsagePolicy.ScenarioKey(plan), out error)
             || PartyScenario.Current == null)
         {
             dispatch = null;
@@ -423,7 +459,7 @@ internal partial class FsdEngine
         {
             9 when fields[2] == "DIG" => "DIG",
             9 => "ORDER",
-            >= 3 when fields[2] is "STOP" or "CHECK" or "GO" or "IN" or "BOSS" or "USE" or "FULL" or "RAISE" or "FAIL" or "RESUME" or "PRE" or "DEL" => fields[2],
+            >= 3 when fields[2] is "STOP" or "CHECK" or "GO" or "IN" or "BOSS" or "USE" or "FULL" or "RAISE" or "FAIL" or "RESUME" or "PRE" or "DEL" or "READY" => fields[2],
             5 => "STATE",
             _ => "UNKNOWN"
         };
@@ -507,7 +543,7 @@ internal partial class FsdEngine
                 task.PreDeletedMask |= 1 << sender;
                 return;
             }
-            if (fields[2] == "DEL")
+            if (fields[2] is "DEL" or "READY")
             {
                 task.DeletedMask |= 1 << sender;
                 return;
@@ -547,13 +583,13 @@ internal partial class FsdEngine
         if ((mask & participants) != participants)
         {
             if (t.CycleCompletedAt == 0) t.CycleCompletedAt = now;
-            if (now - t.CycleCompletedAt >= 30000)
+            if (now - t.CycleCompletedAt >= 180000)
             {
-                partyNote = "等待队员完成删档超时，任务已停止。";
+                partyNote = "等待队员完成删档/聚魔柄兑换并准备完毕超时，任务已停止。";
                 t.Cancelled = true;
                 return false;
             }
-            partyNote = $"已完成本轮，等待队员完成自动删档 ({System.Numerics.BitOperations.PopCount((uint)(mask & participants))}/{System.Numerics.BitOperations.PopCount((uint)participants)})";
+            partyNote = $"已完成本轮，等待队员完成删档/兑换并准备完毕 ({System.Numerics.BitOperations.PopCount((uint)(mask & participants))}/{System.Numerics.BitOperations.PopCount((uint)participants)})";
             return true;
         }
         if (!t.RestartPrepared)

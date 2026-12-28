@@ -37,6 +37,7 @@ public sealed partial class FarmingSettings
 public sealed class AetherpoolExchangeSettings
 {
     public bool EnabledForHoard { get; set; }
+    public bool EnabledForParty { get; set; }
     public int Threshold { get; set; } = 50;
     public int BatchCount { get; set; } = 4;
     public GripExchangeOptions ToOptions() => new(AetherpoolExchangePolicy.NormalizeThreshold(Threshold),
