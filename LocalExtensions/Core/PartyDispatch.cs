@@ -29,6 +29,7 @@ public readonly record struct PartyOrder(long Id, uint Dungeon, int First, int L
         template with
         {
             PartyHoard = Dig, ExternalSave = true, ExternalSaveCharacter = character, ExternalSaveJob = job,
+            TargetFloor = Last,
             StartFloor = Dungeon == 3 ? template.StartFloor : group,
             OpenGold = (Policy.Chests & 1) != 0, OpenSilver = (Policy.Chests & 2) != 0,
             OpenBronze = (Policy.Chests & 4) != 0

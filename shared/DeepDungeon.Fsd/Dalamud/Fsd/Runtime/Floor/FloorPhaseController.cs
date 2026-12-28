@@ -298,6 +298,11 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
                 }
                 if (activeRuntime.Kind == FloorRuntimeKind.Normal)
                     combat = activeRuntime.ObserveCombat(dd);
+                if (activeRuntime.TryUsePtPoisonfruitNoWaste(dd))
+                {
+                    CancelActiveMovement();
+                    return;
+                }
                 if (activeRuntime.UpdateProgressionItems(dd, combat.GetValueOrDefault()))
                 {
                     CancelActiveMovement();

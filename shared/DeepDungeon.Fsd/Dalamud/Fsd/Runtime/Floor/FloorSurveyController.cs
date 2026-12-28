@@ -675,6 +675,10 @@ internal sealed class FloorSurveyController : IDisposable
     	}
 
     	int poisonfruitStock = _items.GetStoneCountAvailableForFloorUse(1);
+    	if (poisonfruitStock > 0 &&
+    	    PtJuniperPolicy.ShouldHoldPoisonfruit(_ctx.FarmingPlan, dd->Floor, poisonfruitStock,
+    	        _ctx.Configuration.Farming.PtPoisonfruitNoWaste))
+    	    return false;
     	int mazerootStock = _items.GetStoneCountAvailableForFloorUse(2);
     	bool canDispatch = _items.CanAttemptPomanderUse();
     	bool passageDispatchSafe =

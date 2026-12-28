@@ -80,7 +80,7 @@ internal partial class FsdEngine
 {
     private PartyDispatch? dispatch;
     private readonly Queue<(string Name, uint World, string Text)> inbox = new();
-    private bool subscribed, respond = true, useExisting, partyDig;
+    private bool subscribed, respond = true, useExisting, partyDig = true;
     private bool partyDeleteSave, partyInfinite, partyAutoCleanFull, partyForceDelete;
     private int partyCycles = 1, partyDeleteSlot = 1;
     private int partyCompletedCycles;

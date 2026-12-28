@@ -110,8 +110,11 @@ internal sealed partial class FloorExplorationController
         else if (DungeonId == 4)
         {
             int poisonfruit = GetStoneCountAvailableForFloorUse(1);
+            if (PtJuniperPolicy.ShouldHoldPoisonfruit(_ctx.FarmingPlan, dd->Floor, poisonfruit,
+                    _ctx.Configuration.Farming.PtPoisonfruitNoWaste))
+                poisonfruit = 0;
             int mazeroot = GetStoneCountAvailableForFloorUse(2);
-            clearStock = _pomanderManager.GetStoneCount(1) + _pomanderManager.GetStoneCount(2);
+            clearStock = poisonfruit + mazeroot;
             if (!passageOpen && clearStock > 0 && !Survey.NaturalPoisonfruitAttempted &&
                 !Survey.NaturalMazerootAttemptedOrAdopted &&
                 DeepDungeonFloorItemUsePolicy.CanUsePtIncense(dd->DeepDungeonBanId) &&

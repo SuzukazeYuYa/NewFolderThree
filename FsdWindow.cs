@@ -122,6 +122,11 @@ internal sealed class FsdWindow : Window
             _application.DrawAutoCombatSettings();
             FsdSection.EndBody();
 
+            FsdSection.Header("朝圣交错路道具");
+            FsdSection.BeginBody();
+            _application.DrawPtJuniperSettings();
+            FsdSection.EndBody();
+
             FsdSection.Header("视角与高度");
             FsdSection.BeginBody();
             _yAxis.DrawSettings();
