@@ -78,7 +78,7 @@ internal sealed class FsdWindow : Window
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("挂机"))
+        if (ImGui.BeginTabItem("单人挂机"))
         {
             if (_reconnect.Status is { } status)
             {
@@ -95,7 +95,7 @@ internal sealed class FsdWindow : Window
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("组队###NF3PartyTab"))
+        if (ImGui.BeginTabItem("组队挂机###NF3PartyTab"))
         {
             try { _application.DrawPartyPanel(); }
             finally { ImGui.EndTabItem(); }

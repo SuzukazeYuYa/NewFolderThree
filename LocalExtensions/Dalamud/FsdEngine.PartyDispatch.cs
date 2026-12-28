@@ -127,7 +127,8 @@ internal partial class FsdEngine
             }
             return;
         }
-        PartySection($"第 {task.Group}–{task.Group + 9} 层   /   目标 {task.Order.Last} 层");
+        PartySection("当前进度");
+        ImGui.TextUnformatted($"第 {task.Group}–{task.Group + 9} 层   /   目标 {task.Order.Last} 层");
         int floorNow = PartyScenario.Current?.Floor ?? 0;
         if (floorNow > 0)
             ImGui.ProgressBar(Math.Clamp((float)(floorNow - task.Order.First + 1) /
@@ -209,6 +210,7 @@ internal partial class FsdEngine
 
     private void DrawPartyStart()
     {
+        PartySection("开始任务");
         bool captain = PartySelf >= 0 && partySeats[PartySelf].Leader;
         if (!captain) { ImGui.TextWrapped("调度者须与游戏小队队长一致，请由小队队长开始。"); return; }
         var facts = CurrentDutyResumeScenario.ReadFacts(_dutyState, IsRunActive);

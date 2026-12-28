@@ -90,12 +90,21 @@ internal partial class FsdEngine
         return ImGui.Checkbox(label, ref value) ? value ? mask | bit : mask & ~bit : mask;
     }
 
-    private static void PartySection(string title)
+    private bool _partyBodyOpen;
+
+    private void PartySection(string title)
     {
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-        ImGui.TextUnformatted(title);
+        ClosePartySection();
+        FsdSection.Header(title);
+        FsdSection.BeginBody();
+        _partyBodyOpen = true;
+    }
+
+    private void ClosePartySection()
+    {
+        if (!_partyBodyOpen) return;
+        FsdSection.EndBody();
+        _partyBodyOpen = false;
     }
 
     private static bool PartyButton(string label) =>
@@ -177,6 +186,7 @@ internal partial class FsdEngine
     internal void DrawPartyPanel()
     {
         ImGui.PushID("NF3Party");
+        _partyBodyOpen = false;
         try
         {
             ImGui.TextWrapped("组队协作（测试）· 2–4 人，建议 4 名远程 DPS。尚未适配正攻（非飞天遁地）。");
@@ -191,6 +201,7 @@ internal partial class FsdEngine
             DrawDispatch();
             if (PartyScenario.Current is { } active)
             {
+                PartySection("当前状态");
                 ImGui.TextWrapped(active.State);
                 ImGui.TextWrapped("本层手动只影响自己，下一层自动恢复。");
                 if (PartyButton("本层手动")) active.Pause.Pause(active.Floor);
@@ -236,6 +247,10 @@ internal partial class FsdEngine
         {
             ImGui.TextWrapped($"组队面板错误：{ex.Message}");
         }
-        finally { ImGui.PopID(); }
+        finally
+        {
+            ClosePartySection();
+            ImGui.PopID();
+        }
     }
 }
