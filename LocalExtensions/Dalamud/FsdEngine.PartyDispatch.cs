@@ -101,6 +101,31 @@ internal partial class FsdEngine
         _ => "朝圣交错路"
     };
 
+    private void DrawPassageAssistSettings()
+    {
+        bool changed = false;
+        bool moveInCombat = _configuration.Farming.PassageMoveInCombat;
+        if (ImGui.Checkbox("传送装置亮起后，战斗中直接前往传送点（边走边打）##passageMoveInCombat", ref moveInCombat))
+        {
+            _configuration.Farming.PassageMoveInCombat = moveInCombat;
+            changed = true;
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("传送装置亮起且手头工作（挖宝、开箱等）完成后：\n即使仍在战斗中也会导航去传送装置，边走边打；到达后未打完会继续战斗。");
+
+        bool assist = _configuration.Farming.PassageAssistEngaged;
+        if (ImGui.Checkbox("在传送点等待时，辅助攻击攻击队友的怪物##passageAssistEngaged", ref assist))
+        {
+            _configuration.Farming.PassageAssistEngaged = assist;
+            changed = true;
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("在传送装置坐标等待换层时：\n若攻击范围内有怪物正在攻击其他玩家，会自动辅助攻击它。");
+
+        if (changed) _configuration.Save();
+        ImGui.TextWrapped("本机设置：队长与队员各自独立生效，可在任务进行中随时修改。");
+    }
+
     private void DrawDispatch()
     {
         if (dispatch is not { } task)

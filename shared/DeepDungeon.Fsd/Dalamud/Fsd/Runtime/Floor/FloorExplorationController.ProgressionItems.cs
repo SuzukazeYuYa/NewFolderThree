@@ -1,4 +1,5 @@
 using DeepDungeon.Fsd.Core;
+using DeepDungeon.Fsd.Dalamud.Coord;
 using DeepDungeon.Fsd.Dalamud.Runtime.Helpers;
 using DeepDungeon.Fsd.Runtime;
 using global::Dalamud.Game.ClientState.Conditions;
@@ -49,9 +50,13 @@ internal sealed partial class FloorExplorationController
         }
         if (_ctx.FarmingPlan?.ReusesSave != true)
             _combatActionEvidence ??= new(_ctx.Encounters as Gameplay.Dalamud.Encounter.EncounterMechanicHost);
+        bool passageAssist = _ctx.Configuration.Farming.PassageAssistEngaged && _ctx.Duty.PassageOpen &&
+            _siteDriver?.Head is { Kind: ObjectiveSiteKind.Passage or ObjectiveSiteKind.PassageSearch } passageHead &&
+            Service.LocalPlayer is { IsDead: false } local &&
+            System.Numerics.Vector3.DistanceSquared(local.Position, passageHead.Position) <= 36f;
         return FloorCombatPlan.Observe(_ctx, _chaseHelper.LastTarget?.GameObjectId ?? 0,
             _coordRecoveryController?.BlockedAggroId ?? 0, _combatActionEvidence?.LastDirectDamage ?? default,
-            ObjectEvidence.Current);
+            ObjectEvidence.Current, passageAssist);
     }
 
     internal unsafe bool UpdateProgressionItems(InstanceContentDeepDungeon* dd, in FloorCombatPlan combat)

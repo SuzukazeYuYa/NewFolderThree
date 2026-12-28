@@ -1113,7 +1113,8 @@ internal sealed class ObjectiveSiteDriver : IDisposable
         // Passage: open, out of combat, hoard resolved, and no required
         // work left — admitted on-route chests may precede it.
         ObjectiveSite? passageSite = null;
-        bool readyForPassage = requiredFailure == null && deferredChests == 0 && passageOpen && !inCombatNow && hoardResolved &&
+        bool readyForPassage = requiredFailure == null && deferredChests == 0 && passageOpen &&
+            (!inCombatNow || policy.MoveToPassageInCombat && useful == 0) && hoardResolved &&
             requiredSites.Count == 0 && selectedCandidates.Count == 0;
         bool harvestReady = useful == 0 && deferredChests == 0 && hoardResolved && requiredFailure == null;
         if (readyForPassage && useful == 0 && passage == null)

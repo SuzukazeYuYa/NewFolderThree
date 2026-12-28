@@ -199,6 +199,8 @@ internal partial class FsdEngine
                 ImGui.TextWrapped("开启自动删档后，完成目标层会删除本轮进本使用的存档，队长自动开始下一轮。中途掉线丢失进度时，重新勾选「使用既有存档」并填写当前起始层即可继续。");
             }
             DrawDispatch();
+            PartySection("传送协作（本机设置）");
+            DrawPassageAssistSettings();
             if (PartyScenario.Current is { } active)
             {
                 PartySection("当前状态");

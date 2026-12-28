@@ -17,6 +17,7 @@ internal readonly record struct FloorWorkPolicy(
     bool OpenBronze)
 {
     internal bool AllowBlindHoardSearch { get; init; } = true;
+    internal bool MoveToPassageInCombat { get; init; }
 
     internal bool CanCollectRevealedHoard(uint dungeon, bool alreadyAcquired) =>
         dungeon is 1 or 2 or 3 or 4 && !DiscoveryOnly && !alreadyAcquired;

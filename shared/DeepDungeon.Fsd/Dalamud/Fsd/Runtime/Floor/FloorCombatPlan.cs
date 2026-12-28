@@ -21,9 +21,14 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
     internal PullScope Pulls { get; init; }
     internal bool? OrthosRetreat { get; init; }
     internal bool AllowPull => !InCombat && !PassageOpen && Pulls != PullScope.None;
+    internal bool PassageAssist { get; init; }
 
     internal static unsafe FloorCombatPlan Observe(RunContext context, ulong sticky, ulong blocked,
-        (ulong Id, DateTime At) damage, FloorObjectEvidenceSnapshot? evidence = null)
+        (ulong Id, DateTime At) damage, FloorObjectEvidenceSnapshot? evidence = null, bool passageAssist = false) =>
+        ObserveCore(context, sticky, blocked, damage, evidence, passageAssist) with { PassageAssist = passageAssist };
+
+    private static unsafe FloorCombatPlan ObserveCore(RunContext context, ulong sticky, ulong blocked,
+        (ulong Id, DateTime At) damage, FloorObjectEvidenceSnapshot? evidence, bool passageAssist)
     {
         var player = Service.LocalPlayer;
         bool combat = Service.Condition[ConditionFlag.InCombat];
@@ -35,6 +40,8 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
         int count = Math.Clamp(hate->HaterCount, 0, 32);
         if (count == 0)
         {
+            if (passageAssist && open && AssistEngagedAtPassage(context, player.Position) is { } passageTarget)
+                return new(true, open, null, passageTarget, false, false, true);
             // Remove a source from range before walking past it for another kill.
             // No extra pull for an open passage, no chase to acquire a distant caster.
             var source = !combat && !open && !GroundPullHeight.Suspended && evidence?.AmbientCasters is { Length: > 0 } casters
@@ -169,6 +176,28 @@ internal readonly record struct FloorCombatPlan(bool InCombat, bool PassageOpen,
 
     // Nearest enemy already in combat within the same room. The pull allowlist and
     // line of sight still decide eligibility, so this never widens what we may pull.
+    private static unsafe IBattleNpc? AssistEngagedAtPassage(RunContext context, Vector3 player)
+    {
+        float range = context.CombatAssist.GetEngageRange();
+        if (range <= 0 || !float.IsFinite(range)) return null;
+        IBattleNpc? best = null;
+        float nearest = range * range;
+        foreach (var obj in Service.GameObjects)
+        {
+            if (obj is not IBattleNpc npc || !Candidate(npc) || npc.Address == 0) continue;
+            if (context.IsCombatTargetSuppressed(npc.GameObjectId) || context.IsPullExcluded(npc) ||
+                context.VoluntaryAttackBlocked(npc)) continue;
+            var native = (Character*)npc.Address;
+            if (native == null || !native->InCombat) continue;
+            float d = DistanceSquared(player, npc.Position);
+            if (d > nearest) continue;
+            if (CombatTargetRequest.IsSightBlocked(player, npc.Position)) continue;
+            nearest = d;
+            best = npc;
+        }
+        return best;
+    }
+
     private static unsafe IBattleNpc? PartyEngaged(RunContext context, Vector3 player)
     {
         IBattleNpc? best = null;

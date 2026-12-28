@@ -212,7 +212,9 @@ internal sealed partial class FloorExplorationController
     }
 
     private bool PrioritizeThreat(in FloorCombatPlan plan) =>
-        plan.Urgent && _ctx.FarmingPlan?.ReusesSave != true;
+        plan.Urgent && _ctx.FarmingPlan?.ReusesSave != true &&
+        !(plan.PassageOpen && _ctx.Configuration.Farming.PassageMoveInCombat &&
+          _siteDriver?.Head is { Kind: ObjectiveSiteKind.Passage or ObjectiveSiteKind.PassageSearch });
 
     private bool UpdateEscape(NavigationSurface nav, Vector3 player, DateTime now)
     {

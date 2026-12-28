@@ -275,7 +275,10 @@ bool primaryOwnsOperation = true)
                 _siteDriver.ConfigureWork(
                     _ctx.DetailedMap, _ctx.Knowledge,
                     () => FloorWorkPolicyBuilder.Build(
-                        _ctx.FarmingPlan, SnapshotRunOptions(), Floor),
+                        _ctx.FarmingPlan, SnapshotRunOptions(), Floor) with
+                    {
+                        MoveToPassageInCombat = _ctx.Configuration.Farming.PassageMoveInCombat
+                    },
                     RecordReplayEvent, CanClearChestOvercap);
             }
             _siteSearch = new Coord.SiteSearchBoundary(
