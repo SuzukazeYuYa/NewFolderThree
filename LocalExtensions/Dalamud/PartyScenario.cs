@@ -152,9 +152,16 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         : Service.PartyList.Length <= 1;
     internal bool Returning => entered && context is { DutyCompletionObserved: true, DutyFailureObserved: false,
         TerminalRewardsRequired: false, AttemptAborted: false, StatusIsError: false };
-    internal bool Travelling => entry != null || exit != null || rescueOwnsMovement;
+    internal bool Travelling => entry != null || exit != null || rescueOwnsMovement ||
+        _saveDelete != null || _fullCleanup != null || _preDelete != null;
     private DungeonEntryController? entry;
     private DungeonExitController? exit;
+    private GenericDeleteSaveFlow? _saveDelete;
+    private GenericDeleteSaveFlow? _fullCleanup;
+    private GenericDeleteSaveFlow? _preDelete;
+    private bool _deletingSave, _preDeleteSent;
+    private int _preferredSlot = 0;
+    private long _preDeleteWaitAt;
     private bool entered;
     private readonly PartyEntryGuard followerEntry = new();
     private readonly PartyObservationGrace observation = new();
@@ -198,24 +205,86 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
             TerminalRewardExitPolicy.TryGetExitBaseId(plan.DungeonId, plan.MaxFloor, out _);
     }
 
-    private unsafe bool Enter(RunContext ctx)
+    private unsafe bool Enter(RunContext ctx, IFramework framework)
     {
         if (!task.Released)
         { Hold("等待队员就绪或解除暂停"); return false; }
         if (task.Attach) return true;
         if (!DungeonCatalog.TryGetByDungeonId(plan.DungeonId, out var dungeon))
         { Hold("无法识别入口", true); return false; }
+        if (_fullCleanup != null)
+        {
+            if (!_fullCleanup.Update(framework)) return false;
+            if (ctx.StatusIsError) { _fullCleanup = null; Hold("自动清理存档失败，已停止。", true); return false; }
+            _fullCleanup = null;
+            nextRead = 0;
+            entryRevision = null;
+            Hold("已清理所选槽位，继续入场。");
+            return false;
+        }
+        if (!task.Prepared && task.Order.Mode == 0)
+        {
+            if (!_preDeleteSent)
+            {
+                if (task.Order.ForceDeleteOnEntry)
+                {
+                    int forceSlot = task.Order.DeleteSlot is 0 ? 0 : 1;
+                    if (_preDelete == null)
+                    {
+                        _preDelete = new GenericDeleteSaveFlow(dungeon, forceSlot);
+                        _preDelete.Prepare(ctx);
+                    }
+                    if (_preDelete.Update(framework))
+                    {
+                        if (ctx.StatusIsError) { _preDelete = null; Hold("强制删档失败，已停止。", true); return false; }
+                        _preDelete = null;
+                        ctx.StatusLine = $"已强制删除存档 {forceSlot + 1} 槽。";
+                    }
+                    else return false;
+                }
+                _preDeleteSent = true;
+                task.PreDeletedMask |= 1 << self;
+                if (!task.Captain) task.Send($"{PartyOrder.Prefix} {task.Order.Id} PRE {task.Group}");
+            }
+            if (task.Captain)
+            {
+                int participants = task.Order.Policy.Participants;
+                if ((task.PreDeletedMask & participants) != participants)
+                {
+                    if (_preDeleteWaitAt == 0) _preDeleteWaitAt = Environment.TickCount64;
+                    if (Environment.TickCount64 - _preDeleteWaitAt > 60000)
+                    { Hold("等待队员完成入场前删档超时，已停止。", true); return false; }
+                    Hold($"等待队员完成入场前准备 ({System.Numerics.BitOperations.PopCount((uint)(task.PreDeletedMask & participants))}/{System.Numerics.BitOperations.PopCount((uint)participants)})");
+                    return false;
+                }
+            }
+        }
         if (task.Captain)
         {
             task.Waiting = false;
             if (entry == null)
             {
-                entry = new(dungeon, group, prepared: task.EntrySource(plan.MaxFloor));
+                entry = new(dungeon, group, preferredSlot: _preferredSlot,
+                    prepared: task.EntrySource(plan.MaxFloor),
+                    replacementSlot: !task.Prepared && task.Order.AutoCleanFull
+                        ? (task.Order.DeleteSlot is 0 ? 0 : 1) : null);
                 entry.Prepare(ctx);
             }
             var result = entry.Update();
             State = ctx.StatusLine ?? "等待入场";
             if (result.Outcome == EntryOutcome.Pending) return false;
+            if (result.Outcome == EntryOutcome.SaveSlotsFull && !task.Prepared && task.Order.AutoCleanFull &&
+                entry.ReplacementCandidate is { } candidate)
+            {
+                entry.Dispose();
+                entry = null;
+                _preferredSlot = candidate.Index;
+                _fullCleanup = new GenericDeleteSaveFlow(dungeon, candidate.Index,
+                    slots => SaveSlotReplacementPolicy.IsStillEligible(slots, candidate) ? null : "存档列表已变更，已停止自动清理。");
+                _fullCleanup.Prepare(ctx);
+                Hold("存档已满，正在清理所选槽位");
+                return false;
+            }
             if (result.Outcome == EntryOutcome.SourceConflict && task.Prepared)
             {
                 Hold(result.Reason, true);
@@ -257,6 +326,18 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         {
             if (!PartyCooperation.TryPartySlot(ui.Slots, task.Prepared, group, task.Slot, plan.MaxFloor, out var slot, out var error))
             {
+                if (!task.Prepared && task.Order.AutoCleanFull)
+                {
+                    int cleanSlot = task.Order.DeleteSlot is 0 ? 0 : 1;
+                    if (ui.Slots.Any(x => x.Index == cleanSlot && !x.Empty))
+                    {
+                        DeepDungeonUi.TryCloseAddon("DeepDungeonSaveData");
+                        _fullCleanup = new GenericDeleteSaveFlow(dungeon, cleanSlot);
+                        _fullCleanup.Prepare(ctx);
+                        State = "存档已满，正在清理所选槽位";
+                        return false;
+                    }
+                }
                 task.EndFailure = "SAVE";
                 Hold(error, true);
                 Service.Chat.Print($"[NF3] 组队入场停止。{State}");
@@ -302,9 +383,46 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         }
         if (exit.Update() != ExitOutcome.Completed)
         { State = ctx.StatusLine ?? "等待退本"; return; }
+        if (task.FinalGroup && task.Order.DeleteSave)
+        {
+            if (task.Slot is not { } slot || slot is < 0 or > 1)
+            {
+                task.EndFailure = "SAVE";
+                Hold("无法识别本场使用的存档槽，已停止自动删档。", true);
+                return;
+            }
+            _deletingSave = true;
+            _saveDelete = new GenericDeleteSaveFlow(dungeon, slot);
+            _saveDelete.Prepare(ctx);
+            State = ctx.StatusLine = "本轮已通关，正在自动删除进本使用的存档槽。";
+            return;
+        }
         task.Completed = true;
-        ctx.RecordDiagnostic?.Invoke("party-return-complete", new { group, Floor, task.Captain });
+        ctx.RecordDiagnostic?.Invoke("party-return-complete", new { group, Floor, task.Captain, ctx.Duty.IsInDuty });
         Hold("本组已通关并返回入口，存档保留。", true);
+    }
+
+    private void UpdateSaveDelete(RunContext ctx, IFramework framework)
+    {
+        if (_saveDelete == null) return;
+        if (!_saveDelete.Update(framework)) return;
+        if (ctx.StatusIsError)
+        {
+            _saveDelete = null;
+            _deletingSave = false;
+            task.EndFailure = "SAVE";
+            Hold("自动删档失败，已停止并保留存档。", true);
+            return;
+        }
+        _saveDelete = null;
+        _deletingSave = false;
+        task.Completed = true;
+        task.LocalCycleDeleteDone = true;
+        task.DeletedMask |= 1 << self;
+        if (!task.Captain) task.Send($"{PartyOrder.Prefix} {task.Order.Id} DEL {task.Group}");
+        ctx.RecordDiagnostic?.Invoke("party-save-deleted", new { group, Floor, slot = task.Slot });
+        ctx.StatusLine = "本轮已通关并已自动删除存档。";
+        Hold("本轮已通关并已自动删除存档。", true);
     }
 
     private bool ObserveRoster(out bool casualty)
@@ -359,6 +477,7 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         var ctx = context!;
         moduleHeld = false;
         if (IsComplete) return;
+        if (_deletingSave || _saveDelete != null) { UpdateSaveDelete(ctx, framework); return; }
         if (ctx.DutyFailureObserved && !ctx.StatusIsError && entered) { HandleWipe(ctx); return; }
         if (ctx.DutyFailureObserved || ctx.AttemptAborted || ctx.StatusIsError)
         { Hold("本次副本已结束或中止，请手动处理结算与存档。", true); return; }
@@ -383,7 +502,7 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         {
             if (!seats.SequenceEqual(PartyRoster.Read())) { ctx.Navigator.CancelAll(); Hold("等待小队数据"); return; }
             if (ctx.Duty.IsInDuty && (!facts.FloorClassified || !facts.InDuty)) { Hold("等待入场数据"); return; }
-            if (!Enter(ctx)) return;
+            if (!Enter(ctx, framework)) return;
             if (!facts.FloorClassified || !facts.InDuty) { Hold("等待入场数据"); return; }
             if (!task.Attach && facts.Floor != group) { Hold("入场楼层与申请不一致。", true); return; }
             if (!ContinueExplorationPolicy.TryAttach(facts, out int observed, out var reason) ||
@@ -466,6 +585,7 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         StopRescueMovement();
         entry?.Dispose();
         exit?.Dispose();
+        _saveDelete = _fullCleanup = _preDelete = null;
         context = null;
     }
 }

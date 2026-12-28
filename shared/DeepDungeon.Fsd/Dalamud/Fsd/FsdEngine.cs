@@ -152,6 +152,12 @@ namespace DeepDungeon.Fsd.Dalamud
                 _fsfScenarioIndex = GetEffectiveScenarioIndex();
                 _fsfLoopInfinite = _configuration.NecromancerFsdLoopInfinite;
                 _fsfLoopCount = Math.Max(1, _configuration.NecromancerFsdLoopCount);
+                partyCycles = Math.Clamp(_configuration.Farming.PartyCycles, 1, 999);
+                partyInfinite = _configuration.Farming.PartyInfinite;
+                partyDeleteSave = _configuration.Farming.PartyDeleteSave;
+                partyAutoCleanFull = _configuration.Farming.PartyAutoDeleteSaveWhenFull;
+                partyDeleteSlot = _configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1;
+                partyForceDelete = _configuration.Farming.PartyForceDeleteSlotOnEntry;
             }
             catch
             {

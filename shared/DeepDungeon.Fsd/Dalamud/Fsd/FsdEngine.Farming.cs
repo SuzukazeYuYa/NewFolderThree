@@ -257,7 +257,8 @@ internal partial class FsdEngine
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("新建存档时，若两槽皆有存档，清理所选槽位后继续。");
         ImGui.SameLine();
-        ImGui.BeginDisabled(!autoDeleteSave);
+        bool forceDelete = settings.ForceDeleteSlotOnEntry;
+        ImGui.BeginDisabled(!autoDeleteSave && !forceDelete);
         int deletionSlot = settings.FullSaveDeletionSlot is 0 ? 0 : 1;
         ImGui.SetNextItemWidth(100);
         if (ImGui.Combo("##fullSaveDeletionSlot", ref deletionSlot, FullSaveDeletionSlotLabels, 2))
@@ -266,6 +267,16 @@ internal partial class FsdEngine
             _configuration.Save();
         }
         ImGui.EndDisabled();
+        bool forceDeleteChanged = ImGui.Checkbox("进入副本前强制删除所选存档槽", ref forceDelete);
+        if (forceDeleteChanged)
+        {
+            settings.ForceDeleteSlotOnEntry = forceDelete;
+            _configuration.Save();
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("仅新建存档入场时生效：进入副本前若所选槽位有存档，会先删除该槽位再入场。");
+        if (forceDelete)
+            ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f), "有一定丢档风险");
 
         // 隊長專屬設定：非隊長、以及單人時都看不到這一行。
         if (DeepDungeon.Fsd.Dalamud.Runtime.Entry.PartyEntryRole.SelfIsLeader &&

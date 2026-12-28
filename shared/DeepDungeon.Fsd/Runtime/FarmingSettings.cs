@@ -38,7 +38,16 @@ public sealed partial class FarmingSettings
 
     public bool AutoDeleteSaveWhenFull { get; set; }
     public int FullSaveDeletionSlot { get; set; } = 1;
+    public bool ForceDeleteSlotOnEntry { get; set; }
     public bool RestartSummitAfterFailure { get; set; } = true;
+
+    // 组队协作：达到目标层后删除本场存档并按轮次重新开始。
+    public int PartyCycles { get; set; } = 1;
+    public bool PartyInfinite { get; set; }
+    public bool PartyDeleteSave { get; set; }
+    public bool PartyAutoDeleteSaveWhenFull { get; set; }
+    public int PartyFullSaveDeletionSlot { get; set; } = 1;
+    public bool PartyForceDeleteSlotOnEntry { get; set; }
 
     /// <summary>
     /// 多人組隊時，隊長在啟動後第一次入場前原地等隊友準備的秒數。

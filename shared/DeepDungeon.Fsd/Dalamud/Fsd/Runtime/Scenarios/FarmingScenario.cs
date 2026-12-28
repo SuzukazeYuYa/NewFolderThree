@@ -26,6 +26,8 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     private DungeonExitController? _exit;
     private GenericDeleteSaveFlow? _delete;
     private GenericDeleteSaveFlow? _freeSaveSlot;
+    private GenericDeleteSaveFlow? _forceDelete;
+    private bool _forceDeleteDone;
     private long _freeSaveSlotStartedAt;
     private bool _creatingSave, _entered, _restDone, _complete, _recoverFailure, _aborted;
     private bool _retryMovementReady;
@@ -477,6 +479,22 @@ internal sealed partial class FarmingScenario(FarmingSession session,
                 ctx.StatusIsError = true;
                 return false;
             }
+            if (session.Plan.SaveUse == SaveUse.Create && !session.Plan.ReusesSave && !_forceDeleteDone &&
+                session.OwnedSlot < 0 && session.SourceSlot == null &&
+                ctx.Configuration.Farming.ForceDeleteSlotOnEntry && !ctx.Duty.IsInDuty)
+            {
+                if (_forceDelete == null)
+                {
+                    _forceDelete = new GenericDeleteSaveFlow(_dungeon,
+                        ctx.Configuration.Farming.FullSaveDeletionSlot is 0 ? 0 : 1);
+                    _forceDelete.Prepare(ctx);
+                }
+                if (!_forceDelete.Update(framework)) return false;
+                if (ctx.StatusIsError) return false;
+                _forceDelete = null;
+                _forceDeleteDone = true;
+                ctx.StatusLine = "已强制删除所选存档槽，继续入场。";
+            }
             if (session.Plan.SaveUse == SaveUse.Prepared || session.SourceSlot.HasValue)
             {
                 var source = session.PrepareSource();
@@ -628,6 +646,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     {
         _entranceTravel?.Dispose();
         _entry?.Dispose();
+        _forceDelete = null;
         _verification?.Dispose();
         _failureVerification?.Dispose();
         _secondReader?.Dispose();

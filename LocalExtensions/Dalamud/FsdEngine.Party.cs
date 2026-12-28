@@ -186,6 +186,7 @@ internal partial class FsdEngine
                 ImGui.TextWrapped("队员开启自动响应。队长在 FSD 选好地宫，设置分工、起始层和目标层后开始。自身、防御栏指定强化道具使用者。");
                 ImGui.TextWrapped("分享分工不启动任务。开始时统一应用队长的挖宝和高度设置，任务结束后恢复。");
                 ImGui.TextWrapped("续打填存档起始层。两档同层时，开始前各自指定槽位。暂停在出本后生效，由发起人解除。");
+                ImGui.TextWrapped("开启自动删档后，完成目标层会删除本轮进本使用的存档，队长自动开始下一轮。中途掉线丢失进度时，重新勾选「使用既有存档」并填写当前起始层即可继续。");
             }
             DrawDispatch();
             if (PartyScenario.Current is { } active)

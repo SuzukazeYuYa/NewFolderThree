@@ -33,6 +33,11 @@ internal sealed partial class PartyDispatch(PartyOrder order, int self, int lead
     internal bool Paused => (Barrier.Paused & 1 << Self) != 0;
     internal bool Attach => ReattachedGroup == Group || Group == Order.First && Order.Mode == 2;
     internal bool Regrouping => Waiting && Group != Order.First;
+    internal bool LocalCycleDeleteDone;
+    internal int PreDeletedMask, DeletedMask;
+    internal long CycleCompletedAt, RestartAt;
+    internal bool RestartPrepared;
+    internal bool FinalGroup => Group + 9 >= Order.Last;
     internal void ResetReadiness(long now)
     {
         Barrier.BeginRound(Group, Captain && Regrouping);
@@ -76,6 +81,9 @@ internal partial class FsdEngine
     private PartyDispatch? dispatch;
     private readonly Queue<(string Name, uint World, string Text)> inbox = new();
     private bool subscribed, respond = true, useExisting, partyDig;
+    private bool partyDeleteSave, partyInfinite, partyAutoCleanFull, partyForceDelete;
+    private int partyCycles = 1, partyDeleteSlot = 1;
+    private int partyCompletedCycles;
     private PartyHeightMode partyHeightMode = PartyHeightMode.Automatic;
     private float partyHeightFixed = -7f;
     private int first = 1, last = 10;
@@ -217,6 +225,59 @@ internal partial class FsdEngine
             PartyInputWidth();
             ImGui.SliderFloat("普通层偏移（米）", ref partyHeightFixed, -15, 15, "%.1f");
         }
+        bool partySettingsChanged = false;
+        partySettingsChanged |= ImGui.Checkbox("达到目标后自动删除存档", ref partyDeleteSave);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("每轮完成目标层数的全部十层组后，删除各成员进本时使用的存档槽；若还有下一轮，删档完成后队长自动重新开始。");
+        if (partyDeleteSave)
+        {
+            ImGui.SameLine();
+            partySettingsChanged |= ImGui.Checkbox("无限循环", ref partyInfinite);
+            if (!partyInfinite)
+            {
+                ImGui.SameLine();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted("循环");
+                ImGui.SameLine();
+                ImGui.SetNextItemWidth(70);
+                partySettingsChanged |= ImGui.InputInt("##partyCycles", ref partyCycles);
+                ImGui.SameLine();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted("次");
+            }
+        }
+        bool autoClean = partyAutoCleanFull;
+        partySettingsChanged |= ImGui.Checkbox("存档已满时自动清理", ref partyAutoCleanFull);
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!partyAutoCleanFull && !partyForceDelete);
+        int partySlot = partyDeleteSlot is 0 ? 0 : 1;
+        ImGui.SetNextItemWidth(100);
+        if (ImGui.Combo("##partyFullSaveDeletionSlot", ref partySlot, FullSaveDeletionSlotLabels, 2))
+        {
+            partyDeleteSlot = partySlot;
+            partySettingsChanged = true;
+        }
+        ImGui.EndDisabled();
+        partySettingsChanged |= ImGui.Checkbox("进入副本前强制删除所选存档槽", ref partyForceDelete);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("仅新建存档的首个层组生效：入场前若所选槽位有存档，会先删除该槽位再入场。");
+        if (partyForceDelete)
+            ImGui.TextColored(new System.Numerics.Vector4(1f, 0.35f, 0.35f, 1f), "有一定丢档风险");
+        if (partySettingsChanged)
+        {
+            partyCycles = Math.Clamp(partyCycles, 1, 999);
+            _configuration.Farming.PartyCycles = partyCycles;
+            _configuration.Farming.PartyInfinite = partyInfinite;
+            _configuration.Farming.PartyDeleteSave = partyDeleteSave;
+            _configuration.Farming.PartyAutoDeleteSaveWhenFull = partyAutoCleanFull;
+            _configuration.Farming.PartyFullSaveDeletionSlot = partyDeleteSlot;
+            _configuration.Farming.PartyForceDeleteSlotOnEntry = partyForceDelete;
+            _configuration.Save();
+        }
+        if (partyDeleteSave)
+            ImGui.TextWrapped(partyInfinite
+                ? "已开启自动删档：完成后删档并无限循环，直到手动停止。"
+                : $"已开启自动删档：完成 {Math.Max(1, partyCycles)} 轮后删档并停止；未完成前仍保留当前存档。");
         PartySection($"入场设置 · {PartyDungeonName(dungeon)}");
         if (facts.InDuty)
         {
@@ -245,18 +306,23 @@ internal partial class FsdEngine
         if (facts.InDuty && !ContinueExplorationPolicy.TryAttach(facts, out floor, out partyNote)) return;
         var height = new PartyHeight(partyHeightMode, partyHeightMode == PartyHeightMode.Fixed
             ? (int)MathF.Round(partyHeightFixed * 10) : 0);
-        var order = new PartyOrder(PartyNow, dungeon, floor, last, facts.InDuty ? 2 : useExisting ? 1 : 0, partySettings, height, partyDig);
+        int cycles = partyDeleteSave ? Math.Clamp(partyCycles, 1, 999) : 1;
+        bool infinite = partyDeleteSave && partyInfinite;
+        var order = new PartyOrder(PartyNow, dungeon, floor, last, facts.InDuty ? 2 : useExisting ? 1 : 0,
+            partySettings, height, partyDig, infinite ? 1 : cycles, infinite, partyDeleteSave,
+            partyAutoCleanFull, partyDeleteSlot is 0 ? 0 : 1, partyForceDelete);
         if (!PartyOrder.Read(order.Encode(partyKey), partyKey, partySeats.Length, PartyNow, out _) ||
             (partySettings.Participants & 1 << PartySelf) == 0)
         { partyNote = "请核对参与名单、起始层（1、11…）与目标层。"; return; }
         StartOrder(order);
     }
 
-    private void StartOrder(PartyOrder order)
+    private void StartOrder(PartyOrder order, bool automatic = false)
     {
         int leader = Array.FindIndex(partySeats, x => x.Leader);
         if (leader < 0 || PartySelf < 0 || (order.Policy.Participants & 1 << leader) == 0 ||
             (order.Policy.Participants & 1 << PartySelf) == 0 || IsRunActive || ProgressionPauseLocked) return;
+        if (!automatic) partyCompletedCycles = 0;
         partySettings = order.Policy;
         partyProposal = null;
         invalidSince = 0;
@@ -273,6 +339,10 @@ internal partial class FsdEngine
         task.Completed = false;
         task.Waiting = !resume;
         task.Released = resume;
+        task.LocalCycleDeleteDone = false;
+        task.PreDeletedMask = task.DeletedMask = 0;
+        task.CycleCompletedAt = task.RestartAt = 0;
+        task.RestartPrepared = false;
         task.BeginHandshake();
         StartPartyRound(task);
         if (dispatch == null)
@@ -345,7 +415,7 @@ internal partial class FsdEngine
         {
             9 when fields[2] == "DIG" => "DIG",
             9 => "ORDER",
-            >= 3 when fields[2] is "STOP" or "CHECK" or "GO" or "IN" or "BOSS" or "USE" or "FULL" or "RAISE" or "FAIL" or "RESUME" => fields[2],
+            >= 3 when fields[2] is "STOP" or "CHECK" or "GO" or "IN" or "BOSS" or "USE" or "FULL" or "RAISE" or "FAIL" or "RESUME" or "PRE" or "DEL" => fields[2],
             5 => "STATE",
             _ => "UNKNOWN"
         };
@@ -356,7 +426,7 @@ internal partial class FsdEngine
 
     private void ReceiveParty(string name, uint world, string text)
     {
-        if (text.Length > 180 || world == 0) return;
+        if (text.Length > 220 || world == 0) return;
         var seats = PartyRoster.Read();
         int sender = Array.FindIndex(seats, s => s.Name == name && s.World == world);
         if (sender < 0)
@@ -422,6 +492,20 @@ internal partial class FsdEngine
             return;
         }
         if (fields.Length >= 4 && fields[1] == task.Order.Id.ToString() &&
+            int.TryParse(fields[3], out int signalGroup) && signalGroup == task.Group)
+        {
+            if (fields[2] == "PRE")
+            {
+                task.PreDeletedMask |= 1 << sender;
+                return;
+            }
+            if (fields[2] == "DEL")
+            {
+                task.DeletedMask |= 1 << sender;
+                return;
+            }
+        }
+        if (fields.Length >= 4 && fields[1] == task.Order.Id.ToString() &&
             fields[2] is "IN" or "BOSS" or "FULL" or "USE" or "RAISE" or "DIG")
         {
             PartyScenario.Current?.ReceiveSignal(sender, fields);
@@ -438,6 +522,78 @@ internal partial class FsdEngine
             task.Send(task.Go);
             task.ReleaseAfter = Environment.TickCount64 + 2500;
         }
+    }
+
+    private bool HandleCycleCompleted(PartyDispatch t, long now)
+    {
+        if (!t.Captain) return false;
+        int participants = t.Order.Policy.Participants;
+        int mask = t.DeletedMask | (t.LocalCycleDeleteDone ? 1 << t.Self : 0);
+        for (int i = 0; i < 4; i++)
+            if ((participants & 1 << i) != 0 && t.Failures[i] != null)
+            {
+                partyNote = $"{partySeats[i].Name} · {t.Failures[i]}，自动循环已停止。";
+                t.Cancelled = true;
+                return false;
+            }
+        if ((mask & participants) != participants)
+        {
+            if (t.CycleCompletedAt == 0) t.CycleCompletedAt = now;
+            if (now - t.CycleCompletedAt >= 30000)
+            {
+                partyNote = "等待队员完成删档超时，任务已停止。";
+                t.Cancelled = true;
+                return false;
+            }
+            partyNote = $"已完成本轮，等待队员完成自动删档 ({System.Numerics.BitOperations.PopCount((uint)(mask & participants))}/{System.Numerics.BitOperations.PopCount((uint)participants)})";
+            return true;
+        }
+        if (!t.RestartPrepared)
+        {
+            t.RestartPrepared = true;
+            partyCompletedCycles++;
+            t.RestartAt = now + 1500;
+            return true;
+        }
+        if (now < t.RestartAt) return true;
+        bool more = t.Order.Infinite || partyCompletedCycles < t.Order.Cycles;
+        if (!more)
+        {
+            partyNote = "已完成全部循环并删除存档。";
+            return false;
+        }
+        var seats = PartyRoster.Read();
+        if (!seats.SequenceEqual(partySeats) || !partySeats.Any(s => s.Leader && s.Id == Service.PlayerState.ContentId))
+        {
+            partyNote = "小队或队长已变更，取消自动开始下一轮。";
+            return false;
+        }
+        var facts = CurrentDutyResumeScenario.ReadFacts(_dutyState, IsRunActive);
+        if (facts.Transitioning || !facts.ObservationValid || facts.InDuty || !facts.PlayerAlive ||
+            DutyState.IsClientTransitioning || IsRunActive || ProgressionPauseLocked ||
+            Service.Condition[ConditionFlag.BoundByDuty] || Service.Condition[ConditionFlag.BoundByDuty56] ||
+            Service.Condition[ConditionFlag.BoundByDuty95])
+        {
+            if (now - t.RestartAt > 60000)
+            {
+                partyNote = "已删除存档，但长时间无法开始下一轮，任务已停止。";
+                t.Cancelled = true;
+                return false;
+            }
+            partyNote = "已删除存档，等待返回入口后开始下一轮。";
+            return true;
+        }
+        long id = Math.Max(PartyNow, lastOrder + 1);
+        var next = t.Order with { Id = id, Mode = 0 };
+        dispatch = null;
+        StartOrder(next, automatic: true);
+        if (dispatch != null)
+        {
+            partyNote = $"循环：第 {partyCompletedCycles + 1} 轮已开始。";
+            return true;
+        }
+        partyNote = "自动开始下一轮失败。";
+        return false;
     }
 
     private void TickPartyDispatch()
@@ -498,6 +654,10 @@ internal partial class FsdEngine
                 BeginRound(t);
                 return;
             }
+                    if (!t.Cancelled && t.Completed && t.Order.DeleteSave && t.FinalGroup)
+                    {
+                        if (HandleCycleCompleted(t, now)) return;
+                    }
             if ((!t.Completed || t.Cancelled) && !t.Wiped && t.Captain) t.Send($"{PartyOrder.Prefix} {t.Order.Id} STOP");
             if (!t.Captain && !t.Completed && !t.Wiped && !t.Cancelled)
                 ReportPartyFailure(t, t.EndFailure ?? "INTERRUPTED", t.EndFailure == null);
