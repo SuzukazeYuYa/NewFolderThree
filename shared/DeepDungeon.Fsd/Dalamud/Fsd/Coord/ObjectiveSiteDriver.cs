@@ -168,9 +168,19 @@ internal sealed class ObjectiveSiteDriver : IDisposable
         _routeDirty = true;
     }
 
-    /// <summary>Force the next decision tick to rebuild the route —
+    /// <summary>Force the next decision tick to rebuild the route — 
     /// RequestPlanRefresh's only effect in the normal path.</summary>
     internal void MarkRouteDirty() => _routeDirty = true;
+
+    /// <summary>Drop stalled attempts and failed-work memory so the next tick
+    /// replans and navigates again instead of stopping the run.</summary>
+    internal void ResetStalledWork()
+    {
+        _attempts.Clear();
+        _failedWorkKeys.Clear();
+        ClearCommit();
+        _routeDirty = true;
+    }
 
     internal Func<Vector3, bool>? OptionalStopAllowed { get; set; }
 

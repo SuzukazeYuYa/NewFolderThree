@@ -30,8 +30,101 @@ internal sealed partial class FloorExplorationController
     // Only the observation history survives. Switching wait reasons cannot
     // spend time accumulated under another precondition.
     private (WaitFor Reason, float Seconds, float BestHealth) _wait;
+    private long _waitSinceMs;
+    private string? _blockedReason;
+    private long _blockedSinceMs;
+    private long _lastStallNoticeMs;
+    private string _lastStallCategory = "";
+    private long _stuckProgressAtMs;
+    private Vector3 _stuckAnchor;
+    private string _stuckKey = "";
 
     private enum DecisionKind { Execute, Waiting, Blocked, Completed }
+
+    private (string Category, string Detail) ClassifyStall(string? wait, ObjectiveSiteKind? kind, string status)
+    {
+        string w = wait ?? "";
+        string lower = w.ToLowerInvariant();
+        if (lower.Contains("navigation") || _navigation?.Receipt.Status is NavigationStatus.Failed
+            or NavigationStatus.NoPath or NavigationStatus.Unreachable or NavigationStatus.Unavailable)
+            return ("导航", $"目标 {(kind?.ToString() ?? "无")}，移动未到达：{status}");
+        if (lower.Contains("chest") || lower.Contains("inventory") || lower == "blocked" && status.Contains("宝箱") ||
+            kind is ObjectiveSiteKind.ConfirmedChest or ObjectiveSiteKind.BandedHoard)
+            return ("开箱", $"宝箱处理未完成：{status}");
+        if (lower is "attack-position" or "attack-or-target-change" or "ground-pull" or "sustaining-damage"
+            or "aggro-or-combat-end" || status.Contains("输出") || status.Contains("攻击") || status.Contains("仇恨"))
+            return ("打怪", $"战斗/攻击目标处理未完成：{status}");
+        if (kind is ObjectiveSiteKind.Passage or ObjectiveSiteKind.PassageSearch ||
+            lower.Contains("passage") || status.Contains("出口") || status.Contains("传送"))
+            return ("换层/出口", $"前往出口未完成：{status}");
+        if (lower.Contains("hoard") || lower.Contains("intuition") || lower.Contains("scan") ||
+            lower.Contains("probe") || kind is ObjectiveSiteKind.Hoard or ObjectiveSiteKind.HoardIndicator or ObjectiveSiteKind.Candidate)
+            return ("探索/寻宝", $"探索目标未完成：{status}");
+        return ("导航/移动", status);
+    }
+
+    private void ReportStallAndRecover(Vector3 player, string? wait, ObjectiveSiteKind? kind, string status,
+        float seconds, bool recover = true)
+    {
+        long now = Environment.TickCount64;
+        var (category, detail) = ClassifyStall(wait, kind, status);
+        if (recover && (now - _lastStallNoticeMs >= 12000 || category != _lastStallCategory))
+        {
+            _lastStallNoticeMs = now;
+            _lastStallCategory = category;
+            Service.Chat.Print($"[NF3] 第 {Floor} 层卡住了（{category}）：{detail}（约 {seconds:0} 秒无进展）。正在重新规划路线并重新导航，继续重试。");
+        }
+        RecordReplayEvent?.Invoke("floor-work-stalled", new
+        {
+            floor = Floor, category, detail, wait, status, seconds,
+            floorGeneration = Generation, recover
+        });
+        if (!recover) return;
+
+        _navigation?.Cancel();
+        _groundPull.Interrupt();
+        _coordRecoveryController?.Suspend();
+        _quota.BreakContact();
+        _probe.Reset();
+        _passage.Reset();
+        _siteDriver?.ResetStalledWork();
+        Objectives.ClearObjectiveDecision();
+        _executing = default;
+        _idleAnchor = null;
+        _wait = default;
+        _waitSinceMs = 0;
+        _blockedReason = null;
+        _blockedSinceMs = 0;
+        _lastWorkMs = 0;
+        _stuckKey = "";
+        _stuckAnchor = player;
+        _stuckProgressAtMs = now;
+    }
+
+    private void ObserveStuck(Vector3 player, ObjectiveSite? head, in WorkResult result, NavigationSurface nav)
+    {
+        long now = Environment.TickCount64;
+        if (_stuckProgressAtMs == 0) _stuckProgressAtMs = now;
+        if (nav.NeedsSafetyPlan)
+        {
+            _stuckProgressAtMs = now;
+            _stuckAnchor = player;
+            _stuckKey = "";
+            return;
+        }
+        bool productive = result.WaitingFor == "sustaining-damage";
+        string key = $"{head?.Kind}:{head?.Key}|{result.WaitingFor}|{nav.Receipt.Status}";
+        bool moved = Vector3.DistanceSquared(player, _stuckAnchor) > 1f;
+        if (moved || key != _stuckKey || result.Outcome != null || productive)
+        {
+            _stuckAnchor = player;
+            _stuckProgressAtMs = now;
+            _stuckKey = key;
+            return;
+        }
+        if (now - _stuckProgressAtMs < 20000) return;
+        ReportStallAndRecover(player, result.WaitingFor, head?.Kind, _status, (now - _stuckProgressAtMs) / 1000f);
+    }
 
     // Derived each frame. Harvest completion can supersede an otherwise
     // necessary passage, but a deferred or failed required chest cannot.
@@ -52,40 +145,32 @@ internal sealed partial class FloorExplorationController
         if (decision == DecisionKind.Execute)
         {
             _wait = default;
+            _waitSinceMs = 0;
+            _blockedReason = null;
+            _blockedSinceMs = 0;
             return false;
         }
-        string reason;
+        long nowMs = Environment.TickCount64;
         if (decision == DecisionKind.Blocked)
         {
-            _wait = default;
-            reason = driver.Work!.Value.RequiredFailure!;
+            string reasonText = driver.Work!.Value.RequiredFailure!;
+            if (_blockedReason != reasonText) { _blockedReason = reasonText; _blockedSinceMs = nowMs; }
+            if (nowMs - _blockedSinceMs < 10000) return false;
+            ReportStallAndRecover(player.Position, "blocked", null, reasonText, (nowMs - _blockedSinceMs) / 1000f);
+            return false;
         }
-        else
+        var wait = driver.Work?.Waiting ?? WaitFor.Map;
+        float health = wait == WaitFor.SilverHealth ? player.CurrentHp / (float)Math.Max(1u, player.MaxHp) : 0;
+        if (_wait.Reason != wait || health > _wait.BestHealth || _waitSinceMs == 0)
         {
-            var wait = driver.Work?.Waiting ?? WaitFor.Map;
-            float health = wait == WaitFor.SilverHealth ? player.CurrentHp / (float)Math.Max(1u, player.MaxHp) : 0;
-            if (_wait.Reason != wait || health > _wait.BestHealth) _wait = (wait, 0, health);
-            if (wait != WaitFor.None && _wait.Seconds < 30) return false;
-            reason = wait == WaitFor.None ? $"没有可执行的工作或可等待的条件。{driver.Status}"
-                : $"{driver.Status} 此条件已 30 秒没有进展。";
+            _wait = (wait, 0, health);
+            _waitSinceMs = nowMs;
         }
-
-        RecordReplayEvent?.Invoke("floor-work-stopped", new { floor = Floor, reason, wait = _wait.Reason.ToString(), seconds = _wait.Seconds });
-        CancelActiveMovement();
-        Objectives.ClearObjectiveDecision();
-        if (_ctx.FarmingPlan?.ReusesSave == true)
-        {
-            _ctx.AttemptAborted = true;
-            _ctx.AttemptAbortReason = reason;
-            _status = _ctx.StatusLine = $"{reason} 本次采集未完成，保留准备存档。";
-            // FarmingScenario owns hold-on-failure vs. leave-and-verify.
-        }
-        else
-        {
-            _ctx.StatusLine = reason;
-            _ctx.StatusIsError = true;
-        }
-        return true;
+        float elapsed = (nowMs - _waitSinceMs) / 1000f;
+        _wait = (wait, elapsed, Math.Max(_wait.BestHealth, health));
+        if (elapsed < 15f) return false;
+        ReportStallAndRecover(player.Position, wait.ToString(), null, driver.Status, elapsed);
+        return false;
     }
 
     private readonly ProbeContact _probe = new();
@@ -224,6 +309,7 @@ internal sealed partial class FloorExplorationController
             }
         }
 
+        ObserveStuck(player, head, result, nav);
         if (nav.Escape is { } field && float.IsNegativeInfinity(field.Slack(player, now)))
             _status = "目前没有通往圈外的退路，等待范围变化或实际读条";
         else if (nav.UnsafeStep is { } step)

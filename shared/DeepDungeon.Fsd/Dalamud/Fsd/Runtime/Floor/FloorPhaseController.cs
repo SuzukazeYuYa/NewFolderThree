@@ -497,12 +497,12 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Floor
 
             runtime.WaitForFloorEvidence();
             _missingEvidenceSince ??= Environment.TickCount64;
-            if (Environment.TickCount64 - _missingEvidenceSince >= 30000)
+            long evidenceMissing = Environment.TickCount64 - _missingEvidenceSince.Value;
+            if (evidenceMissing >= 15000)
             {
-                CancelActiveMovement();
-                _ctx!.StatusIsError = true;
-                _ctx.StatusLine = _status = "无法取得楼层对象观测，已停止并保留副本。";
-                return false;
+                _missingEvidenceSince = Environment.TickCount64;
+                Service.Chat.Print($"[NF3] 第 {dd->Floor} 层卡住了（识别场景）：无法取得楼层对象观测，正在刷新重试，继续等待。");
+                RecordReplayEvent?.Invoke("floor-object-evidence-stalled", new { floor = dd->Floor });
             }
             runtime.Objectives.ClearObjectiveDecision();
 			_status = "Waiting for floor object evidence...";
