@@ -27,7 +27,8 @@ internal sealed partial class FarmingScenario(FarmingSession session,
     private GenericDeleteSaveFlow? _delete;
     private GenericDeleteSaveFlow? _freeSaveSlot;
     private GenericDeleteSaveFlow? _forceDelete;
-    private bool _forceDeleteDone;
+    private GenericDeleteSaveFlow? _postExitDelete;
+    private bool _forceDeleteDone, _postExitDeleteDone;
     private long _freeSaveSlotStartedAt;
     private bool _creatingSave, _entered, _restDone, _complete, _recoverFailure, _aborted;
     private bool _retryMovementReady;
@@ -260,6 +261,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             _entryFloor, ctx.DutyCompletionObserved, ctx.DutyFailureObserved, ctx.HarvestComplete, _aborted);
         if (FarmingSessionPolicy.ReachedStopBoundary(session.Plan, result))
         {
+            if (!TryPostExitForceDelete(ctx, framework, finalExit: true)) return;
             _aborted = true; // Stop the host before it can construct the next entry attempt.
             _complete = true;
             ctx.StatusLine = $"已通过 {session.Plan.StopAfterFloor} 层；停止并保留存档，等待验收。";
@@ -315,6 +317,9 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             session.ConfirmOwnedSaveDeleted();
             _localDeleteDone = true;
         }
+        bool finalExit = decision.CountCycle || decision.StopAfterAttempt || decision.Error.Length > 0 ||
+            result.DutyFailed || result.Aborted;
+        if (!TryPostExitForceDelete(ctx, framework, finalExit)) return;
         if (!TryPostExitGripExchange(ctx, result, framework)) return;
         CountsAsCycle = decision.CountCycle;
         _stopAfterAttempt = decision.StopAfterAttempt;
@@ -481,6 +486,7 @@ internal sealed partial class FarmingScenario(FarmingSession session,
             }
             if (session.Plan.SaveUse == SaveUse.Create && !session.Plan.ReusesSave && !_forceDeleteDone &&
                 session.OwnedSlot < 0 && session.SourceSlot == null &&
+                ctx.Configuration.Farming.AutoDeleteSaveWhenFull &&
                 ctx.Configuration.Farming.ForceDeleteSlotOnEntry && !ctx.Duty.IsInDuty)
             {
                 if (_forceDelete == null)
@@ -642,11 +648,35 @@ internal sealed partial class FarmingScenario(FarmingSession session,
         ctx.StatusIsError = false;
         return true;
     }
+    private bool TryPostExitForceDelete(RunContext ctx, IFramework framework, bool finalExit)
+    {
+        if (!finalExit || _postExitDeleteDone) return true;
+        var farming = ctx.Configuration.Farming;
+        if (!farming.AutoDeleteSaveWhenFull || !farming.ForceDeleteSlotOnEntry) return true;
+        int slot = farming.FullSaveDeletionSlot is 0 ? 0 : 1;
+        if (_localDeleteDone && session.OwnedSlot == slot)
+        {
+            _postExitDeleteDone = true;
+            return true;
+        }
+        if (_postExitDelete == null)
+        {
+            _postExitDelete = new GenericDeleteSaveFlow(_dungeon, slot);
+            _postExitDelete.Prepare(ctx);
+        }
+        if (!_postExitDelete.Update(framework)) return false;
+        if (ctx.StatusIsError) { _complete = true; return false; }
+        _postExitDelete = null;
+        _postExitDeleteDone = true;
+        return true;
+    }
+
     public void Dispose()
     {
         _entranceTravel?.Dispose();
         _entry?.Dispose();
         _forceDelete = null;
+        _postExitDelete = null;
         _verification?.Dispose();
         _failureVerification?.Dispose();
         _secondReader?.Dispose();

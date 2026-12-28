@@ -258,7 +258,7 @@ internal partial class FsdEngine
             ImGui.SetTooltip("新建存档时，若两槽皆有存档，清理所选槽位后继续。");
         ImGui.SameLine();
         bool forceDelete = settings.ForceDeleteSlotOnEntry;
-        ImGui.BeginDisabled(!autoDeleteSave && !forceDelete);
+        ImGui.BeginDisabled(!autoDeleteSave);
         int deletionSlot = settings.FullSaveDeletionSlot is 0 ? 0 : 1;
         ImGui.SetNextItemWidth(100);
         if (ImGui.Combo("##fullSaveDeletionSlot", ref deletionSlot, FullSaveDeletionSlotLabels, 2))
@@ -267,15 +267,17 @@ internal partial class FsdEngine
             _configuration.Save();
         }
         ImGui.EndDisabled();
-        bool forceDeleteChanged = ImGui.Checkbox("进入副本前强制删除所选存档槽", ref forceDelete);
+        ImGui.BeginDisabled(!autoDeleteSave);
+        bool forceDeleteChanged = ImGui.Checkbox("进入副本前或退出副本后强制删除所选存档槽", ref forceDelete);
+        ImGui.EndDisabled();
         if (forceDeleteChanged)
         {
             settings.ForceDeleteSlotOnEntry = forceDelete;
             _configuration.Save();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("仅新建存档入场时生效：进入副本前若所选槽位有存档，会先删除该槽位再入场。");
-        if (forceDelete)
+            ImGui.SetTooltip("需先开启「存档已满时自动清理」：\n新建存档入场前、以及退出副本后，若所选槽位有存档，会强制删除该槽位。");
+        if (forceDelete && autoDeleteSave)
             ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f), "有一定丢档风险");
 
         // 隊長專屬設定：非隊長、以及單人時都看不到這一行。

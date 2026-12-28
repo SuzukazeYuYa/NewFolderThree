@@ -162,6 +162,8 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
     private GenericDeleteSaveFlow? _preDelete;
     private AetherpoolGripExchangeFlow? _cycleGrip;
     private bool _deletingSave, _preDeleteSent, _cycleGripChecked;
+    private int? _pendingForceExitSlot;
+    private bool _forceExitOnlyStop;
     private int _preferredSlot = 0;
     private long _preDeleteWaitAt;
     private bool entered;
@@ -228,7 +230,8 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         {
             if (!_preDeleteSent)
             {
-                if (ctx.Configuration.Farming.PartyForceDeleteSlotOnEntry)
+                if (ctx.Configuration.Farming.PartyAutoDeleteSaveWhenFull &&
+                    ctx.Configuration.Farming.PartyForceDeleteSlotOnEntry)
                 {
                     int forceSlot = ctx.Configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1;
                     if (_preDelete == null)
@@ -386,23 +389,42 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         }
         if (exit.Update() != ExitOutcome.Completed)
         { State = ctx.StatusLine ?? "等待退本"; return; }
-        if (task.FinalGroup && task.Order.DeleteSave)
+        bool cycleDelete = task.FinalGroup && task.Order.DeleteSave;
+        bool forceExitDelete = task.FinalGroup && ctx.Configuration.Farming.PartyAutoDeleteSaveWhenFull &&
+            ctx.Configuration.Farming.PartyForceDeleteSlotOnEntry;
+        if (cycleDelete || forceExitDelete)
         {
-            int slot;
-            if (task.Slot is >= 0 and <= 1) slot = task.Slot.Value;
+            int slot = -1;
+            if (cycleDelete)
+            {
+                if (task.Slot is >= 0 and <= 1) slot = task.Slot.Value;
+                else
+                {
+                    // Attach mode (started inside the duty) or a lost entry
+                    // record has no bound slot; use the configured local delete
+                    // slot instead of stopping the loop.
+                    slot = ctx.Configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1;
+                    task.Slot = slot;
+                    Service.Log.Info($"[FSD] Party finish slot unknown; fallback to configured delete slot {slot + 1}.");
+                }
+            }
+            int forceSlot = forceExitDelete
+                ? (ctx.Configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1) : -1;
+            _deletingSave = true;
+            if (cycleDelete)
+            {
+                _saveDelete = new GenericDeleteSaveFlow(dungeon, slot);
+                if (forceExitDelete && forceSlot != slot) _pendingForceExitSlot = forceSlot;
+            }
             else
             {
-                // Attach mode (started inside the duty) or a lost entry
-                // record has no bound slot; use the configured local delete
-                // slot instead of stopping the loop.
-                slot = ctx.Configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1;
-                task.Slot = slot;
-                Service.Log.Info($"[FSD] Party finish slot unknown; fallback to configured delete slot {slot + 1}.");
+                _saveDelete = new GenericDeleteSaveFlow(dungeon, forceSlot);
+                _forceExitOnlyStop = true;
             }
-            _deletingSave = true;
-            _saveDelete = new GenericDeleteSaveFlow(dungeon, slot);
             _saveDelete.Prepare(ctx);
-            State = ctx.StatusLine = $"本轮已通关，正在自动删除存档 {slot + 1} 槽。";
+            State = ctx.StatusLine = cycleDelete
+                ? $"本轮已通关，正在自动删除存档 {slot + 1} 槽。"
+                : $"已退出副本，正在强制删除所选存档 {forceSlot + 1} 槽。";
             return;
         }
         task.Completed = true;
@@ -426,6 +448,31 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
             _saveDelete = null;
             _deletingSave = false;
             ctx.RecordDiagnostic?.Invoke("party-save-deleted", new { group, Floor, slot = task.Slot });
+        }
+        if (_pendingForceExitSlot is { } forceSlot)
+        {
+            _pendingForceExitSlot = null;
+            if (!DungeonCatalog.TryGetByDungeonId(plan.DungeonId, out var forceDungeon))
+            {
+                task.EndFailure = "SAVE";
+                Hold("无法识别入口，已停止强制删档。", true);
+                return;
+            }
+            _saveDelete = new GenericDeleteSaveFlow(forceDungeon, forceSlot);
+            _saveDelete.Prepare(ctx);
+            State = ctx.StatusLine = $"已退出副本，正在强制删除所选存档 {forceSlot + 1} 槽。";
+            return;
+        }
+        if (_forceExitOnlyStop)
+        {
+            _forceExitOnlyStop = false;
+            task.Completed = true;
+            task.LocalCycleDeleteDone = true;
+            task.DeletedMask |= 1 << self;
+            ctx.RecordDiagnostic?.Invoke("party-force-exit-delete-complete", new { group, Floor });
+            ctx.StatusLine = "已退出副本并强制删除所选存档。";
+            Hold("已退出副本并强制删除所选存档。", true);
+            return;
         }
         if (_cycleGrip == null && !_cycleGripChecked)
         {

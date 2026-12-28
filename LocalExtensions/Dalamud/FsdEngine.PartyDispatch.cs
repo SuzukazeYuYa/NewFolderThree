@@ -146,7 +146,7 @@ internal partial class FsdEngine
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("本机设置：各成员按自己的配置清理。新建存档时若两槽皆有存档，清理所选槽位后继续。");
             ImGui.SameLine();
-            ImGui.BeginDisabled(!partyAutoCleanFull && !partyForceDelete);
+            ImGui.BeginDisabled(!partyAutoCleanFull);
             int localSlot = partyDeleteSlot is 0 ? 0 : 1;
             ImGui.SetNextItemWidth(100);
             if (ImGui.Combo("##partyFullSaveDeletionSlot", ref localSlot, FullSaveDeletionSlotLabels, 2))
@@ -157,10 +157,12 @@ internal partial class FsdEngine
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("自动删档时若无法确定本场进本使用的槽位（副本内接续/记录丢失），也按此槽位删除。");
             ImGui.EndDisabled();
-            localSaveChanged |= ImGui.Checkbox("进入副本前强制删除所选存档槽##partyLocal", ref partyForceDelete);
+            ImGui.BeginDisabled(!partyAutoCleanFull);
+            localSaveChanged |= ImGui.Checkbox("进入副本前或退出副本后强制删除所选存档槽##partyLocal", ref partyForceDelete);
+            ImGui.EndDisabled();
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("本机设置：仅新建存档的首个层组生效，入场前若所选槽位有存档，会先删除该槽位再入场。");
-            if (partyForceDelete)
+                ImGui.SetTooltip("本机设置，需先开启「存档已满时自动清理」：\n新建存档入场前、以及退出副本后，若所选槽位有存档，会强制删除。");
+            if (partyForceDelete && partyAutoCleanFull)
                 ImGui.TextColored(new System.Numerics.Vector4(1f, 0.35f, 0.35f, 1f), "有一定丢档风险");
             if (localSaveChanged)
             {
