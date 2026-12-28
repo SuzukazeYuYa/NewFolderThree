@@ -114,12 +114,11 @@ internal sealed partial class PartyScenario
             FloorExplorationController.StrengthStatusId : FloorExplorationController.SteelStatusId;
         Span<float> time = stackalloc float[4];
         time.Fill(float.MaxValue);
-        var members = Service.PartyList;
-        for (int i = 0; i < members.Length; i++)
+        var members = PartyRoster.Members();
+        foreach (var member in members)
         {
-            var member = members[i];
-            if (member?.GameObject is not IBattleChara pc) continue;
-            int seat = Array.FindIndex(seats, s => s.Id == (ulong)member.ContentId);
+            if (member.Actor is not IBattleChara pc) continue;
+            int seat = Array.FindIndex(seats, s => s.Id == member.Id);
             if (seat < 0) continue;
             time[seat] = 0;
             foreach (var status in pc.StatusList)

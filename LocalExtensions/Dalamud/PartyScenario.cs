@@ -1,29 +1,102 @@
 using System.Numerics;
 using DeepDungeon.Fsd.Dalamud.Runtime.Entry;
 using global::Dalamud.Game.ClientState.Conditions;
+using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using DeepDungeon.Fsd.Core;
 using DeepDungeon.Fsd.Dalamud.GameState;
 using DeepDungeon.Fsd.Dalamud.Runtime.Scenarios;
 using DeepDungeon.Fsd.Runtime;
+using FFXIVClientStructs.FFXIV.Client.UI.Info;
 
 namespace DeepDungeon.Fsd.Dalamud.Runtime;
 
 internal sealed record PartySeat(ulong Id, string Name, uint World, bool Leader);
+internal readonly record struct PartyMemberView(ulong Id, string Name, uint World, bool Leader,
+    IBattleChara? Actor, uint CurrentHp, uint MaxHp, Vector3 Position, ulong EntityId);
 
 internal static class PartyRoster
 {
-    internal static PartySeat[] Read()
+    internal static bool IsAlliance { get; private set; }
+
+    // Dalamud IPartyList is empty for cross-realm parties. Read the local
+    // InfoProxyCrossRealm group then match live players for HP/target data.
+    internal static PartyMemberView[] Members()
     {
+        if (TryReadCrossRealm(out var members)) return members;
         var list = Service.PartyList;
-        if (list.IsAlliance || list.Length is < 2 or > 4) return [];
-        var seats = new List<PartySeat>();
+        IsAlliance = list.IsAlliance;
+        var result = new List<PartyMemberView>(list.Length);
         for (int i = 0; i < list.Length; i++)
         {
             var member = list[i];
-            if (member == null || member.ContentId == 0) return [];
-            seats.Add(new((ulong)member.ContentId, member.Name.TextValue, member.World.RowId, i == list.PartyLeaderIndex));
+            if (member == null) continue;
+            result.Add(new((ulong)member.ContentId, member.Name.TextValue, member.World.RowId,
+                i == list.PartyLeaderIndex, member.GameObject as IBattleChara,
+                member.CurrentHP, member.MaxHP, member.Position, member.EntityId));
+        }
+        return result.ToArray();
+    }
+
+    private static unsafe bool TryReadCrossRealm(out PartyMemberView[] members)
+    {
+        members = [];
+        try
+        {
+            var cross = InfoProxyCrossRealm.Instance();
+            if (cross == null || !(cross->IsInCrossRealmParty || cross->IsCrossRealm)) return false;
+            IsAlliance = cross->IsInAllianceRaid;
+            int groupIndex = cross->LocalPlayerGroupIndex;
+            var groups = cross->CrossRealmGroups;
+            if (groupIndex < 0 || groupIndex >= groups.Length) return false;
+            ref var group = ref groups[groupIndex];
+            int count = Math.Min((int)group.GroupMemberCount, 8);
+            if (count == 0) return false;
+            var result = new List<PartyMemberView>(count);
+            for (int i = 0; i < count; i++)
+            {
+                ref var member = ref group.GroupMembers[i];
+                if (member.ContentId == 0) continue;
+                string name = member.NameString;
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    var raw = member.Name;
+                    name = System.Text.Encoding.UTF8.GetString(raw).TrimEnd('\0');
+                }
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                uint world = (uint)(ushort)member.HomeWorld;
+                var actor = FindActor(name);
+                result.Add(new(member.ContentId, name, world, member.IsPartyLeader, actor,
+                    actor?.CurrentHp ?? 0, actor?.MaxHp ?? 0, actor?.Position ?? Vector3.Zero,
+                    actor?.GameObjectId ?? member.EntityId));
+            }
+            if (result.Count == 0) return false;
+            members = result.ToArray();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static IBattleChara? FindActor(string name)
+    {
+        foreach (var obj in Service.GameObjects)
+            if (obj is IPlayerCharacter pc && pc.Name.TextValue == name) return pc;
+        return null;
+    }
+
+    internal static PartySeat[] Read()
+    {
+        var members = Members();
+        if (IsAlliance || members.Length is < 2 or > 4) return [];
+        var seats = new List<PartySeat>(members.Length);
+        foreach (var member in members)
+        {
+            if (member.Id == 0 || string.IsNullOrEmpty(member.Name)) return [];
+            seats.Add(new(member.Id, member.Name, member.World, member.Leader));
         }
         return seats.OrderBy(x => x.Id).ToArray();
     }
@@ -236,31 +309,29 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
 
     private bool ObserveRoster(out bool casualty)
     {
-        var party = Service.PartyList;
+        var party = PartyRoster.Members();
         casualty = false;
         int seen = 0, alive = 0;
         FocusTarget = 0;
         CallerPosition = null;
-        if (party.IsAlliance || party.Length != seats.Length) return false;
-        for (int i = 0; i < party.Length; i++)
+        if (PartyRoster.IsAlliance || party.Length != seats.Length) return false;
+        foreach (var member in party)
         {
-            var member = party[i];
-            if (member == null || member.MaxHP == 0) return false;
-            int slot = Array.FindIndex(seats, seat => seat.Id == (ulong)member.ContentId);
-            if (slot < 0 || (seen & (1 << slot)) != 0 || (i == party.PartyLeaderIndex) != seats[slot].Leader) return false;
+            if (member.MaxHp == 0 || member.Actor == null) return false;
+            int slot = Array.FindIndex(seats, seat => seat.Id == member.Id);
+            if (slot < 0 || (seen & (1 << slot)) != 0 || member.Leader != seats[slot].Leader) return false;
             seen |= 1 << slot;
-            if (member.CurrentHP > 0) alive |= 1 << slot;
+            if (member.CurrentHp > 0) alive |= 1 << slot;
         }
         liveMask = alive;
         casualty = seen != alive;
-        for (int i = 0; i < party.Length; i++)
+        foreach (var member in party)
         {
-            var member = party[i];
-            if (member == null || ActiveCaller < 0 || (ulong)member.ContentId != seats[ActiveCaller].Id) continue;
-            var pos = member.Position;
+            if (ActiveCaller < 0 || member.Id != seats[ActiveCaller].Id) continue;
+            var pos = member.Actor?.Position ?? member.Position;
             if (pos != Vector3.Zero && float.IsFinite(pos.X) && float.IsFinite(pos.Y) && float.IsFinite(pos.Z))
                 CallerPosition = pos;
-            if (member.GameObject is IBattleChara caller &&
+            if (member.Actor is IBattleChara caller &&
                 Service.GameObjects.SearchById(caller.TargetObjectId) is IBattleNpc { IsTargetable: true,
                     IsDead: false, CurrentHp: > 0 } target &&
                 (global::Dalamud.Game.ClientState.Objects.Enums.BattleNpcSubKind)target.SubKind ==

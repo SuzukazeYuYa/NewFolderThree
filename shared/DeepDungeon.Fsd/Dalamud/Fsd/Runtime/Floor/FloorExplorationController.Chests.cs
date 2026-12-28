@@ -27,7 +27,8 @@ internal sealed partial class FloorExplorationController
             if (!ledger.Entries.TryGetValue((uint)site.ActorId, out entry))
                 return new(SiteWorkOutcome.Cancelled);
             if (entry.Resolved) return WorkResult.Completed;
-            if (entry.CapacityBlocked || entry.Kind == FloorChestKind.Silver && !FsdChestInteraction.SilverSafe)
+            if (entry.OvercapAbandoned || entry.CapacityBlocked ||
+                entry.Kind == FloorChestKind.Silver && !FsdChestInteraction.SilverSafe)
                 return new(SiteWorkOutcome.PolicySkipped);
         }
 
@@ -78,12 +79,23 @@ internal sealed partial class FloorExplorationController
                 entry.InventoryWait += dt;
                 if (DungeonId == 3 && entry.Kind == FloorChestKind.Silver && entry.InventoryWait >= 8f)
                     return WorkResult.Failed(FailureKind.InventoryUnconfirmed);
-                return entry.InventoryWait >= ChestAttempts.Limit
-                    ? WorkResult.Failed(FailureKind.InventoryUnconfirmed)
-                    : WorkResult.Wait("inventory-dispatch", entry.InventoryWait, true);
+                if (entry.InventoryWait >= ChestAttempts.Limit)
+                {
+                    if (entry.Kind == FloorChestKind.Gold && entry.PendingGoldOvercapSlotIndex.HasValue)
+                    {
+                        entry.AbandonOvercap();
+                        return new(SiteWorkOutcome.PolicySkipped);
+                    }
+                    return WorkResult.Failed(FailureKind.InventoryUnconfirmed);
+                }
+                return WorkResult.Wait("inventory-dispatch", entry.InventoryWait, true);
             }
             if (ledger.LastDispatch is { } last && last.Kind == entry.Kind && last.EntityId != entry.EntityId &&
                 now - last.DispatchedAtUtc <= FloorChestLedger.ReplyWindow) return WorkResult.Wait("prior-chest-reply");
+            if (entry.Kind == FloorChestKind.Gold && entry.PendingGoldOvercapSlotIndex == null &&
+                !entry.OvercapAbandoned && _chatWatchers?.LastChestOvercap is { } overcapAt &&
+                now >= overcapAt && (now - overcapAt).TotalMilliseconds < 1500)
+                return WorkResult.Wait("chest-overcap");
         }
 
         if (!_chests.RetryDue(attempts, now))

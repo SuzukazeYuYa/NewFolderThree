@@ -308,8 +308,9 @@ internal sealed class ObjectiveSiteDriver : IDisposable
         if (_silverSafe != silverSafe) { _silverSafe = silverSafe; _routeDirty = true; }
         foreach (var entry in fk.ChestLedger.Entries.Values)
         {
-            if (entry.PendingGoldOvercapSlotIndex is { } slot && _knowledge.GetPomanderStock(slot) < 3 ||
-                entry.PendingSilverOvercapStoneRowId.HasValue && SiteSearchBoundary.ReadStoneCount(dd) is >= 0 and < 3)
+            if (!entry.OvercapAbandoned &&
+                (entry.PendingGoldOvercapSlotIndex is { } slot && _knowledge.GetPomanderStock(slot) < 3 ||
+                entry.PendingSilverOvercapStoneRowId.HasValue && SiteSearchBoundary.ReadStoneCount(dd) is >= 0 and < 3))
             {
                 if (dd->DeepDungeonId == 4) fk.ChestLedger.PtSilverOvercap.ObserveSpace(entry.EntityId);
                 entry.CapacityFreed();
@@ -318,8 +319,10 @@ internal sealed class ObjectiveSiteDriver : IDisposable
                     _failedWorkKeys.Remove(chestKey);
                 _routeDirty = true;
             }
-            bool blocked = fk.ChestLedger.PtSilverOvercap.IsAbandoned(entry.EntityId) || (entry.PendingGoldOvercapSlotIndex.HasValue || entry.PendingSilverOvercapStoneRowId.HasValue) &&
-                _canClearChestOvercap?.Invoke(entry) != true;
+            bool blocked = !entry.OvercapAbandoned &&
+                (fk.ChestLedger.PtSilverOvercap.IsAbandoned(entry.EntityId) ||
+                (entry.PendingGoldOvercapSlotIndex.HasValue || entry.PendingSilverOvercapStoneRowId.HasValue) &&
+                _canClearChestOvercap?.Invoke(entry) != true);
             if (blocked != entry.CapacityBlocked) { entry.CapacityBlocked = blocked; _routeDirty = true; }
         }
         var playerRoom = RoomGraph.GetLocalPlayerRoomIndex(dd);
@@ -671,7 +674,7 @@ internal sealed class ObjectiveSiteDriver : IDisposable
                 FloorChestKind.Silver => policy.OpenSilver,
                 _ => policy.OpenBronze
             };
-            if (!enabled || entry.Resolved) continue;
+            if (!enabled || entry.Resolved || entry.OvercapAbandoned) continue;
             if (PartyScenario.Current?.Owns(entry.RoomIndex) == false) continue;
             if (entry.CapacityBlocked || entry.Kind == FloorChestKind.Silver && !_silverSafe ||
                 entry.SeenSequence == evidence.RefreshSequence && !entry.Object.IsTargetable)

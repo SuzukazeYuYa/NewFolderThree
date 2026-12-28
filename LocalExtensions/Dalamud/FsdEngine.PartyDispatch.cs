@@ -359,6 +359,11 @@ internal partial class FsdEngine
         if (text.Length > 180 || world == 0) return;
         var seats = PartyRoster.Read();
         int sender = Array.FindIndex(seats, s => s.Name == name && s.World == world);
+        if (sender < 0)
+        {
+            int match = Array.FindIndex(seats, s => s.Name == name);
+            if (match >= 0 && Array.FindLastIndex(seats, s => s.Name == name) == match) sender = match;
+        }
         if (sender < 0 || seats[sender].Id == Service.PlayerState.ContentId) return;
         if (!text.StartsWith(PartyOrder.Prefix + " ", StringComparison.Ordinal))
         {
@@ -451,7 +456,7 @@ internal partial class FsdEngine
                 if (t.Regrouping) t.ResetReadiness(now);
             }
             if ((t.Regrouping || t.Completed && t.Group + 9 < t.Order.Last) &&
-                !Service.PartyList.IsAlliance && PartyRoster.PartialDuringReturn(partySeats, roster))
+                !PartyRoster.IsAlliance && PartyRoster.PartialDuringReturn(partySeats, roster))
             {
                 partyNote = "队员仍在退本或加载小队，名单恢复后重新报到。可手动停止协作。";
                 return;

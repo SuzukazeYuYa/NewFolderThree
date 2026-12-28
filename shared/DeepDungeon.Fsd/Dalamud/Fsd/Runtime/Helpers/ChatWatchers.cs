@@ -121,8 +121,11 @@ namespace DeepDungeon.Fsd.Dalamud.Runtime.Helpers
 					LastInteractionBlock = (message.Id, DateTime.UtcNow);
 					break;
 				case 7222:
-					if (message.ParameterCount > 0 && TryMapGoldChestOvercapSlot(message.Value1, out var slotIndex))
-						NotifyStateChanged("GoldChestOvercapObserved", goldChestOvercapSlotIndex: slotIndex);
+					// Always report the overflow even when the pomander id is
+					// missing or unmapped; the chest must not be retried blindly.
+					uint? overcapSlot = message.ParameterCount > 0 &&
+						TryMapGoldChestOvercapSlot(message.Value1, out var slotIndex) ? slotIndex : null;
+					NotifyStateChanged("GoldChestOvercapObserved", goldChestOvercapSlotIndex: overcapSlot);
 					break;
 				case 9208:  // DeepDungeonMagicStone
 				case 10287: // DeepDungeonDemiclone (EO demiclones and PT incenses)

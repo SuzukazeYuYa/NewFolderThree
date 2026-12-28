@@ -18,11 +18,23 @@ internal sealed class ChestEntry(uint entityId, FloorChestKind kind)
     internal uint? PendingGoldOvercapSlotIndex;
     internal uint? PendingSilverOvercapStoneRowId;
     internal bool CapacityBlocked;
+    internal bool OvercapAbandoned;
+    internal bool OvercapReliefAttempted;
     internal readonly ChestAttempts Attempts = new();
     internal float InventoryWait;
 
     internal void CapacityFreed()
     {
+        PendingGoldOvercapSlotIndex = PendingSilverOvercapStoneRowId = null;
+        CapacityBlocked = false;
+        InventoryWait = Attempts.BlockedSeconds = 0;
+    }
+
+    // Once a gold chest overflows and no usable pomander can free a slot,
+    // give up on this chest for the floor instead of re-clicking it forever.
+    internal void AbandonOvercap()
+    {
+        OvercapAbandoned = true;
         PendingGoldOvercapSlotIndex = PendingSilverOvercapStoneRowId = null;
         CapacityBlocked = false;
         InventoryWait = Attempts.BlockedSeconds = 0;

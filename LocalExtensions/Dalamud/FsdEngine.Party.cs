@@ -209,8 +209,8 @@ internal partial class FsdEngine
                 return;
             }
             if (IsRunActive || ProgressionPauseLocked) { ImGui.TextWrapped("请先结束当前任务。"); return; }
-            if (!partyListening && Service.PartyList.Length is >= 2 and <= 4 &&
-                PartyRoster.Read().Any(s => s.Leader && s.Id == Service.PlayerState.ContentId))
+            if (!partyListening && PartyRoster.Read() is { Length: >= 2 and <= 4 } roster &&
+                roster.Any(s => s.Leader && s.Id == Service.PlayerState.ContentId))
                 IdentifyParty();
             if (PartyButton("识别小队")) IdentifyParty();
             if (partyListening)

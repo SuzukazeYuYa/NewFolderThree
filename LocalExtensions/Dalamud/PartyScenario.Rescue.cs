@@ -173,15 +173,14 @@ internal sealed partial class PartyScenario
         if ((!active || now - downSince > 45000) && self == featherSeat &&
             DeepDungeonLootTracker.GetItemCount(PhoenixDown) > 0)
         {
-            var party = Service.PartyList;
+            var party = PartyRoster.Members();
             for (int i = 0; i < seats.Length; i++)
             {
                 if ((dead & 1 << i) == 0 || offeredRaise.Contains(seats[i].Id)) continue;
-                for (int j = 0; j < party.Length; j++)
+                foreach (var member in party)
                 {
-                    var member = party[j];
-                    if (member == null || (ulong)member.ContentId != seats[i].Id || member.CurrentHP != 0 ||
-                        member.GameObject is not IBattleChara { IsDead: true, IsTargetable: true } target) continue;
+                    if (member.Id != seats[i].Id || member.CurrentHp != 0 ||
+                        member.Actor is not IBattleChara { IsDead: true, IsTargetable: true } target) continue;
                     if (target.StatusList.Any(status => status.StatusId is 148 or 1140)) continue;
                     if (!Approach(ctx, target.Position, 12f, "前往使用不死鸟之尾")) return true;
                     var am = ActionManager.Instance();

@@ -1026,37 +1026,91 @@ bool primaryOwnsOperation = true)
 
     internal void HandleGoldChestOvercapObserved(uint? slotIndex)
     {
-        var entry = RecentChest(FloorChestKind.Gold);
-        if (PartyScenario.Current != null && (entry == null || entry.Resolved ||
-            entry.EntityId != ActiveChest?.EntityId || !entry.Object.IsTargetable)) return;
-        if (!slotIndex.HasValue ||
-            this.IsDisposed ||
+        var entry = RecentChest(FloorChestKind.Gold) ?? RecentGoldChest();
+        if (this.IsDisposed ||
             entry == null ||
             entry.EntityId == 0 ||
-            entry.Kind != FloorChestKind.Gold)
+            entry.Kind != FloorChestKind.Gold ||
+            entry.Resolved ||
+            entry.OvercapAbandoned)
         {
             RecordReplayEvent?.Invoke("gold-chest-overcap-rejected", new
             {
                 floor = this.Floor,
                 floorGeneration = this.Generation,
                 slotIndex,
-                reason = "no-active-gold-interaction-attempt"
+                reason = "no-active-gold-chest"
             });
             return;
         }
 
-        entry.PendingGoldOvercapSlotIndex = slotIndex.Value;
-        if (slotIndex.Value is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex &&
-            _pomanderManager.GetCount(slotIndex.Value) == 3)
-            PartyScenario.Current?.RequestSpace(entry.EntityId, slotIndex.Value);
+        // First overflow: try one usable pomander of the reported slot, then
+        // retry the chest. A second overflow or an unusable slot means give
+        // this chest up; never click it again this floor.
+        if (slotIndex is not { } slot || entry.OvercapReliefAttempted || !CanUseGoldReliefNow(slot))
+        {
+            AbandonGoldChestOvercap(entry, slotIndex, slotIndex.HasValue && entry.OvercapReliefAttempted
+                ? "relief-already-tried" : slotIndex.HasValue ? "relief-unusable" : "slot-unknown");
+            return;
+        }
+
+        entry.OvercapReliefAttempted = true;
+        entry.PendingGoldOvercapSlotIndex = slot;
+        if (slot is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex &&
+            _pomanderManager.GetCount(slot) == 3)
+            PartyScenario.Current?.RequestSpace(entry.EntityId, slot);
         RecordReplayEvent?.Invoke("gold-chest-overcap-correlated", new
         {
             floor = this.Floor,
             floorGeneration = this.Generation,
             waypoint = entry.Position,
             entityId = entry.EntityId,
-            slotIndex = slotIndex.Value
+            slotIndex = slot
         });
+    }
+
+    private unsafe bool CanUseGoldReliefNow(uint slot)
+    {
+        var dd = _scopeDd;
+        if (dd == null)
+        {
+            var efw = EventFramework.Instance();
+            dd = efw != null ? efw->GetInstanceContentDeepDungeon() : null;
+        }
+        return dd != null && CanUseGoldOvercapRelief(slot, dd);
+    }
+
+    private void AbandonGoldChestOvercap(ChestEntry entry, uint? slotIndex, string reason)
+    {
+        entry.AbandonOvercap();
+        RecordReplayEvent?.Invoke("gold-chest-overcap-abandoned", new
+        {
+            floor = this.Floor,
+            floorGeneration = this.Generation,
+            entityId = entry.EntityId,
+            slotIndex,
+            reason
+        });
+    }
+
+    private ChestEntry? RecentGoldChest()
+    {
+        var ledger = _ctx?.Knowledge.Floor?.ChestLedger;
+        if (ledger == null) return null;
+        if (ledger.LastDispatch is { Kind: FloorChestKind.Gold } last &&
+            ledger.Entries.TryGetValue(last.EntityId, out var dispatched) &&
+            !dispatched.Resolved && !dispatched.OvercapAbandoned)
+            return dispatched;
+        if (Service.LocalPlayer?.Position is not { } pos) return null;
+        ChestEntry? best = null;
+        float bestDist2 = 9f * 9f;
+        foreach (var candidate in ledger.Entries.Values)
+        {
+            if (candidate.Kind != FloorChestKind.Gold || candidate.Resolved || candidate.OvercapAbandoned) continue;
+            float d2 = Vector3.DistanceSquared(candidate.Position, pos);
+            if (d2 <= bestDist2) { bestDist2 = d2; best = candidate; }
+        }
+        return best;
     }
 
     internal unsafe void HandleSilverChestOvercapObserved(uint? stoneRowId)
@@ -1096,7 +1150,7 @@ bool primaryOwnsOperation = true)
 
     private unsafe bool CanClearChestOvercap(ChestEntry entry)
     {
-        if (_scopeDd == null) return false;
+        if (_scopeDd == null || entry.OvercapAbandoned) return false;
         if (entry.PendingGoldOvercapSlotIndex is { } slot)
             return PartyScenario.Current is { } party &&
                 slot is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex
@@ -1132,6 +1186,7 @@ bool primaryOwnsOperation = true)
         bool dispatchReady = !ItemUse.DispatchedThisUpdate && CanAttemptPomanderUse();
         if (entry.PendingGoldOvercapSlotIndex is { } slot)
         {
+            if (entry.OvercapAbandoned) return Coord.ChestOvercapProgress.PolicySkipped;
             if (_pomanderManager.GetCount(slot) < 3)
             {
                 entry.CapacityFreed();
@@ -1140,12 +1195,22 @@ bool primaryOwnsOperation = true)
             if (itemPending) return Coord.ChestOvercapProgress.Waiting;
             if (PartyScenario.Current is { } party &&
                 slot is FloorInitPlanner.StrengthPomanderSlotIndex or FloorInitPlanner.SteelPomanderSlotIndex)
-                return party.WaitingForSpace(entry.EntityId) ? Coord.ChestOvercapProgress.Waiting : Coord.ChestOvercapProgress.PolicySkipped;
-            if (!CanUseGoldOvercapRelief(slot, dd))
+            {
+                if (party.WaitingForSpace(entry.EntityId)) return Coord.ChestOvercapProgress.Waiting;
+                AbandonGoldChestOvercap(entry, slot, "party-relief-timeout");
                 return Coord.ChestOvercapProgress.PolicySkipped;
-            if (dispatchReady)
-                TryUsePomander(slot, dd, $"gold overcap relief ({DescribePomanderSlot(slot)})",
-                    FloorItemUsePurpose.GoldChestOvercap);
+            }
+            if (!CanUseGoldOvercapRelief(slot, dd))
+            {
+                AbandonGoldChestOvercap(entry, slot, "relief-unusable");
+                return Coord.ChestOvercapProgress.PolicySkipped;
+            }
+            if (dispatchReady && !TryUsePomander(slot, dd, $"gold overcap relief ({DescribePomanderSlot(slot)})",
+                FloorItemUsePurpose.GoldChestOvercap))
+            {
+                AbandonGoldChestOvercap(entry, slot, "relief-dispatch-failed");
+                return Coord.ChestOvercapProgress.PolicySkipped;
+            }
         }
         else if (entry.PendingSilverOvercapStoneRowId is { } reward)
         {
