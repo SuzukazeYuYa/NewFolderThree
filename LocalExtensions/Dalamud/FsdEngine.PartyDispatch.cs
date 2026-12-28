@@ -116,6 +116,33 @@ internal partial class FsdEngine
             if (nextPartySlot.HasValue)
                 ImGui.TextDisabled("仅下次任务有效。新建仍只使用空槽。");
             ImGui.Spacing();
+            bool localSaveChanged = false;
+            localSaveChanged |= ImGui.Checkbox("存档已满时自动清理##partyLocal", ref partyAutoCleanFull);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("本机设置：各成员按自己的配置清理。新建存档时若两槽皆有存档，清理所选槽位后继续。");
+            ImGui.SameLine();
+            ImGui.BeginDisabled(!partyAutoCleanFull && !partyForceDelete);
+            int localSlot = partyDeleteSlot is 0 ? 0 : 1;
+            ImGui.SetNextItemWidth(100);
+            if (ImGui.Combo("##partyFullSaveDeletionSlot", ref localSlot, FullSaveDeletionSlotLabels, 2))
+            {
+                partyDeleteSlot = localSlot;
+                localSaveChanged = true;
+            }
+            ImGui.EndDisabled();
+            localSaveChanged |= ImGui.Checkbox("进入副本前强制删除所选存档槽##partyLocal", ref partyForceDelete);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("本机设置：仅新建存档的首个层组生效，入场前若所选槽位有存档，会先删除该槽位再入场。");
+            if (partyForceDelete)
+                ImGui.TextColored(new System.Numerics.Vector4(1f, 0.35f, 0.35f, 1f), "有一定丢档风险");
+            if (localSaveChanged)
+            {
+                _configuration.Farming.PartyAutoDeleteSaveWhenFull = partyAutoCleanFull;
+                _configuration.Farming.PartyFullSaveDeletionSlot = partyDeleteSlot;
+                _configuration.Farming.PartyForceDeleteSlotOnEntry = partyForceDelete;
+                _configuration.Save();
+            }
+            ImGui.Spacing();
             if (recoverable != null)
             {
                 if (!respond || Environment.TickCount64 > recoverable.RetryUntil) recoverable = null;
@@ -248,32 +275,12 @@ internal partial class FsdEngine
                 ImGui.TextUnformatted("次");
             }
         }
-        bool autoClean = partyAutoCleanFull;
-        partySettingsChanged |= ImGui.Checkbox("存档已满时自动清理", ref partyAutoCleanFull);
-        ImGui.SameLine();
-        ImGui.BeginDisabled(!partyAutoCleanFull && !partyForceDelete);
-        int partySlot = partyDeleteSlot is 0 ? 0 : 1;
-        ImGui.SetNextItemWidth(100);
-        if (ImGui.Combo("##partyFullSaveDeletionSlot", ref partySlot, FullSaveDeletionSlotLabels, 2))
-        {
-            partyDeleteSlot = partySlot;
-            partySettingsChanged = true;
-        }
-        ImGui.EndDisabled();
-        partySettingsChanged |= ImGui.Checkbox("进入副本前强制删除所选存档槽", ref partyForceDelete);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("仅新建存档的首个层组生效：入场前若所选槽位有存档，会先删除该槽位再入场。");
-        if (partyForceDelete)
-            ImGui.TextColored(new System.Numerics.Vector4(1f, 0.35f, 0.35f, 1f), "有一定丢档风险");
         if (partySettingsChanged)
         {
             partyCycles = Math.Clamp(partyCycles, 1, 999);
             _configuration.Farming.PartyCycles = partyCycles;
             _configuration.Farming.PartyInfinite = partyInfinite;
             _configuration.Farming.PartyDeleteSave = partyDeleteSave;
-            _configuration.Farming.PartyAutoDeleteSaveWhenFull = partyAutoCleanFull;
-            _configuration.Farming.PartyFullSaveDeletionSlot = partyDeleteSlot;
-            _configuration.Farming.PartyForceDeleteSlotOnEntry = partyForceDelete;
             _configuration.Save();
         }
         if (partyDeleteSave)
@@ -311,8 +318,7 @@ internal partial class FsdEngine
         int cycles = partyDeleteSave ? Math.Clamp(partyCycles, 1, 999) : 1;
         bool infinite = partyDeleteSave && partyInfinite;
         var order = new PartyOrder(PartyNow, dungeon, floor, last, facts.InDuty ? 2 : useExisting ? 1 : 0,
-            partySettings, height, partyDig, infinite ? 1 : cycles, infinite, partyDeleteSave,
-            partyAutoCleanFull, partyDeleteSlot is 0 ? 0 : 1, partyForceDelete);
+            partySettings, height, partyDig, infinite ? 1 : cycles, infinite, partyDeleteSave);
         if (!PartyOrder.Read(order.Encode(partyKey), partyKey, partySeats.Length, PartyNow, out _) ||
             (partySettings.Participants & 1 << PartySelf) == 0)
         { partyNote = "请核对参与名单、起始层（1、11…）与目标层。"; return; }

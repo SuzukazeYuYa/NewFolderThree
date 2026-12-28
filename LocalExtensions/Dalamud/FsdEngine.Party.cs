@@ -59,7 +59,8 @@ internal partial class FsdEngine
     {
         if (message.LogKind != XivChatType.Party) return;
         if (message.Message.TextValue.StartsWith(PartyOrder.Prefix + " ", StringComparison.Ordinal) ||
-            message.Message.TextValue.StartsWith("NF3P", StringComparison.Ordinal))
+            message.Message.TextValue.StartsWith("NF3P", StringComparison.Ordinal) ||
+            message.Message.TextValue.StartsWith("NFT-P", StringComparison.Ordinal))
         {
             var player = message.Sender.Payloads.OfType<PlayerPayload>().FirstOrDefault();
             if (player != null && inbox.Count < 32)

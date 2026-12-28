@@ -226,9 +226,9 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         {
             if (!_preDeleteSent)
             {
-                if (task.Order.ForceDeleteOnEntry)
+                if (ctx.Configuration.Farming.PartyForceDeleteSlotOnEntry)
                 {
-                    int forceSlot = task.Order.DeleteSlot is 0 ? 0 : 1;
+                    int forceSlot = ctx.Configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1;
                     if (_preDelete == null)
                     {
                         _preDelete = new GenericDeleteSaveFlow(dungeon, forceSlot);
@@ -266,14 +266,15 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
             {
                 entry = new(dungeon, group, preferredSlot: _preferredSlot,
                     prepared: task.EntrySource(plan.MaxFloor),
-                    replacementSlot: !task.Prepared && task.Order.AutoCleanFull
-                        ? (task.Order.DeleteSlot is 0 ? 0 : 1) : null);
+                    replacementSlot: !task.Prepared && ctx.Configuration.Farming.PartyAutoDeleteSaveWhenFull
+                        ? (ctx.Configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1) : null);
                 entry.Prepare(ctx);
             }
             var result = entry.Update();
             State = ctx.StatusLine ?? "等待入场";
             if (result.Outcome == EntryOutcome.Pending) return false;
-            if (result.Outcome == EntryOutcome.SaveSlotsFull && !task.Prepared && task.Order.AutoCleanFull &&
+            if (result.Outcome == EntryOutcome.SaveSlotsFull && !task.Prepared &&
+                ctx.Configuration.Farming.PartyAutoDeleteSaveWhenFull &&
                 entry.ReplacementCandidate is { } candidate)
             {
                 entry.Dispose();
@@ -326,9 +327,9 @@ internal sealed partial class PartyScenario(FarmingPlan plan, int group, PartySe
         {
             if (!PartyCooperation.TryPartySlot(ui.Slots, task.Prepared, group, task.Slot, plan.MaxFloor, out var slot, out var error))
             {
-                if (!task.Prepared && task.Order.AutoCleanFull)
+                if (!task.Prepared && ctx.Configuration.Farming.PartyAutoDeleteSaveWhenFull)
                 {
-                    int cleanSlot = task.Order.DeleteSlot is 0 ? 0 : 1;
+                    int cleanSlot = ctx.Configuration.Farming.PartyFullSaveDeletionSlot is 0 ? 0 : 1;
                     if (ui.Slots.Any(x => x.Index == cleanSlot && !x.Empty))
                     {
                         DeepDungeonUi.TryCloseAddon("DeepDungeonSaveData");

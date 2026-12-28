@@ -19,10 +19,9 @@ public readonly record struct PartyHeight(PartyHeightMode Mode, int Tenths = 0)
 }
 
 public readonly record struct PartyOrder(long Id, uint Dungeon, int First, int Last, int Mode, PartyPolicy Policy,
-    PartyHeight Height = default, bool Dig = false, int Cycles = 1, bool Infinite = false, bool DeleteSave = false,
-    bool AutoCleanFull = false, int DeleteSlot = 1, bool ForceDeleteOnEntry = false)
+    PartyHeight Height = default, bool Dig = false, int Cycles = 1, bool Infinite = false, bool DeleteSave = false)
 {
-    public const string Prefix = "NFT-P6";
+    public const string Prefix = "NFT-P7";
 
     // Orthos validates a progression origin, not the group being entered.
     // PartyScenario checks the save and the actual duty against group separately.
@@ -38,10 +37,9 @@ public readonly record struct PartyOrder(long Id, uint Dungeon, int First, int L
     // 0 new, 1 continue, 2 attach
     public string Encode(string key)
     {
-        int flags = (Dig ? 1 : 0) | (Infinite ? 2 : 0) | (DeleteSave ? 4 : 0) | (AutoCleanFull ? 8 : 0) |
-            (ForceDeleteOnEntry ? 16 : 0);
+        int flags = (Dig ? 1 : 0) | (Infinite ? 2 : 0) | (DeleteSave ? 4 : 0);
         return FormattableString.Invariant(
-            $"{Prefix} {Id} {Dungeon} {First} {Last} {Mode} {(int)Height.Mode} {Height.Tenths} {Cycles} {DeleteSlot} {flags} {Policy.Encode(key)}");
+            $"{Prefix} {Id} {Dungeon} {First} {Last} {Mode} {(int)Height.Mode} {Height.Tenths} {Cycles} {flags} {Policy.Encode(key)}");
     }
 
     public static bool Read(string text, string key, int count, long now, out PartyOrder order) =>
@@ -52,24 +50,21 @@ public readonly record struct PartyOrder(long Id, uint Dungeon, int First, int L
         clockDelta = null;
         order = default;
         if (text.Length > 220) return false;
-        var words = text.Split(' ', 12);
-        if (words.Length != 12 || words[0] != Prefix || !long.TryParse(words[1], out long id) || id <= 0 ||
+        var words = text.Split(' ', 11);
+        if (words.Length != 11 || words[0] != Prefix || !long.TryParse(words[1], out long id) || id <= 0 ||
             !uint.TryParse(words[2], out uint dungeon) || dungeon is < 1 or > 4 ||
             !int.TryParse(words[3], out int first) || first < 1 || first % 10 != 1 ||
             !int.TryParse(words[4], out int last) || last < first || last % 10 != 0 || last > (dungeon == 1 ? 200 : 100) ||
             !int.TryParse(words[5], out int mode) || mode is < 0 or > 2 ||
             !int.TryParse(words[6], out int heightMode) || !int.TryParse(words[7], out int tenths) ||
             !int.TryParse(words[8], out int cycles) || cycles is < 1 or > 999 ||
-            !int.TryParse(words[9], out int deleteSlot) || deleteSlot is < 0 or > 1 ||
-            !int.TryParse(words[10], out int flags) || flags is < 0 or > 31 ||
-            !PartyPolicy.TryRead(words[11], key, count, out var policy)) return false;
+            !int.TryParse(words[9], out int flags) || flags is < 0 or > 7 ||
+            !PartyPolicy.TryRead(words[10], key, count, out var policy)) return false;
         var height = new PartyHeight((PartyHeightMode)heightMode, tenths);
         bool dig = (flags & 1) != 0, infinite = (flags & 2) != 0, deleteSave = (flags & 4) != 0;
-        bool autoClean = (flags & 8) != 0, forceDelete = (flags & 16) != 0;
         if (!height.Valid) return false;
         if (!deleteSave && (cycles != 1 || infinite)) return false;
-        var candidate = new PartyOrder(id, dungeon, first, last, mode, policy, height, dig, cycles, infinite,
-            deleteSave, autoClean, deleteSlot, forceDelete);
+        var candidate = new PartyOrder(id, dungeon, first, last, mode, policy, height, dig, cycles, infinite, deleteSave);
         if (text != candidate.Encode(key)) return false;
         if (id < now - 90000 || id > now + 15000)
         {
