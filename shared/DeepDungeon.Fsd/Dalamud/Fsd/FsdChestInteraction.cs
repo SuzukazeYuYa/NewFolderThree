@@ -139,7 +139,23 @@ namespace DeepDungeon.Fsd.Dalamud
 			return false;
 		}
 
+        // 宝箱导航落点半径：尽量和宝箱坐标重合。楼层导航网格格心间距 0.25m，最近可站格心最多离宝箱 0.177m，
+        // 再扣掉 0.1m 移动容差后取 0.35m；只有贴身落点站不下时才退回 NecromancerChestInteractDistance。
+        internal const float TightStandRadius = 0.35f;
+
         internal NavigationRange Range => new(Math.Clamp(configuration.NecromancerChestInteractDistance, 0.5f, 2f));
+
+        /// <summary>导航走到宝箱旁要停下的半径：先贴在宝箱坐标上，贴身落点被证明站不下才放宽。</summary>
+        internal float StandRadius => _fallbackToRange ? _fallbackRadius : TightStandRadius;
+        /// <summary>贴身落点是否还能在走不到时放宽为交互距离。</summary>
+        internal bool CanWidenStand => !_fallbackToRange && Range.Radius > TightStandRadius;
+        /// <summary>放弃贴身落点（例如已走到最近可站格仍离宝箱超出贴身半径），放宽到指定半径或交互距离。</summary>
+        internal void WidenStand(float radius = 0f)
+        {
+            if (_fallbackToRange) return;
+            _fallbackToRange = true;
+            _fallbackRadius = radius > TightStandRadius ? radius : Range.Radius;
+        }
         internal static bool SilverSafe => Service.LocalPlayer is { } player && player.CurrentHp >= player.MaxHp * 0.85;
 
         internal static bool IsAllowedChest(FloorChestKind? kind, RunOptions opts) => !opts.DiscoveryOnly && kind switch
@@ -155,6 +171,10 @@ namespace DeepDungeon.Fsd.Dalamud
         // visibility from the actual camera once the player is in range.
         private NavigationRegionGoal Region = CreateRegion(null);
         private Vector3? _alternateFrom;
+        private ulong _approachTargetId;
+        private float _approachRadius;
+        private bool _fallbackToRange;
+        private float _fallbackRadius;
 
         private static NavigationRegionGoal CreateRegion(Vector3? alternative) => new(
             static (map, seed) => CombatPositionNavigation.BitmapGroundPoint(map, seed),
@@ -172,18 +192,38 @@ namespace DeepDungeon.Fsd.Dalamud
         internal NavigationReceipt Approach(NavigationSurface nav, FloorObjectEvidence target, ChestAttempts attempts)
         {
             attempts.ObserveTarget(target.Position);
-            if (Region.TargetId != target.GameObjectId || _alternateFrom != attempts.AlternateFrom)
+            bool newTarget = _approachTargetId != target.GameObjectId;
+            bool newAlternate = _alternateFrom != attempts.AlternateFrom;
+            if (newTarget || newAlternate)
             {
                 nav.Cancel();
-                if (_alternateFrom != attempts.AlternateFrom)
+                if (newAlternate)
                 {
                     _alternateFrom = attempts.AlternateFrom;
                     Region = CreateRegion(_alternateFrom);
                 }
-                Region.Observe(target.GameObjectId, target.Position, Range.Radius, Range.Radius);
-                foreach (var rejected in attempts.Rejected) Region.Reject(rejected);
+                // 新的宝箱或新的备用站位：重新从贴身落点开始尝试。
+                _approachTargetId = target.GameObjectId;
+                _fallbackToRange = false;
+                _approachRadius = 0;
             }
-            return nav.StayInRegion(Region, target.GameObjectId, target.Position, Range.Radius, Range.Radius);
+            var radius = StandRadius;
+            if (_approachRadius != radius || Region.TargetId != target.GameObjectId)
+            {
+                // 半径变了（首次逼近或退回交互距离），或区域曾被导航取消重置：按当前半径重新观测，并补回已拒绝的站位。
+                Region.Observe(target.GameObjectId, target.Position, radius, radius);
+                foreach (var rejected in attempts.Rejected) Region.Reject(rejected);
+                _approachRadius = radius;
+            }
+            var receipt = nav.StayInRegion(Region, target.GameObjectId, target.Position, radius, radius);
+            if (receipt.Exhaustion == null || !CanWidenStand) return receipt;
+            // 贴身落点全都站不下（宝箱贴墙、格心被碰撞体占住）：退回原本的交互距离重新找站位。
+            WidenStand();
+            radius = StandRadius;
+            Region.Observe(target.GameObjectId, target.Position, radius, radius);
+            foreach (var rejected in attempts.Rejected) Region.Reject(rejected);
+            _approachRadius = radius;
+            return nav.StayInRegion(Region, target.GameObjectId, target.Position, radius, radius);
         }
 
         internal bool Awaiting(ChestAttempts attempts) => _pending?.History == attempts;
@@ -197,6 +237,10 @@ namespace DeepDungeon.Fsd.Dalamud
             _pending = null;
             _alternateFrom = null;
             Region = CreateRegion(null);
+            _approachTargetId = 0;
+            _approachRadius = 0;
+            _fallbackToRange = false;
+            _fallbackRadius = 0;
         }
 
         internal bool RetryDue(ChestAttempts attempts, DateTime now) =>

@@ -161,7 +161,7 @@ internal sealed partial class FloorExplorationController
         // waits on the live passage; re-navigating cannot help that wait.
         bool partyPassageWait = result.WaitingFor == "floor-change" &&
             (PartyScenario.Current != null || (Service.PartyList?.Length ?? 1) > 1);
-        bool combatWait = (result.WaitingFor is "chest-combat" or "passage-clear") && _normalActivity.InCombat;
+        bool combatWait = (result.WaitingFor is "chest-combat" or "passage-clear" or "aggro-or-combat-end") && _normalActivity.InCombat;
         bool productive = result.WaitingFor == "sustaining-damage" || partyPassageWait || combatWait;
         string key = $"{head?.Kind}:{head?.Key}|{result.WaitingFor}|{nav.Receipt.Status}";
         bool moved = Vector3.DistanceSquared(player, _stuckAnchor) > 1f;

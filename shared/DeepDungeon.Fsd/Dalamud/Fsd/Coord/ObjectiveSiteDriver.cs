@@ -397,7 +397,8 @@ internal sealed class ObjectiveSiteDriver : IDisposable
         // discovered on route can become head without thrashing mid-
         // interaction. Work no longer needed is removed regardless.
         ObjectiveSite? head = _routeWork[0].Site;
-        if (CommitProtected && _committedKey.Length > 0)
+        // 排在路线最前的清怪站点（战斗中优先打怪）不被正在进行的宝箱/探测保护抢回去。
+        if (CommitProtected && _committedKey.Length > 0 && head is { Kind: not ObjectiveSiteKind.Quota })
         {
             for (var i = 0; i < _routeWork.Count; i++)
                 if (SiteKey(_routeWork[i].Site) == _committedKey &&
@@ -1112,12 +1113,18 @@ internal sealed class ObjectiveSiteDriver : IDisposable
         var useful = requiredSites.Count + selectedCandidates.Count + admittedChests;
         if (!passageOpen && _failedWorkKeys.TryGetValue("quota", out var quotaFailure))
             requiredFailure ??= $"无法取得清怪房间数据（{quotaFailure.Failure}）。";
-        if (useful == 0 && (inCombatNow || !passageOpen && deferredChests == 0 && requiredFailure == null))
-            produced.Add(new ObjectiveSite(
+        // 需要同时处理宝箱和打怪时优先打怪：战斗中（inCombatNow）即使还有宝箱/房间工作也建立清怪站点，
+        // 并排到路线最前；非战斗时沿用原逻辑（没有有效房间工作时才主动清怪）。
+        var combatPriority = inCombatNow && useful > 0;
+        ObjectiveSite? quotaSite = inCombatNow || useful == 0 && !passageOpen && deferredChests == 0 && requiredFailure == null
+            ? new ObjectiveSite(
                 -1, ObjectiveSiteKind.Quota, -1,
                 ChasePositionProvider?.Invoke() ?? playerPos,
                 ObjectiveSiteSource.RewardOf(ObjectiveSiteKind.Quota, 0), 10f,
-                ObjectiveSiteStatus.Open, Key: "quota"));
+                ObjectiveSiteStatus.Open, Key: "quota")
+            : null;
+        if (quotaSite is { } combatWork)
+            produced.Add(combatWork);
 
         // Passage: open, out of combat, hoard resolved, and no required
         // work left — admitted on-route chests may precede it.
@@ -1168,6 +1175,9 @@ internal sealed class ObjectiveSiteDriver : IDisposable
 
         // ---- flattened route assembly ----
         _routeWork.Clear();
+        // 战斗中同时存在宝箱/房间工作：清怪站点排在最前，先打怪再继续宝箱与探索。
+        if (combatPriority && quotaSite is { } prioritizedCombat)
+            _routeWork.Add(new RoomSitePlanner.RouteWorkItem(prioritizedCombat, 0f, 0d));
         foreach (var s in flatWork)
         {
             var key = SiteKey(s);

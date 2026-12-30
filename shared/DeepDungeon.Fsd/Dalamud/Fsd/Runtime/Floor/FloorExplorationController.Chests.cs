@@ -43,7 +43,12 @@ internal sealed partial class FloorExplorationController
         if (seen is not { IsTargetable: true } target)
         {
             var point = entry?.Position ?? floor.ObservedBandedChest?.Position ?? floor.ExactHoardPosition ?? site.Position;
-            var approach = nav.GoTo(point, entry == null ? 3f : _chests!.Range.Radius);
+            var chests = _chests!;
+            // 导航落点直接取宝箱坐标（贴身半径），不再停在交互距离的边缘。
+            var approach = nav.GoTo(point, chests.StandRadius);
+            // 贴身落点走不到（宝箱贴墙，最近可站格超出贴身半径）：退回原来的靠近半径，维持原有找法。
+            if (!approach.Arrived && chests.CanWidenStand && travel.StalledSeconds >= 2f)
+                chests.WidenStand(entry == null ? 3f : chests.Range.Radius);
             if (travel.Observe(approach, dt, 6, Vector3.Distance(player, point)) is { } reason)
                 return WorkResult.Failed(reason);
             if (approach.Arrived && !approach.HazardIntervening && (attempts.MissingSeconds += dt) >= (site.IncidentalHoard ? 10f : ChestAttempts.Limit))
